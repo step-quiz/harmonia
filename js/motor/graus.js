@@ -93,7 +93,12 @@
     m = /^(Sol|Do|Re|Mi|Fa|La|Si|[A-G])([#♯b♭]*)(m(?!aj)|min|-|°|dim)?([0-9a-zA-Z♭♯#+]*)?(?:\/(Sol|Do|Re|Mi|Fa|La|Si|[A-G])([#♯b♭]*))?$/i.exec(s);
     if (!m) return null;
     a = mod(PC[numLletra(m[1])] + llegeixAlt(m[2] || ''), 12) + (!m[3] ? 0 : m[3] === '°' || m[3] === 'dim' ? 24 : 12);
-    if (m[5]) { var i = mod(PC[numLletra(m[5])] + llegeixAlt(m[6] || '') - a, 12); baix = i === 3 || i === 4 ? 3 : i === 6 || i === 7 ? 5 : i === 10 || i === 11 ? 7 : 0; }
+    if (m[5]) {
+      var i = mod(PC[numLletra(m[5])] + llegeixAlt(m[6] || '') - a, 12); baix = i === 3 || i === 4 ? 3 : i === 6 || i === 7 ? 5 : i === 10 || i === 11 ? 7 : 0;
+      // la dominant del soul: Si♭/Do i Sol m7/Do són maneres d'escriure Do11
+      if (a < 12 && i === 2 || a >= 12 && a < 24 && i === 5) return { a: mod(a + i, 12), matis: '11', baix: 0 };
+      if (!baix && i) return null;
+    }
     return { a: a, matis: m[4] || '', baix: baix };
   }
   function numLletra(t) { return t.length === 1 ? ANGLES[t.toUpperCase()] : LLETRES.map(function (z) { return z.toLowerCase(); }).indexOf(t.toLowerCase()); }

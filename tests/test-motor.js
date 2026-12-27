@@ -14,12 +14,21 @@ const CASOS = [
   ['compàs de 3', { centre: 'Re major', graus: 'I IV V I', bpm: 132, compas: 3 }, 90, 95],
   ['sense greus', { centre: 'Si♭ major', graus: 'I V vi IV', greus: 0, bpm: 110 }, 90, 95],
   ['molt soroll', { centre: 'Mi major', graus: 'I IV vi V', soroll: 0.2, bpm: 100 }, 85, 95],
+  // el piano toca cada 3/4 de temps: la pulsació no és aquesta (Rocket Man, 2026-12-27: en sortia 4/3 del tempo)
+  ['piano sincopat, lenta', { centre: 'Si♭ major', graus: 'vi II vi II | IV I | ii | V | V', bpm: 69, piano: [0, 0.75, 1.5, 2.25, 3, 3.75], bateria: 0.05, melodia: 0.2, segons: 60, llavor: 3 }, 90, 95],
+  ['piano sincopat, una altra', { centre: 'Si♭ major', graus: 'vi II vi II | IV I | ii | V | V', bpm: 76, piano: [0, 0.75, 1.5, 2.5, 3.25], bateria: 0.05, melodia: 0.2, segons: 60, llavor: 5 }, 90, 95],
   ['modulació una tercera amunt', { graus: [['Do major', 'I V vi IV', 12], ['Mi♭ major', 'I V vi IV', 12]], bpm: 120, segons: 48 }, 90, 85],
 ];
 let mal = 0;
 for (const [nom, op, minA, minC] of CASOS) {
-  const c = canço(op), t = Date.now(), p = A.prepara(c.mostres, c.freq), r = A.analitza(p), z = A.puntua(r, c.real), ok = z.acords >= minA && z.centre >= minC && r.compas === (op.compas || 4); if (!ok) mal++;
+  const c = canço(op), t = Date.now(), p = A.prepara(c.mostres, c.freq), r = A.analitza(p), z = A.puntua(r, c.real), octava = Math.log2(r.bpm / (op.bpm || 100)), ok = z.acords >= minA && z.centre >= minC && r.compas === (op.compas || 4) && Math.abs(octava - Math.round(octava)) < 0.04; if (!ok) mal++;
   console.log((ok ? 'bé   ' : 'MAL  ') + nom.padEnd(42), 'acords', String(z.acords).padStart(5), ' centre', String(z.centre).padStart(5), ' ' + G.nomCentre(r.centre[0]), ' tempo', r.bpm, 'compàs', r.compas, 'fase', r.fase, 'afinació', r.afinacio, (Date.now() - t) + ' ms');
+}
+// els compassos marcats amb el dit: tocs imprecisos i 100 ms tard, i un que s'ha saltat; tots els primers temps han d'anar al seu lloc
+{
+  const bpm = 72, c = canço({ centre: 'Do major', graus: 'I V vi IV', bpm, segons: 50 }), bar = 240 / bpm, uns = [2, 3, 5, 6, 7].map((k, i) => k * bar + 0.1 + [0.03, -0.04, 0.02, -0.02, 0.04][i]), r = A.analitza(A.prepara(c.mostres, c.freq), { uns, compassos: [4] });
+  const P = r.temps.filter((t, i) => (i + r.fase) % 4 === 0), be = P.filter(t => Math.abs(t / bar - Math.round(t / bar)) * bar < 0.06).length, ok = be >= P.length - 1 && Math.abs(r.bpm - bpm) < 1; if (!ok) mal++;
+  console.log((ok ? 'bé   ' : 'MAL  ') + `compassos marcats amb el dit: ${be} de ${P.length} al seu lloc, tempo ${r.bpm}`);
 }
 // el croma comprimit del JSON dona el mateix resultat que el d'origen
 const D = require('../js/motor/descodifica.js'), TA = require('../js/motor/taules.js'), c = canço({ centre: 'Do major', graus: 'I V vi IV' }), r = A.analitza(A.prepara(c.mostres, c.freq)), q = A.desempaqueta(r.croma), z = D.descodifica(q.X, q.L, TA, {}); let dif = 0; z.acord.forEach((a, i) => { if (a !== r.acord[i]) dif++; });

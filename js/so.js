@@ -73,7 +73,7 @@
   var TIPUS = [[0, 4, 7], [0, 3, 7], [0, 3, 6]];
   function acord(y, a, t0, t1, vol, matis, baix) {
     if (a < 0) return; var r = a % 12, q = TIPUS[Math.floor(a / 12)].slice(), m = matis || '', f = (r + H.graus.interval(a, baix || 0, m)) % 12;
-    if (/sus4/.test(m)) q[1] = 5; if (/sus2/.test(m)) q[1] = 2; if (/maj/.test(m)) q.push(11); else if (/^(7|9|11|13)/.test(m)) q.push(10); if (/9/.test(m)) q.push(2); if (/^6/.test(m)) q.push(9);
+    if (/sus4|11/.test(m)) q[1] = 5; if (/sus2/.test(m)) q[1] = 2; if (/maj/.test(m)) q.push(11); else if (/^(7|9|11|13)/.test(m)) q.push(10); if (/9|11/.test(m)) q.push(2); if (/^6/.test(m)) q.push(9);
     nota(y, 36 + (f < 5 ? f + 12 : f), t0, t1, vol * 0.9, 1.6);
     q.forEach(function (i) { nota(y, 60 + ((r + i) % 12 + 5) % 12 - 5, t0, t1, vol * 0.6, 1.2); });
   }

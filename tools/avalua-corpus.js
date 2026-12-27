@@ -25,6 +25,6 @@ const m = i => (s[i] / n).toFixed(1); console.log(`\n${n} cançons (el motor de 
 if (inv.reals || inv.propostes) console.log(`Inversions, en pulsacions: proposades ${inv.propostes}, bones ${inv.bones}, n'hi havia ${inv.reals}`);
 const K = Object.keys(corba).map(Number).sort((a, b) => a - b);
 if (K.length) {
-  console.log('\nEncert segons la durada (mitjana dels retalls; mesurat al navegador, amb el motor sencer)'); for (const k of K) { const x = corba[k]; console.log(`${String(k).padStart(4)} s  ${String(x.n).padStart(3)} cançons  acords ${(x.a / x.n).toFixed(1).padStart(5)}  centre ${(x.c / x.n).toFixed(1).padStart(5)}  graus ${(x.g / x.n).toFixed(1).padStart(5)}`); }
+  console.log('\nEncert segons la durada (mitjana dels retalls; amb el motor sencer: pulsació, croma i acords)'); for (const k of K) { const x = corba[k]; console.log(`${String(k).padStart(4)} s  ${String(x.n).padStart(3)} cançons  acords ${(x.a / x.n).toFixed(1).padStart(5)}  centre ${(x.c / x.n).toFixed(1).padStart(5)}  graus ${(x.g / x.n).toFixed(1).padStart(5)}`); }
   const g = k => corba[k].g / corba[k].n, millor = Math.max(...K.map(g)), min = K.find(k => g(k) >= 0.9 * millor), opt = K.find(k => g(k) >= millor - 1); console.log(`Mínima (90 % del millor encert): ${min} s. Òptima (a menys d'1 punt del millor): ${opt} s.`);
 }

@@ -2,7 +2,7 @@
 
 Each file is a JSON copied from `?learn=1` (format `harmonia-learn/1`, header of `js/motor/json.js`): his answer, what the engine said, the chroma it heard, and accuracy against duration. No audio.
 
-A song may carry `contrast`: his answer was checked against published charts and the bass of the recording. `real` is then the checked answer, `contrast.compassos` the bars that changed, `contrast.dubtosos` the bars that stay uncertain, and `contrast.primeraResposta` his original answer.
+A song may carry `contrast`: his answer was checked against published charts and the bass of the recording. `real` is then the checked answer, `contrast.compassos` the bars that changed, `contrast.dubtosos` the bars that stay uncertain, and `contrast.primeraResposta` his original answer (null: the answer comes from the chart and the audio, and he has not reviewed it yet).
 
 When he sends one:
 

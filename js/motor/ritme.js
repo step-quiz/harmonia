@@ -2,10 +2,10 @@
 // js/motor/ritme.js — Pulsació
 //
 //   energia per bandes → corba d'atacs (86 valors per segon)
-//   → període per autocorrelació, amb preferència pels tempos habituals
-//   → programació dinàmica: la seqüència de pulsacions que millor cau sobre els atacs
-//     sense apartar-se del període (Ellis, 2007)
-// Quin temps és el primer del compàs ho decideix després descodifica.js, amb l'harmonia.
+//   → períodes candidats per autocorrelació (prepara)
+//   → per a un tempo donat, programació dinàmica: la seqüència de pulsacions que millor cau sobre els atacs
+//     sense apartar-se del període (pulsacions; Ellis, 2007)
+// Quin candidat és el bo i quin temps és el primer del compàs ho decideix després l'harmonia (analisi.js i descodifica.js).
 // ════════════════════════════════════════════════════════
 (function (arrel) {
   'use strict';
@@ -39,7 +39,7 @@
     return { v: R, taxa: FS / SALT };
   }
 
-  // Període (en frames) amb la millor autocorrelació; retorna una llista ordenada de candidats
+  // Períodes (en frames) amb la millor autocorrelació, ordenats: [període, suport dels atacs × preferència pels tempos habituals, suport sol]
   function periodes(O, taxa) {
     var n = O.length, Lmin = Math.floor(taxa * 60 / 200), Lmax = Math.ceil(taxa * 60 / 45), A = new Float64Array(4 * Lmax + 2), L, i, s;
     // corba suavitzada: tolera pulsacions una mica irregulars
@@ -49,10 +49,10 @@
     var C = [];
     for (var x = Lmin; x <= Lmax; x += 0.1) {
       var bpm = 60 * taxa / x, pr = Math.exp(-0.5 * Math.pow(Math.log(bpm / 105) / Math.LN2 / 0.65, 2));
-      C.push([x, (a(x) + 0.7 * a(2 * x) + 0.4 * a(3 * x) + 0.6 * a(4 * x)) * pr]);
+      var v = a(x) + 0.7 * a(2 * x) + 0.4 * a(3 * x) + 0.6 * a(4 * x); C.push([x, v * pr, v]);
     }
     var pics = C.filter(function (c, j) { return j > 0 && j < C.length - 1 && c[1] > C[j - 1][1] && c[1] >= C[j + 1][1]; }).sort(function (p, q) { return q[1] - p[1]; });
-    return pics.length ? pics : [[taxa * 0.55, 0]];
+    return pics.length ? pics : [[taxa * 0.55, 0, 0]];
   }
 
   function segueix(O, P, estret) {
@@ -68,22 +68,46 @@
     return R.reverse();
   }
 
-  // Pulsacions en segons. opcions.factor: 2 o 0.5 per corregir el tempo a mà
-  function pulsacions(x, FS, senyal, opcions) {
-    var op = opcions || {}, at = corbaAtacs(x, FS, senyal), O = at.v, c = periodes(O, at.taxa), P = c[0][0];
-    if (op.factor) P /= op.factor;
-    var S = new Float64Array(O.length); for (var i = 0; i < S.length; i++) S[i] = 0.25 * (O[i - 1] || 0) + 0.5 * O[i] + 0.25 * (O[i + 1] || 0);
-    var B = segueix(S, P, op.estret || 400);
-    // completa fins als extrems amb el període local
-    var t = B.map(function (f) { return f / at.taxa; }), p = P / at.taxa, dur = x.length / FS;
-    if (t.length > 4) { var d = []; for (i = 1; i < t.length; i++) d.push(t[i] - t[i - 1]); d.sort(function (u, v) { return u - v; }); p = d[d.length >> 1]; }
-    while (t.length && t[0] > p * 0.75) t.unshift(t[0] - p);
-    while (t.length && dur - t[t.length - 1] > p * 0.75) t.push(t[t.length - 1] + p);
-    if (t.length && t[0] < 0) t[0] = 0;
-    return { t: t, bpm: 60 / p, candidats: c.slice(0, 4).map(function (q) { return [Math.round(600 * at.taxa / q[0]) / 10, q[1]]; }) };
+  // El que no depèn del tempo: la corba d'atacs i fins a cinc tempos que hi encaixen, del millor al pitjor
+  function prepara(x, FS, senyal) {
+    var at = corbaAtacs(x, FS, senyal);
+    return { v: at.v, taxa: at.taxa, durada: x.length / FS, candidats: periodes(at.v, at.taxa).slice(0, 5).map(function (q) { return { ppm: 60 * at.taxa / q[0], valor: q[1], atacs: q[2] }; }) };
   }
 
-  var API = { pulsacions: pulsacions, corbaAtacs: corbaAtacs };
+  // Instants de les pulsacions, en segons, a un tempo donat. marques (opcional): on n'hi ha segur, perquè les ha marcades l'usuari
+  function pulsacions(at, ppm, marques) {
+    var O = at.v, n = O.length, P = 60 * at.taxa / ppm, S = new Float64Array(n), i, j;
+    for (i = 0; i < n; i++) S[i] = 0.25 * (O[i - 1] || 0) + 0.5 * O[i] + 0.25 * (O[i + 1] || 0);
+    (marques || []).forEach(function (m) { var c = m * at.taxa, s = 0.06 * at.taxa; for (j = Math.max(0, Math.floor(c - 3 * s)); j < Math.min(n, c + 3 * s); j++) S[j] += 2 * Math.exp(-0.5 * Math.pow((j - c) / s, 2)); });
+    var t = segueix(S, P, 400).map(function (f) { return f / at.taxa; }), p = P / at.taxa;
+    // completa fins als extrems amb el període local
+    if (t.length > 4) { var d = []; for (i = 1; i < t.length; i++) d.push(t[i] - t[i - 1]); d.sort(function (u, v) { return u - v; }); p = d[d.length >> 1]; }
+    while (t.length && t[0] > p * 0.75) t.unshift(t[0] - p);
+    while (t.length && at.durada - t[t.length - 1] > p * 0.75) t.push(t[t.length - 1] + p);
+    if (t.length && t[0] < 0) t[0] = 0;
+    return t;
+  }
+
+  // Força mitjana dels atacs on cauen unes pulsacions (el màxim a ±35 ms)
+  function forca(at, t) { var s = 0; t.forEach(function (v) { var c = Math.round(v * at.taxa), m = 0; for (var j = -3; j <= 3; j++) m = Math.max(m, at.v[c + j] || 0); s += m / t.length; }); return s; }
+
+  // Del primer temps d'uns quants compassos, marcats a mà, a la durada del compàs i un origen. Se'n pot haver saltat algun
+  function compasMarcat(uns) {
+    var t = uns.slice().sort(function (a, b) { return a - b; }), d = [], i, k = [0], n, sk = 0, st = 0, skk = 0, skt = 0;
+    if (t.length < 3) return null;
+    for (i = 1; i < t.length; i++) d.push(t[i] - t[i - 1]); d.sort(function (a, b) { return a - b; }); var m = d[Math.floor((d.length - 1) / 2)];
+    for (i = 1; i < t.length; i++) k.push(k[i - 1] + Math.max(1, Math.round((t[i] - t[i - 1]) / m)));
+    n = t.length; for (i = 0; i < n; i++) { sk += k[i]; st += t[i]; skk += k[i] * k[i]; skt += k[i] * t[i]; }
+    var pas = (n * skt - sk * st) / (n * skk - sk * sk); return { durada: pas, origen: (st - pas * sk) / n, fins: k[n - 1] };
+  }
+
+  // Qui marca amb el dit va una mica tard, i l'altaveu del mòbil també: quants segons cal avançar les marques perquè caiguin sobre atacs
+  function retard(at, marques) {
+    var millor = 0, m = -1; for (var d = -0.1; d <= 0.251; d += 0.01) { var v = forca(at, marques.map(function (x) { return x - d; })) * Math.exp(-0.5 * Math.pow((d - 0.05) / 0.12, 2)); if (v > m) { m = v; millor = d; } }
+    return millor;
+  }
+
+  var API = { prepara: prepara, pulsacions: pulsacions, forca: forca, retard: retard, compasMarcat: compasMarcat };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else (arrel.HARMONIA = arrel.HARMONIA || {}).ritme = API;
 })(typeof self !== 'undefined' ? self : this);

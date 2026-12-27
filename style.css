@@ -107,6 +107,8 @@ label > .curt { display: block; }
 .ajustos div { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin: .3rem 0; }
 .ajustos span { color: var(--gris); font-size: .9rem; min-width: 12.5rem; }
 .ajustos button { min-width: 5.5rem; }
+.tocs { width: 100%; min-height: 7.5rem; font-size: 1.3rem; font-weight: 600; background: var(--g1); border: 1.5px solid var(--tinta); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.tocs:active { filter: brightness(.88); }
 
 /* ── Reproductor: fix a baix ── */
 .reproductor { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; gap: .75rem; align-items: center; justify-content: center; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); background: var(--fons); border-top: 1.5px solid var(--tinta); }

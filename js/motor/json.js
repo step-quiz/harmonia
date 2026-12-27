@@ -8,6 +8,7 @@
 //   revisio  què n'ha fet l'usuari de la proposta: centre i compassos, «confirmat», «canviat» o «acceptat» (l'ha desada sense mirar-s'ho);
 //            dubtes, quants n'hi havia; revisats, quants n'ha mirat un per un; tocada, si ha canviat algun acord
 //   motor.primer  el compàs i el centre de la primera proposta, si després s'ha tornat a fer amb un altre compàs o tempo
+//   ajustos  el que ha dit l'usuari dels compassos (opcions d'analitza, a analisi.js): ppm, compassos, fase, uns…; null si res
 //   croma    el que ha sentit el motor, 12 caràcters per pulsació (analisi.js, empaqueta)
 // ════════════════════════════════════════════════════════
 (function (arrel) {
@@ -38,7 +39,7 @@
   function escriu(c) {
     var r = c.resultat, p = c.peça;
     return {
-      id: c.id, titol: c.titol || '', artista: c.artista || '', notes: c.notes || '', video: c.video || null, revisio: c.revisio || null, quan: c.quan, origen: c.origen, so: c.so || null, durada: Math.round(c.durada * 10) / 10,
+      id: c.id, titol: c.titol || '', artista: c.artista || '', notes: c.notes || '', video: c.video || null, revisio: c.revisio || null, quan: c.quan, origen: c.origen, so: c.so || null, ajustos: c.op && Object.keys(c.op).length ? c.op : null, durada: Math.round(c.durada * 10) / 10,
       temps: escriuTemps(p.temps), real: { compas: p.compas, fase: p.fase, centres: escriuCentres(p), graus: escriuGraus(p) },
       motor: { versio: r.versio, bpm: r.bpm, compas: r.compas, fase: r.fase, afinacio: r.afinacio, greus: r.greus, volum: Math.round(r.volum * 1e4) / 1e4, centres: escriuCentres(r), dubte: r.centres.map(function (x) { return [G.nomCentre(x[0]), x[1]]; }), graus: escriuGraus(r), temps: iguals(r.temps, p.temps) ? null : escriuTemps(r.temps), primer: c.primer ? { versio: c.primer.versio, bpm: c.primer.bpm, compas: c.primer.compas, fase: c.primer.fase, centre: G.nomCentre(c.primer.centre) } : null },
       punts: c.punts || null, corba: c.corba || null, croma: r.croma

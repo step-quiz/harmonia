@@ -137,13 +137,17 @@
       // Un tros curt, barrejat a l'instant: no espera la mescla sencera. final: un acord que sona sol després del tros
       tros: function (t0, t1, mena, final) { posa(H.so.munta(op.gravacio, op.peça(), mena || sel.value, Math.max(0, t0), t1, final), Math.max(0, t0)); fi = t1; feta = null; lloc = Math.max(0, t0); toca(); },
       desDe: function (t, mena) { if (mena) sel.value = mena; lloc = t; feta = null; sencera(); toca(); },
+      ara: function () { return zero + au.currentTime; }, sona: function () { return !au.paused; },
       tria: function (m) { sel.value = m; }, atura: function () { au.pause(); }, el: d,
       treu: function () { au.pause(); if (url) URL.revokeObjectURL(url); d.remove(); }
     };
   }
 
   // Mentre sona, acompanya el compàs només si la graella ja es veu: no treu la vista d'on es treballa
-  function acompanya(e) { var g = e.parentNode.getBoundingClientRect(); if (g.top < innerHeight * 0.75 && g.bottom > 60) { var r = e.getBoundingClientRect(); if (r.top < 20 || r.bottom > innerHeight - 90) scrollTo({ top: scrollY + r.top - innerHeight * 0.35 }); } }
+  function acompanya(e) {
+    var g = e.parentNode.getBoundingClientRect(), f = document.querySelector('.full'), alt = innerHeight - (f ? f.offsetHeight : 90), r = e.getBoundingClientRect();
+    if (g.top < alt * 0.85 && g.bottom > 60 && (r.top < 20 || r.bottom > alt)) scrollTo({ top: scrollY + r.top - Math.max(16, alt * 0.35 - (f ? r.height / 2 : 0)) });
+  }
 
   // ── Fulls: la part de baix de la pantalla ────────────────
   function obreFull(html, num) {
@@ -157,7 +161,7 @@
     };
     return d;
   }
-  var MATISOS = ['7', 'maj7', 'sus4', 'add9'];
+  var MATISOS = ['7', 'maj7', 'sus4', '11', 'add9'];
   function fitxa(a, k, matis, baix) { return crea('<button type="button" class="fitxa g' + (a < 0 ? 0 : G.numero(a, k)) + '"><b>' + (a < 0 ? '—' : G.nomGrau(a, k)) + '</b><small>' + (a < 0 ? 'cap acord' : net(G.nomAcord(a, k, matis, baix))) + '</small></button>'); }
 
   // Corregir o matisar un compàs. op: { peça, compas, canvia(b0, b1), escolta(t0, t1), baix(b0, b1, acord) }
@@ -205,8 +209,8 @@
       T.push([t]); });
     return T;
   }
-  // Alternatives d'un tros: la proposta i les tres més probables
-  function opcions(p, r, t) { var v = {}; for (var b = t.b0; b < t.b1; b++) (r.altres && r.altres[b] || []).forEach(function (q) { v[q[0]] = (v[q[0]] || 0) + q[1]; }); return [t.a].concat(Object.keys(v).map(Number).filter(function (a) { return a !== t.a; }).sort(function (a, b) { return v[b] - v[a]; }).slice(0, 3)); }
+  // Alternatives d'un tros: la proposta, les tres més probables i, si la cançó els fa servir, els acords que tenen de fonamental la nota del baix
+  function opcions(p, r, t) { var v = {}; for (var b = t.b0; b < t.b1; b++) (r.altres && r.altres[b] || []).forEach(function (q) { v[q[0]] = (v[q[0]] || 0) + q[1]; }); var L = [t.a].concat(Object.keys(v).map(Number).filter(function (a) { return a !== t.a; }).sort(function (a, b) { return v[b] - v[a]; }).slice(0, 3)); if (r.greus >= 0.5) [t.greu - 12, t.greu].forEach(function (a) { if (L.indexOf(a) < 0 && p.acord.indexOf(a) >= 0) L.push(a); }); return L; }
 
   // op: { peça, resultat, grups, canvia(b0, b1), escolta(t0, t1, mena), corregeix(compas), baix(b0, b1, acord), acaba() }
   function revisa(op) {
@@ -227,9 +231,13 @@
   }
 
   // ── Ajustos del compàs ───────────────────────────────────
-  // fes(que): 'abans' | 'despres' | 'doble' | 'meitat' | 'compas'
-  function ajustos(compas, ppm, fes) {
-    var d = crea('<div class="ajustos"><p class="ajuda">Si no quadren, canvia el que calgui:</p><div><span>El compàs comença un temps</span><button type="button" data-q="abans">abans</button><button type="button" data-q="despres">després</button></div><div><span>El tempo és</span><button type="button" data-q="doble">el doble' + (ppm ? ' (' + Math.round(2 * ppm) + ')' : '') + '</button><button type="button" data-q="meitat">la meitat' + (ppm ? ' (' + Math.round(ppm / 2) + ')' : '') + '</button></div><div><span>El compàs és de</span><button type="button" data-q="compas">' + (compas === 4 ? 3 : 4) + ' temps</button></div></div>');
+  // ppm: el tempo d'ara · tempos: els altres que el motor va considerar · fes(que): 'marca' | 'abans' | 'despres' | 'compas' | un tempo nou (número)
+  function ajustos(compas, ppm, tempos, fes) {
+    function prop(a, b) { return Math.abs(Math.log(a / b)) < 0.05; }
+    var T = [], d = crea('<div class="ajustos"><p class="ajuda">Si no quadren, marca\'ls tu o canvia el que calgui:</p><div><button type="button" data-q="marca">Marca els compassos amb el dit</button></div><div class="tempo"><span>El tempo és</span></div><div><span>El compàs comença un temps</span><button type="button" data-q="abans">abans</button><button type="button" data-q="despres">després</button></div><div><span>El compàs és de</span><button type="button" data-q="compas">' + (compas === 4 ? 3 : 4) + ' temps</button></div></div>'), z = d.querySelector('.tempo');
+    if (ppm / 2 >= 40) T.push([ppm / 2, 'la meitat (' + Math.round(ppm / 2) + ')']); if (ppm * 2 <= 220) T.push([ppm * 2, 'el doble (' + Math.round(ppm * 2) + ')']);
+    (tempos || []).forEach(function (t) { if (!prop(t, ppm) && !T.some(function (x) { return prop(x[0], t); })) T.push([t, String(Math.round(t))]); });
+    T.slice(0, 4).forEach(function (t) { var b = crea('<button type="button">' + t[1] + '</button>'); b.addEventListener('click', function () { fes(t[0]); }); z.appendChild(b); });
     d.addEventListener('click', function (e) { var q = e.target.getAttribute && e.target.getAttribute('data-q'); if (q) fes(q); }); return d;
   }
 

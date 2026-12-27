@@ -1,6 +1,7 @@
 // Cançons de prova fetes amb codi: acords, baix, melodia, bateria i soroll. No imiten cap cançó real.
 //   canço({ centre: 'La menor', graus: 'i | VI | III | V', bpm, compas, segons, desafina, soroll, greus, llavor }) → { mostres, freq, real }
 // graus pot ser una llista de [centre, progressió, compassos] per fer modulacions.
+// piano: a quins temps del compàs (0, 0.75, 1.5…) toca els acords, en comptes de tocar-los a cada temps
 const G = require('../js/motor/graus.js'), FS = 22050;
 function atzar(l) { return () => { l |= 0; l = l + 0x6D2B79F5 | 0; let t = Math.imul(l ^ l >>> 15, 1 | l); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function nota(y, midi, t0, dur, vol, cents, harm, cau) {
@@ -15,7 +16,7 @@ function canço(o) {
   const T = [[0, 4, 7], [0, 3, 7], [0, 3, 6]];
   for (b = 0; b < L; b++) {
     const t = b * spb, a = acord[b], f = a % 12, tri = T[Math.floor(a / 12)].map(x => (f + x) % 12), u = b % op.compas === 0;
-    tri.forEach(p => nota(y, 55 + (p + 5) % 12, t, spb * 1.1, 0.12, op.desafina, 7, 2));
+    (op.piano ? op.piano.filter(q => Math.floor(q) === b % op.compas).map(q => q - Math.floor(q)) : [0]).forEach(q => tri.forEach(p => nota(y, 55 + (p + 5) % 12, t + q * spb, spb * (op.piano ? 0.7 : 1.1), op.piano ? 0.3 : 0.12, op.desafina, 7, 2)));
     if (op.greus) nota(y, 40 + (f + 8) % 12, t, spb * 0.95, 0.28 * op.greus, op.desafina, 5, 1.2);
     if (op.melodia) for (let k = 0; k < 2; k++) { const esc = centre[b] < 12 ? [0, 2, 4, 5, 7, 9, 11] : [0, 2, 3, 5, 7, 8, 10], p = r() < 0.65 ? tri[Math.floor(r() * 3)] : (centre[b] + esc[Math.floor(r() * 7)]) % 12; nota(y, 67 + (p + 5) % 12, t + k * spb / 2, spb * 0.5, op.melodia, op.desafina + 12 * (r() - 0.5), 8, 0.8); }
     if (op.bateria) { const n = u ? 1500 : 900; for (let i = 0; i < n; i++) { const j = Math.round(t * FS) + i; if (j < y.length) y[j] += op.bateria * (r() - 0.5) * Math.exp(-i / (u ? 420 : 260)) + (u ? 0.35 * Math.sin(2 * Math.PI * 62 * i / FS) * Math.exp(-i / 700) : 0); } }

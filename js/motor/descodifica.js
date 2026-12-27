@@ -240,7 +240,19 @@
     for (var t = T - 1; t >= 0; t--) { centre[t] = Math.floor(s / 24); acord[t] = s % 24; if (t) s = millor.back[t * 576 + s]; }
     var pr = p.confiança === false ? null : probabilitats(L, K, T, TA, p, millor.n, millor.fase), seg = new Float32Array(T), pCentre = new Float64Array(24);
     if (pr) { for (t = 0; t < T; t++) for (i = 0; i < 24; i++) pCentre[i] += pr.centres[t * 24 + i] / T; dubta(X, T, sola, pr.acords, acord, centre, millor.n, millor.fase, function (b0, b1, tr, d) { for (t = b0; t < b1; t++) seg[t] = 1 - d; }); }
-    return { centre: centre, acord: acord, seguretat: seg, pCentre: pCentre, probabilitats: pr, compas: millor.n, fase: millor.fase, punts: millor.punts, greus: g, hipotesis: tots };
+    return { centre: centre, acord: acord, prova: sola, seguretat: seg, pCentre: pCentre, probabilitats: pr, compas: millor.n, fase: millor.fase, punts: millor.punts, greus: g, hipotesis: tots };
+  }
+
+  // Com s'avé l'harmonia amb una graella de pulsacions; serveix per comparar tempos. t: instants de les pulsacions.
+  // Suma, per minut, la prova dels acords (si una pulsació agafa dos acords, baixa) i si els canvis cauen on és normal que caiguin.
+  // Pesos ajustats amb 434 cançons de Billboard: la pulsació bona contra 4/3, 3/4, 3/2 i 2/3 de la bona.
+  function encaix(z, t) {
+    var L = z.acord.length, pc = z.compas === 3 ? PER_DEFECTE.canvi3 : PER_DEFECTE.canvi4, a = 0, m = 0, i, d, p;
+    for (i = 0; i < L; i++) {
+      d = t[i + 1] - t[i]; a += d * z.prova[i * 24 + z.acord[i]]; if (!i) continue; p = pc[(i + z.fase) % z.compas];
+      m += z.acord[i] !== z.acord[i - 1] || z.centre[i] !== z.centre[i - 1] ? log(p) - log(d / 0.5) : log(1 - p);
+    }
+    return 60 * (0.137 * a + 0.156 * m) / (t[L] - t[0]) - (z.compas === 3 ? 1 : 0);
   }
 
   // Probabilitat que un tros (el mateix acord dins d'un compàs) sigui un error. Regressió logística sobre 10 trets, ajustada amb cançons
@@ -276,7 +288,7 @@
     return Math.exp(Math.max(q[1], q[2]) - m) / z < LLINDAR_BAIX ? 0 : q[1] > q[2] ? 3 : 5;
   }
 
-  var API = { dubta: dubta, fiabilitatGreus: fiabilitatGreus, barreja: barreja, proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
+  var API = { encaix: encaix, dubta: dubta, fiabilitatGreus: fiabilitatGreus, barreja: barreja, proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else (arrel.HARMONIA = arrel.HARMONIA || {}).descodifica = API;
 })(typeof self !== 'undefined' ? self : this);
