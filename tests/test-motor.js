@@ -30,6 +30,22 @@ for (const [nom, op, minA, minC] of CASOS) {
   const P = r.temps.filter((t, i) => (i + r.fase) % 4 === 0), be = P.filter(t => Math.abs(t / bar - Math.round(t / bar)) * bar < 0.06).length, ok = be >= P.length - 1 && Math.abs(r.bpm - bpm) < 1; if (!ok) mal++;
   console.log((ok ? 'bé   ' : 'MAL  ') + `compassos marcats amb el dit: ${be} de ${P.length} al seu lloc, tempo ${r.bpm}`);
 }
+// quan el centre és ambigu, el motor ha de preguntar entre els dos que podrien ser; quan no ho és, no ha de preguntar res
+for (const [nom, op, pregunta] of [
+  ['bucle La m–Fa–Do–Sol', { centre: 'La menor', graus: 'i VI III VII' }, ['Do major', 'La menor']],
+  ['La m–Sol–Fa–Sol', { centre: 'La menor', graus: 'i VII VI VII' }, ['Do major', 'La menor']],
+  ['La m–Do–Sol–Fa', { centre: 'La menor', graus: 'i III VII VI', bpm: 80 }, ['Do major', 'La menor']],
+  ['mixolidi Sol–Fa–Do–Do', { centre: 'Sol major', graus: 'I ♭VII IV IV' }, ['Do major', 'Sol major']],
+  ['mixolidi Sol–Fa–Do–Sol', { centre: 'Sol major', graus: 'I ♭VII IV I' }, ['Do major', 'Sol major']],
+  ['bucle Do–Sol–La m–Fa', { centre: 'Do major', graus: 'I V vi IV' }, null],
+  ['Do–Fa–Sol–Do', { centre: 'Do major', graus: 'I IV V I' }, null],
+  ['menor amb la sensible', { centre: 'La menor', graus: 'i iv i V' }, null],
+  ['dòric La m–Re', { centre: 'La menor', graus: 'i IV' }, null]
+]) {
+  const c = canço(Object.assign({ segons: 45, bpm: 96 }, op)), r = A.analitza(A.prepara(c.mostres, c.freq)), h = {}; r.centre.forEach(k => { h[k] = (h[k] || 0) + 1; });
+  const e = +Object.keys(h).sort((a, b) => h[b] - h[a])[0], diu = r.dubteCentre.length ? [e].concat(r.dubteCentre).map(G.nomCentre).sort() : null, ok = pregunta ? diu && pregunta.every(x => diu.includes(x)) : !diu && G.nomCentre(e) === op.centre; if (!ok) mal++;
+  console.log((ok ? 'bé   ' : 'MAL  ') + ('dubte del centre: ' + nom).padEnd(42), diu ? diu.join(' o ') + '?' : 'segur: ' + G.nomCentre(e));
+}
 // el croma comprimit del JSON dona el mateix resultat que el d'origen
 const D = require('../js/motor/descodifica.js'), TA = require('../js/motor/taules.js'), c = canço({ centre: 'Do major', graus: 'I V vi IV' }), r = A.analitza(A.prepara(c.mostres, c.freq)), q = A.desempaqueta(r.croma), z = D.descodifica(q.X, q.L, TA, {}); let dif = 0; z.acord.forEach((a, i) => { if (a !== r.acord[i]) dif++; });
 if (dif > q.L * 0.02) mal++; console.log((dif > q.L * 0.02 ? 'MAL  ' : 'bé   ') + 'croma comprimit: ' + dif + ' pulsacions diferents de ' + q.L);

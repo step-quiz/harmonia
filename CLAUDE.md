@@ -44,6 +44,6 @@ Rules of this repository:
 - Never commit audio, nor any data copied from Hooktheory/TheoryTab (its terms forbid copying it and using it to train or evaluate models).
 - Any change that alters results: bump `VERSIO` in `js/motor/analisi.js`, run the tests and `node tools/avalua-corpus.js`, and give him the numbers before and after. If a change helps one song and hurts the average, do not ship it.
 - Texts that users read follow the skill `estil-textos-mates` (second person singular, no generic masculine, no exam vocabulary). He reviews them.
-- No variable or function may be called `claude`: the page is also published as an artifact.
+- No variable or function may be called `claude` (owner's rule for every page). The site is the only copy: do not publish it as an artifact again unless he asks.
 
 Tests, from the root (no dependencies): `node tests/run-all.js`

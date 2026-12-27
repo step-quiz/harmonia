@@ -11,6 +11,7 @@
 //   · un cost fix per canviar de centre (modulació)
 // El compàs (3 o 4) i on comença es proven tots: guanya el camí millor.
 // Al final, cada tros rep la probabilitat de ser un error (vegeu «dubta»): d'aquí surten els dubtes que es pregunten.
+// El centre també: vegeu «dubtaCentre».
 // ════════════════════════════════════════════════════════
 (function (arrel) {
   'use strict';
@@ -176,9 +177,9 @@
       }
       x = prev; prev = cur; cur = x;
     }
-    best = -1e18; arg = 0;
-    for (k = 0; k < S; k++) if (prev[k] > best) { best = prev[k]; arg = k; }
-    return { punts: best, back: back, fi: arg, n: n, fase: fase };
+    best = -1e18; arg = 0; var perCentre = new Float64Array(24).fill(-1e18);
+    for (k = 0; k < S; k++) { x = prev[k]; if (x > best) { best = x; arg = k; } c = Math.floor(k / 24); if (x > perCentre[c]) perCentre[c] = x; }
+    return { punts: best, back: back, fi: arg, n: n, fase: fase, perCentre: perCentre };
   }
 
   // Endavant–enrere amb la mateixa graella: probabilitat de cada acord i de cada centre a cada pulsació.
@@ -239,8 +240,15 @@
     var centre = new Int16Array(T), acord = new Int16Array(T), s = millor.fi;
     for (var t = T - 1; t >= 0; t--) { centre[t] = Math.floor(s / 24); acord[t] = s % 24; if (t) s = millor.back[t * 576 + s]; }
     var pr = p.confiança === false ? null : probabilitats(L, K, T, TA, p, millor.n, millor.fase), seg = new Float32Array(T), pCentre = new Float64Array(24);
-    if (pr) { for (t = 0; t < T; t++) for (i = 0; i < 24; i++) pCentre[i] += pr.centres[t * 24 + i] / T; dubta(X, T, sola, pr.acords, acord, centre, millor.n, millor.fase, function (b0, b1, tr, d) { for (t = b0; t < b1; t++) seg[t] = 1 - d; }); }
-    return { centre: centre, acord: acord, prova: sola, seguretat: seg, pCentre: pCentre, probabilitats: pr, compas: millor.n, fase: millor.fase, punts: millor.punts, greus: g, hipotesis: tots };
+    var dc = null;
+    if (pr) {
+      for (t = 0; t < T; t++) for (i = 0; i < 24; i++) pCentre[i] += pr.centres[t * 24 + i] / T;
+      dubta(X, T, sola, pr.acords, acord, centre, millor.n, millor.fase, function (b0, b1, tr, d) { for (t = b0; t < b1; t++) seg[t] = 1 - d; });
+      // la nota de cada centre si no es deixa modular: la fa servir «dubtaCentre»
+      var un = {}; for (i in p) un[i] = p[i]; un.modula = 1e9;
+      dc = dubtaCentre(viterbi(L, K, T, TA, un, millor.n, millor.fase).perCentre, pCentre, centre, acord, T, millor.n, millor.fase);
+    }
+    return { centre: centre, acord: acord, prova: sola, seguretat: seg, pCentre: dc ? dc.p : pCentre, dubteCentre: dc ? dc.altres : [], tretsCentre: dc && dc.trets, probabilitats: pr, compas: millor.n, fase: millor.fase, punts: millor.punts, greus: g, hipotesis: tots };
   }
 
   // Com s'avé l'harmonia amb una graella de pulsacions; serveix per comparar tempos. t: instants de les pulsacions.
@@ -276,6 +284,41 @@
     }
   }
 
+  // Probabilitat que el centre sigui cada un dels 24. Logit condicional ajustat amb cançons que la xarxa no havia vist
+  // (tools/entrenament/centre.js). La del Viterbi sola enganya: quan deia 0,99, l'encertava 9 vegades de cada 10; quan deia 0,95, 7.
+  // Trets de cada candidat: 4 del Viterbi, 2 de mode i quina part del temps sona cada grau (9 si és major i 9 si és menor:
+  // I ii iii IV V vi ♭VII iv altres, i III iv IV v V VI VII altres).
+  var PES_CENTRE = [0.007, 0.1032, 0.3, 0.6536, -0.2928, 0.1351, 3.391, 4.165, 4.0618, 0.6457, 0.3525, 1.8961, -1.7089, 2.1409, 0.1466, 6.9761, 1.4253, 1.0974, -0.0185, -2.2365, -0.2824, -0.7604, -2.1664, -0.415];
+  var LLINDAR_CENTRE = 0.65;
+  var GRAUS_MAJOR = { 0: 0, 14: 1, 16: 2, 5: 3, 7: 4, 21: 5, 10: 6, 17: 7 }, GRAUS_MENOR = { 12: 0, 3: 1, 17: 2, 5: 3, 19: 4, 7: 5, 8: 6, 10: 7 };
+  function dubtaCentre(perCentre, P, centre, acord, T, n, fase) {
+    var d = new Float64Array(24), h = new Float64Array(24), p = new Float64Array(24), tr = [], t, k, a, j, x, m = -1e18, z = 0, e = 0, rT = Math.sqrt(T), altres = [], s = 0;
+    for (t = 0; t < T; t++) { d[acord[t]] += 1 / T; h[centre[t]] += 1 / T; }
+    for (k = 0; k < 24; k++) { if (perCentre[k] > m) m = perCentre[k]; if (h[k] > h[e]) e = k; }
+    for (k = 0; k < 24; k++) {
+      var menor = k >= 12, v = [perCentre[k] - m, (perCentre[k] - m) / rT, Math.log(P[k] + 0.003), h[k], menor ? 1 : 0, menor ? rT / 10 : 0]; for (j = 0; j < 18; j++) v.push(0);
+      for (a = 0; a < 24; a++) { j = (menor ? GRAUS_MENOR : GRAUS_MAJOR)[(a % 12 - k % 12 + 12) % 12 + (a < 12 ? 0 : 12)]; v[(menor ? 15 : 6) + (j === undefined ? 8 : j)] += d[a]; }
+      x = 0; for (j = 0; j < v.length; j++) x += v[j] * (PES_CENTRE[j] || 0); p[k] = x; tr.push(v);
+    }
+    m = Math.max.apply(null, p); for (k = 0; k < 24; k++) z += p[k] = Math.exp(p[k] - m); for (k = 0; k < 24; k++) p[k] /= z;
+    // Dues maneres de dubtar: la probabilitat és baixa, o bé el centre és major i les frases comencen pel vi o pel V (comencaPer).
+    // La segona és el bucle La m–Fa–Do–Sol (Do major o La menor?) i el Sol–Fa–Do (Do major o Sol major?): el corpus, que és
+    // del 1958 al 1991, en té pocs, i la probabilitat sola no els veu. Quan hi són, el motor només encerta cap a la meitat.
+    a = comencaPer(e, acord, T, n, fase); if (a >= 0) altres.push(a);
+    if (p[e] < LLINDAR_CENTRE) { s = -1; for (k = 0; k < 24; k++) if (k !== e && (s < 0 || p[k] > p[s])) s = k; if (altres.indexOf(s) < 0) altres.push(s); }
+    return { p: p, altres: altres, trets: tr };
+  }
+  // Per quin acord comencen els grups de 4 compassos (des del primer compàs sencer) d'un centre major e, si això fa dubtar; si no, −1.
+  //   el vi, si comença la meitat o més dels grups i cap no comença pel I
+  //   el V, si comença la meitat o més dels grups i gairebé mai no va al I (el V que hi resol és un V de debò)
+  function comencaPer(e, acord, T, n, fase) {
+    var C = new Int16Array(24), g = 0, vi = (e + 9) % 12 + 12, V = (e + 7) % 12, t, surt = 0, resol = 0; if (e >= 12) return -1;
+    for (t = (n - fase) % n; t < T; t += 4 * n) { C[acord[t]]++; g++; }
+    for (t = 1; t < T; t++) if (acord[t - 1] === V && acord[t] !== V) { surt++; if (acord[t] === e) resol++; }
+    if (g < 2) return -1;
+    return 2 * C[vi] >= g && !C[e] ? vi : 2 * C[V] >= g && 4 * resol <= surt ? V : -1;
+  }
+
   // Nota del baix d'un acord que sona de b0 a b1: 0 (la fonamental), 3 o 5. El llindar és baix a posta: troba 6 inversions de cada 10
   // i n'encerta 3 de cada 4 de les que proposa; qui revisa la proposta treu abans la que sobra que no pas troba la que falta
   var LLINDAR_BAIX = 0.3;
@@ -288,7 +331,7 @@
     return Math.exp(Math.max(q[1], q[2]) - m) / z < LLINDAR_BAIX ? 0 : q[1] > q[2] ? 3 : 5;
   }
 
-  var API = { encaix: encaix, dubta: dubta, fiabilitatGreus: fiabilitatGreus, barreja: barreja, proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
+  var API = { encaix: encaix, dubta: dubta, comencaPer: comencaPer, LLINDAR_CENTRE: LLINDAR_CENTRE, fiabilitatGreus: fiabilitatGreus, barreja: barreja, proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else (arrel.HARMONIA = arrel.HARMONIA || {}).descodifica = API;
 })(typeof self !== 'undefined' ? self : this);

@@ -40,9 +40,12 @@
     function boto(text, fes, classe) { var b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (classe) b.className = classe; b.addEventListener('click', fes); return b; }
     function dada(titol, valor, fet, fes) { var b = boto('', fes, 'dada' + (fet ? ' feta' : '')); b.innerHTML = '<small>' + titol + '</small><strong>' + T.net(valor) + '</strong>'; return b; }
 
+    // Els centres entre els quals el motor dubta (el proposat, primer), mentre no s'hagi dit quin és; null si n'està segur
+    function centresDubtosos() { return !c.revisio.centre && r && r.dubteCentre && r.dubteCentre.length ? [k0].concat(r.dubteCentre) : null; }
+    function llista(L) { L = L.map(G.nomCentre); return L.slice(0, -1).join(', ') + ' o ' + L[L.length - 1]; }
     function pintaPassos() {
-      var d = $('.dades3'), n = quants(), varis = p.centre.some(function (x) { return x !== p.centre[0]; }); d.innerHTML = '';
-      d.appendChild(dada('Centre tonal', G.nomCentre(k0) + (varis ? ', amb canvis' : ''), c.revisio.centre, function () { fullCentre(); }));
+      var d = $('.dades3'), n = quants(), varis = p.centre.some(function (x) { return x !== p.centre[0]; }), dc = centresDubtosos(); d.innerHTML = '';
+      d.appendChild(dada('Centre tonal', dc ? llista(dc) + '?' : G.nomCentre(k0) + (varis ? ', amb canvis' : ''), c.revisio.centre, function () { fullCentre(); }));
       if (g) d.appendChild(dada('Compassos', p.compas + '/4' + (r ? ', a ' + Math.round(r.bpm) : ''), c.revisio.compassos, function () { fullCompassos(); }));
       if (g && r && r.altres) d.appendChild(dada('Acords', n ? n + (n === 1 ? ' dubte' : ' dubtes') : 'cap dubte', !n, function () { fullAcords(); }));
       var f = $('.repas'); f.innerHTML = ''; if (g && !(c.revisio.centre && c.revisio.compassos && !n)) f.appendChild(boto('Repassa la proposta', repassa, 'gros'));
@@ -64,11 +67,23 @@
       for (b = 1; b < L; b++) if (p.acord[b] === k && p.acord[b - 1] !== k) { v = 1 + (p.acord[b - 1] === (k + 7) % 12 ? 1 : 0) + p.seguretat[b] + p.seguretat[b - 1] + (p.temps[b] > 6 ? 0.5 : 0); if (v > m) { m = v; lloc = b; } }
       var t1 = lloc < 0 ? Math.min(p.temps[L], p.temps[0] + 8) : p.temps[Math.min(L, lloc + 2)]; so.tros(Math.max(p.temps[0], t1 - 8), t1, 'canço', k);
     }
+    function posaCentre(k, d, seg) {
+      var nou = k !== k0; if (nou) p.centre = p.centre.map(function (x) { return x === k0 ? k : x; });
+      c.revisio.centre = k === (c.primer ? c.primer.centre : k0) ? 'confirmat' : 'canviat'; so.atura(); d.tanca(); if (nou) canvia(); else { desa(); pintaPassos(); } if (seg) seg();
+    }
+    // El motor en dubta: es trien d'oïda. El primer és el de la proposta
+    function fullTriaCentre(seg, L) {
+      var k = L[0], d = pregunta('Quin és el centre tonal?', '<p class="ajuda">Podria ser ' + llista(L) + '. Toca\'ls: sentiràs un tros de la cançó i, després, l\'acord. Amb quin acord podria acabar la cançó?</p><div class="centres"></div>'), h = d.querySelector('.centres'), f = d.querySelector('.fila');
+      function tria(x) { k = x; Array.prototype.forEach.call(h.children, function (b, i) { b.setAttribute('aria-pressed', L[i] === k); }); sentCentre(k); }
+      L.forEach(function (x) { h.appendChild(boto(G.nomCentre(x), function () { tria(x); })); });
+      var be = boto(seg ? 'Confirma i segueix' : 'Confirma', function () { posaCentre(k, d, seg); }, 'gros'); be.dataset.q = 'be'; f.appendChild(be); f.appendChild(boto('Torna-ho a sentir', function () { sentCentre(k); }));
+      f.appendChild(boto('És un altre centre', function () { fullCentre(seg, k); }, 'enllac')); tria(k);
+    }
     // k: el centre que es prova. Tocar-ne un altre fa la mateixa pregunta amb l'altre
     function fullCentre(seg, k) {
-      if (k === undefined) k = k0; var primer = c.primer ? c.primer.centre : k0;
+      if (k === undefined) { var dc = centresDubtosos(); if (dc) return fullTriaCentre(seg, dc); k = k0; }
       var d = pregunta('El centre tonal és ' + G.nomCentre(k) + '?', '<p class="ajuda">Sentiràs un tros de la cançó i, després, l\'acord ' + G.nomAcord(k, k) + '. La cançó hi podria acabar?</p>'), f = d.querySelector('.fila');
-      f.appendChild(boto('Sí', function () { var nou = k !== k0; if (nou) p.centre = p.centre.map(function (x) { return x === k0 ? k : x; }); c.revisio.centre = k === primer ? 'confirmat' : 'canviat'; so.atura(); d.tanca(); if (nou) canvia(); else { desa(); pintaPassos(); } if (seg) seg(); }, 'gros'));
+      f.appendChild(boto('Sí', function () { posaCentre(k, d, seg); }, 'gros'));
       f.appendChild(boto('Torna-ho a sentir', function () { sentCentre(k); }));
       var t = document.createElement('p'), h = document.createElement('div'), s = document.createElement('select'), i; t.className = 'ajuda'; t.textContent = 'Compara-ho amb un altre centre:'; h.className = 'fila'; d.appendChild(t); d.appendChild(h);
       [k0].concat(altresCentres(k0, r)).filter(function (x) { return x !== k; }).slice(0, 3).forEach(function (a) { h.appendChild(boto(G.nomCentre(a), function () { fullCentre(seg, a); })); });

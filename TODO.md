@@ -25,6 +25,9 @@ Taken by the owner on 2026-12-27. Do not propose them again.
 | Colours | I, iii, vi alike; IV, V alike; ii between IV and V. By degree number, also in minor. The user can change them and turn them off |
 | Audience | Amateur pianists by default; amateur singers with `?secondvoice=1` |
 | Name | `harmonia` |
+| Doubtful centre | The engine asks between two centres instead of leaning towards minor (2026-12-27.6). The proposal does not change |
+
+The private artifact is not updated any more (assistant's proposal, told to him on 2026-12-27 when he asked what it was for): the site is the only copy.
 
 ## Never checked
 
@@ -37,6 +40,7 @@ Taken by the owner on 2026-12-27. Do not propose them again.
 - [ ] Texts of the pages: drafts, not read by the owner yet.
 - [ ] Licence: no `LICENSE` or `LLICENCIA.md`. Ask whether it is the one of the other sites.
 - [ ] Octave of the tempo: slow songs come out doubled (137 for 68). The user fixes it with one tap («la meitat»). Tried on the Billboard: beats per chord barely help to choose the level (77 % → 79 % right), and songs at 60–75 bpm would still be doubled. If his JSON files show it often (`motor.primer` against `real`), lower the prior of `ritme.js`.
+- [ ] Centre in natural minor and Mixolydian: right only half of the time (table in `README.md`). The corpus (1958–1991) has few of those songs: it needs the owner's. Suggested next: «Hello» (Adele) and «Royals» (Lorde).
 - [ ] Chords without a third (Do11, sus) come out as ii or II: the triads that the engine knows cannot say it. The doubt is marked; the user types «Do11». A suspended class would need training data with that label (Billboard has it).
 - [ ] Beat errors in the middle of a song (one beat too many or too few) cannot be repaired in the page.
 - [ ] Hypermetre: a loop that starts in the middle of a row does not line up in columns.

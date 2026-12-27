@@ -120,6 +120,7 @@ label > .curt { display: block; }
 .full { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; max-width: 46rem; max-height: 85vh; overflow: auto; margin: 0 auto; padding: .5rem 1rem calc(1rem + env(safe-area-inset-bottom)); background: var(--fons); border: 1.5px solid var(--tinta); border-bottom: 0; }
 .full .cap { display: flex; align-items: center; gap: .5rem; } .full .cap strong { flex: 1; }
 .temps-tria { display: flex; gap: .4rem; align-items: center; margin-bottom: .6rem; } .temps-tria span { color: var(--gris); font-size: .9rem; margin-right: .3rem; }
+.centres { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0; } .centres button { flex: 1 1 8rem; min-height: 3.5rem; font-weight: 600; } .centres [aria-pressed=true] { background: var(--g1); outline: 3px solid var(--tinta); }
 .temps-tria button { min-width: 2.75rem; padding: 0; } .temps-tria [aria-pressed=true] { background: var(--tinta); color: #fff; }
 .paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr)); gap: .4rem; }
 .paleta .fitxa { min-height: 3.2rem; padding: .2rem; } .paleta .fitxa b { font-weight: 600; } .paleta .fitxa small { font: .72rem/1.3 var(--lletra); } .paleta .triada { outline: 3px solid var(--tinta); outline-offset: -3px; }

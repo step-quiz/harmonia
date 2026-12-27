@@ -13,7 +13,7 @@ Finds the harmony of a pop song from a 30–60 s recording: tonal centre, chord 
 | `?learn=1` | Same proposal; the owner confirms, corrects or refines it, and copies a JSON with every song. `js/learn.js` is not even requested in the other modes | Built |
 | `?secondvoice=1` | Orientation, combinable with the others: second voices for amateur singers. The default orientation is amateur pianists | Not built |
 
-`<html data-mode="learn|solution">` fixes the mode without a query string; `data-sense="youtube baixa"` hides what the host cannot run. Both exist for the private test copy published as an artifact.
+`<html data-mode="learn|solution">` fixes the mode without a query string; `data-sense="youtube baixa"` hides what the host cannot run. Both existed for a private test copy published as an artifact; it stopped at version .5 (2026-12-27) and is not updated any more: the site is the only copy.
 
 ## Map
 
@@ -40,7 +40,7 @@ js/motor/             The engine. No browser APIs: the same files run in Node
   json.js               learn JSON: write and read
 corpus/               learn JSON files sent by the owner (chroma and answers, never audio)
 tools/avalua-corpus.js  Accuracy of the current engine on the corpus, and useful duration
-tools/copia-prova.js  Builds the private test copy that is published as an artifact
+tools/copia-prova.js  Built the private test copy (artifact). Not in use since 2026-12-27.6
 tools/entrenament/    Training and evaluation with the McGill Billboard
 tests/                node tests/run-all.js
 ```
@@ -50,7 +50,7 @@ tests/                node tests/run-all.js
 The owner's rule: **the site proposes everything first; he confirms, corrects or refines. He never starts from an empty chart.**
 
 1. Audio arrives (file, microphone or video) → analysis → `editor.js` draws the chart, with three facts on top that can be tapped: centre, bars, number of doubts.
-2. «Repassa la proposta» asks only what is still open, one sheet each: centre (plays 8 s that end on a tonic chord, then the chord alone; another centre asks the same question again), bars (plays the click; if they are wrong, the user taps the first beat of a few bars with a finger, or picks another tempo), doubts one by one with the engine's alternatives. Doubts that sound alike (correlation of their chroma > 0.8, same chord, same length and same strongest bass note) are asked once.
+2. «Repassa la proposta» asks only what is still open, one sheet each: centre (plays 8 s that end on a tonic chord, then the chord alone; another centre asks the same question again; when the engine doubts, `fullTriaCentre` asks «Do major o La menor?» instead of proposing one, and the fact on top shows the question too), bars (plays the click; if they are wrong, the user taps the first beat of a few bars with a finger, or picks another tempo), doubts one by one with the engine's alternatives. Doubts that sound alike (correlation of their chroma > 0.8, same chord, same length and same strongest bass note) are asked once.
 3. Any bar can be tapped: beats, chord, nuance (7, maj7, sus4, 11, add9; «Si♭/Do» is read as Do11), bass (3rd or 5th), free text («V7/ii», «Fa♯ m7»), change of centre from there on. A new chord gets its bass proposed again (`T.baix`), so re-picking a chord for the whole bar does not lose an inversion.
 4. Other bars or tempo: the engine runs again with `op` (options of `analitza`: `ppm`, `meitat`, `compassos`, `fase`, or `uns`, the tapped instants). Moving the bar line after corrections only moves it; changing metre or tempo after corrections warns first.
 5. Learn mode only: the song is saved as a draft at once, with its audio. «Confirma-ho i desa» scores the engine against the answer and queues the duration curve, which runs on a worker of its own and resumes by itself if the page was closed (`mesura` in `learn.js`). Only confirmed songs go into the JSON.
@@ -68,7 +68,8 @@ The owner's rule: **the site proposes everything first; he confirms, corrects or
 6. Viterbi over 24 centres × 24 triads. Score = chord evidence + `kappa`·centre evidence + degree prior and transitions inside the centre + chance of a change at that position of the bar + fixed cost of modulating. Run once per hypothesis of metre (3 or 4) and phase: the best path decides where the bar starts.
 7. Extra cues for major against relative minor: the first chord (`pesInici`; hence "start recording at the start of a verse or a chorus") and the leading tone (`sensible`, a reward for V→i in minor).
 8. Forward–backward on the winning hypothesis gives the alternatives of each beat. The confidence of a chunk (same chord inside a bar) is 1 − P(error), a logistic regression on ten features (`dubta`): that posterior, the margin of the raw sound evidence, how the strongest bass note fits the chord, position, length. Calibrated on songs the network had not seen; below 0.6 it is a doubt («?»). It marks 13 % of the chunks and catches 39 % of the errors; the posterior alone, marking as many, catches 33 %, because it is sure of itself exactly where grammar overrules sound.
-9. Bass of each chord inside a bar: root, 3rd or 5th, a 3-class logistic regression on the same chroma (`proposaBaix`). On unseen Billboard songs it finds 56 % of the inversions and 74 % of its proposals are right. Neighbouring chords and the degree were tried as features: +2 points, not worth it.
+9. **Probability of the centre** (`dubtaCentre`): conditional logit over the 24 centres (`PES_CENTRE`: four figures of the Viterbi, two of mode, share of time of each degree), fitted on songs the network had not seen (`tools/entrenament/centre.js`). It never changes the proposal: it says when to ask, and between which ones (`dubteCentre` in the result; `motor.pregunta` in the JSON). It asks when P < 0.65, or when the centre is major and the 4-bar groups start on vi (and none on I) or on V (and V hardly ever goes to I): those are La m–Fa–Do–Sol and Sol–Fa–Do. The Viterbi posterior was no use for this: 0.95 meant 7 right out of 10.
+10. Bass of each chord inside a bar: root, 3rd or 5th, a 3-class logistic regression on the same chroma (`proposaBaix`). On unseen Billboard songs it finds 56 % of the inversions and 74 % of its proposals are right. Neighbouring chords and the degree were tried as features: +2 points, not worth it.
 
 Codes: chord 0–11 major, 12–23 minor, 24–35 diminished (typed by the user only), −1 none; centre 0–11 major, 12–23 minor; root = code % 12, Do = 0; bass 0 (root), 3, 5 or 7. The engine only hears triads: sevenths and other nuances are the user's. Minor degrees carry no flats: i, III, iv, v/V, VI, VII. `V/x` is printed only when the chord does resolve a fifth down.
 
@@ -89,6 +90,20 @@ Half of the McGill Billboard (445 real songs, 1958–1991) never seen in trainin
 With automatic beats (another tracker's) chords drop by about 3 points. On realistic synthetic pop played through a decent speaker and a phone microphone: chords 91 %; through a phone's own speaker: 80 %. Real recordings: two, both checked bar by bar against published charts and the notes of the recording. «Elefants» (Oques Grasses, 92 s): chords 85 % with version .3, 88 % with .4. «Rocket Man» (Elton John, 115 s through a phone): 88 % and a wrong tempo (92) with .4; 91 % at 137 and 94 % at 68 with .5. Centre right in both. Version .3 did not mark its worst mistakes as doubtful, so nobody questioned them: that is why the doubts were rebuilt.
 
 The centre has a ceiling: loops such as La m–Fa–Do–Sol are heard as major or as minor by different people, and the chords alone do not settle it.
+
+**Where the centre fails.** Same songs, two excerpts of 60 s each; centre = tonic and mode of the excerpt. Last column: if the user always picks well between the centres offered.
+
+| Kind of song | Excerpts | Right | Asks in | Right after asking |
+|---|---|---|---|---|
+| Major | 704 | 85.9 % | 17.8 % | 89.3 % |
+| Natural minor (V major < 5 % of the time) | 85 | 51.8 % | 34.1 % | 72.9 % |
+| Minor with V major | 47 | 63.8 % | 31.9 % | 83.0 % |
+| Mixolydian (♭VII ≥ 10 %, V < 12 %) | 48 | 52.1 % | 43.8 % | 64.6 % |
+| All | 884 | 79.6 % | 21.5 % | 86.1 % |
+
+Natural minor is taken for its relative major, and Mixolydian for the major key a 4th up. The owner chose (2026-12-27) to be asked rather than to lean towards minor, which gave +10 points in minor and −3 in major.
+
+**Against other methods**, whole songs, MIREX weighted score (exact 1, fifth 0.5, relative 0.3, parallel 0.2): this engine 87.0; Krumhansl–Kessler profiles with Pearson correlation on the same chroma 81.8 at best (4–6 points below at every length, and worth nothing as an extra feature); Korzeniowski and Widmer's CNN (ISMIR 2018) reports 85.1 on its own Billboard split, from audio, so the last figure is only a reference.
 
 ## Data formats
 

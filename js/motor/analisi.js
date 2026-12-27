@@ -12,7 +12,7 @@
   var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), taules: require('./taules.js') } : arrel.HARMONIA;
 
   // Canvia-la cada vegada que canviï el resultat: el mode learn compara versions
-  var VERSIO = '2026-12-27.5';
+  var VERSIO = '2026-12-27.6';
   var DURADA_MAX = 120, DURADA_MIN = 8;
 
   function prepara(mostres, freq, avisa) {
@@ -92,7 +92,7 @@
       temps: t.map(function (v) { return Math.round(v * 1000) / 1000; }), compas: r.compas, fase: r.fase,
       centre: Array.from(r.centre), acord: Array.from(r.acord), seguretat: Array.from(r.seguretat, function (v) { return Math.round(v * 100) / 100; }),
       baix: baix, altres: acords, ppm: Math.round(ppm * 100) / 100, meitat: g.meitat, tempos: altres,
-      centres: C2.slice(0, 4).map(function (c) { return [c[0], Math.round(c[1] * 100) / 100]; }), greus: Math.round(r.greus * 100) / 100, croma: empaqueta(X, L)
+      centres: C2.slice(0, 4).map(function (c) { return [c[0], Math.round(c[1] * 100) / 100]; }), dubteCentre: r.dubteCentre, greus: Math.round(r.greus * 100) / 100, croma: empaqueta(X, L)
     };
   }
 
