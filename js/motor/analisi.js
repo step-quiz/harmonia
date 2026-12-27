@@ -13,7 +13,7 @@
   var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), taules: require('./taules.js') } : arrel.HARMONIA;
 
   // Canvia-la cada vegada que canviï el resultat: el mode learn compara versions
-  var VERSIO = '2026-12-27.7';
+  var VERSIO = '2026-12-27.8';
   var DURADA_MAX = 120, DURADA_MIN = 8;
 
   function prepara(mostres, freq, avisa) {

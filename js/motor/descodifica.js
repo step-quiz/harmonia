@@ -245,8 +245,10 @@
       for (t = 0; t < T; t++) for (i = 0; i < 24; i++) pCentre[i] += pr.centres[t * 24 + i] / T;
       dubta(X, T, sola, pr.acords, acord, centre, millor.n, millor.fase, function (b0, b1, tr, d) { for (t = b0; t < b1; t++) seg[t] = 1 - d; });
       // la nota de cada centre si no es deixa modular: la fa servir «dubtaCentre»
+      // Amb dos acords per compàs, començar-lo mig compàs més tard sona gairebé igual: si la nota és semblant, també es mira així
+      var rival = -1; if (millor.n === 4) tots.forEach(function (h) { if (h[0] === 4 && h[1] === (millor.fase + 2) % 4 && millor.punts - h[2] < 10) rival = h[1]; });
       var un = {}; for (i in p) un[i] = p[i]; un.modula = 1e9;
-      dc = dubtaCentre(viterbi(L, K, T, TA, un, millor.n, millor.fase).perCentre, pCentre, centre, acord, T, millor.n, millor.fase);
+      dc = dubtaCentre(viterbi(L, K, T, TA, un, millor.n, millor.fase).perCentre, pCentre, centre, acord, T, millor.n, millor.fase, rival);
     }
     return { centre: centre, acord: acord, prova: sola, seguretat: seg, pCentre: dc ? dc.p : pCentre, dubteCentre: dc ? dc.altres : [], tretsCentre: dc && dc.trets, probabilitats: pr, compas: millor.n, fase: millor.fase, punts: millor.punts, greus: g, hipotesis: tots };
   }
@@ -291,7 +293,7 @@
   var PES_CENTRE = [0.007, 0.1032, 0.3, 0.6536, -0.2928, 0.1351, 3.391, 4.165, 4.0618, 0.6457, 0.3525, 1.8961, -1.7089, 2.1409, 0.1466, 6.9761, 1.4253, 1.0974, -0.0185, -2.2365, -0.2824, -0.7604, -2.1664, -0.415];
   var LLINDAR_CENTRE = 0.65;
   var GRAUS_MAJOR = { 0: 0, 14: 1, 16: 2, 5: 3, 7: 4, 21: 5, 10: 6, 17: 7 }, GRAUS_MENOR = { 12: 0, 3: 1, 17: 2, 5: 3, 19: 4, 7: 5, 8: 6, 10: 7 };
-  function dubtaCentre(perCentre, P, centre, acord, T, n, fase) {
+  function dubtaCentre(perCentre, P, centre, acord, T, n, fase, rival) {
     var d = new Float64Array(24), h = new Float64Array(24), p = new Float64Array(24), tr = [], t, k, a, j, x, m = -1e18, z = 0, e = 0, rT = Math.sqrt(T), altres = [], s = 0;
     for (t = 0; t < T; t++) { d[acord[t]] += 1 / T; h[centre[t]] += 1 / T; }
     for (k = 0; k < 24; k++) { if (perCentre[k] > m) m = perCentre[k]; if (h[k] > h[e]) e = k; }
@@ -304,7 +306,7 @@
     // Dues maneres de dubtar: la probabilitat és baixa, o bé el centre és major i les frases comencen pel vi o pel V (comencaPer).
     // La segona és el bucle La m–Fa–Do–Sol (Do major o La menor?) i el Sol–Fa–Do (Do major o Sol major?): el corpus, que és
     // del 1958 al 1991, en té pocs, i la probabilitat sola no els veu. Quan hi són, el motor només encerta cap a la meitat.
-    a = comencaPer(e, acord, T, n, fase); if (a >= 0) altres.push(a);
+    a = comencaPer(e, acord, T, n, fase); if (a < 0 && rival >= 0) a = comencaPer(e, acord, T, n, rival); if (a >= 0) altres.push(a);
     if (p[e] < LLINDAR_CENTRE) { s = -1; for (k = 0; k < 24; k++) if (k !== e && (s < 0 || p[k] > p[s])) s = k; if (altres.indexOf(s) < 0) altres.push(s); }
     return { p: p, altres: altres, trets: tr };
   }

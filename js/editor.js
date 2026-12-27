@@ -126,7 +126,7 @@
     // Amb un altre compàs, el motor torna a buscar els acords. Si ja n'hi ha de corregits, no es llencen sense avisar
     var avisat = null;
     function ajusta(que, avis, fet) {
-      var mou = que === 'abans' || que === 'despres', f = (p.fase + (que === 'abans' ? 1 : p.compas - 1)) % p.compas;
+      var mou = que === 'abans' || que === 'despres' || que === 'mig', f = (p.fase + (que === 'abans' ? 1 : que === 'mig' ? 2 : p.compas - 1)) % p.compas;
       if (mou && c.revisio.tocada) { p.fase = f; canvia(); return fet(); }
       if (c.revisio.tocada && avisat !== que) { avisat = que; avis.textContent = 'Es tornarà a fer la proposta i es perdran les teves correccions. Torna a prémer el botó si és el que vols.'; return; }
       avisat = null; var vell = c.op, nou = vell.uns ? { uns: vell.uns } : { ppm: r.ppm || r.bpm }; if (!vell.uns && r.meitat !== undefined) nou.meitat = r.meitat;

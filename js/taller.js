@@ -233,10 +233,10 @@
   }
 
   // ── Ajustos del compàs ───────────────────────────────────
-  // ppm: el tempo d'ara · tempos: els altres que el motor va considerar · fes(que): 'marca' | 'abans' | 'despres' | 'compas' | un tempo nou (número)
+  // ppm: el tempo d'ara · tempos: els altres que el motor va considerar · fes(que): 'marca' | 'abans' | 'despres' | 'mig' | 'compas' | un tempo nou (número)
   function ajustos(compas, ppm, tempos, fes) {
     function prop(a, b) { return Math.abs(Math.log(a / b)) < 0.05; }
-    var T = [], d = crea('<div class="ajustos"><p class="ajuda">Si no quadren, marca\'ls tu o canvia el que calgui:</p><div><button type="button" data-q="marca">Marca els compassos amb el dit</button></div><div class="tempo"><span>El tempo és</span></div><div><span>El compàs comença un temps</span><button type="button" data-q="abans">abans</button><button type="button" data-q="despres">després</button></div><div><span>El compàs és de</span><button type="button" data-q="compas">' + (compas === 4 ? 3 : 4) + ' temps</button></div></div>'), z = d.querySelector('.tempo');
+    var T = [], d = crea('<div class="ajustos"><p class="ajuda">Si no quadren, marca\'ls tu o canvia el que calgui:</p><div><button type="button" data-q="marca">Marca els compassos amb el dit</button></div><div class="tempo"><span>El tempo és</span></div><div><span>El compàs comença</span><button type="button" data-q="abans">un temps abans</button><button type="button" data-q="despres">un temps després</button>' + (compas === 4 ? '<button type="button" data-q="mig">mig compàs després</button>' : '') + '</div><div><span>El compàs és de</span><button type="button" data-q="compas">' + (compas === 4 ? 3 : 4) + ' temps</button></div></div>'), z = d.querySelector('.tempo');
     if (ppm / 2 >= 40) T.push([ppm / 2, 'la meitat (' + Math.round(ppm / 2) + ')']); if (ppm * 2 <= 220) T.push([ppm * 2, 'el doble (' + Math.round(ppm * 2) + ')']);
     (tempos || []).forEach(function (t) { if (!prop(t, ppm) && !T.some(function (x) { return prop(x[0], t); })) T.push([t, String(Math.round(t))]); });
     T.slice(0, 4).forEach(function (t) { var b = crea('<button type="button">' + t[1] + '</button>'); b.addEventListener('click', function () { fes(t[0]); }); z.appendChild(b); });
