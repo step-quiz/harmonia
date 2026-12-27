@@ -31,10 +31,13 @@ p { margin: .5rem 0; max-width: 38rem; }
 /* ── Botons i camps ── */
 button, .boto, select, input, textarea { font: inherit; color: inherit; }
 button, .boto { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .4rem 1rem; background: var(--fons); border: 1.5px solid var(--tinta); border-radius: .3rem; cursor: pointer; text-decoration: none; text-align: center; }
-button:hover, .boto:hover { background: var(--suau); }
+/* Només amb ratolí: en una pantalla tàctil, el botó que s'ha tocat es quedaria amb el color de passar-hi per sobre */
+@media (hover: hover) {
+  button:not(.fitxa, .compas, .gros, .rodo, [aria-pressed=true]):hover, .boto:not(.gros):hover { background: var(--suau); }
+  .fitxa:hover { filter: brightness(.95); } .gros:hover, .rodo:hover { background: #323c55; }
+}
 button:disabled { opacity: .45; cursor: default; }
 .gros { background: var(--tinta); color: #fff; font-weight: 600; }
-button.gros:hover, .boto.gros:hover { background: #323c55; }
 .enllac { border: 0; background: none; padding: .4rem .5rem; text-decoration: underline; text-underline-offset: .2em; min-height: 2.75rem; }
 :focus-visible { outline: 3px solid #3b6fe0; outline-offset: 2px; }
 select, input, textarea { min-height: 2.75rem; padding: .4rem .6rem; background: var(--fons); border: 1.5px solid var(--linia); border-radius: .3rem; width: 100%; max-width: 100%; }
@@ -75,6 +78,14 @@ label > .curt { display: block; }
 .g4 { background: var(--g4); color: var(--t4); } .g5 { background: var(--g5); color: var(--t5); } .g6 { background: var(--g6); color: var(--t6); }
 .g7 { background: var(--g7); color: var(--t7); }
 
+/* La proposta: tres dades que es poden tocar, i la graella */
+.dades3 { display: flex; border: 1.5px solid var(--tinta); }
+.dada { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: flex-start; border: 0; border-radius: 0; padding: .5rem .6rem; text-align: left; line-height: 1.25; }
+.dada + .dada { border-left: 1.5px solid var(--tinta); }
+.dada small { color: var(--gris); font-size: .8rem; } .dada strong { font-size: 1.05rem; }
+.dada:not(.feta) strong { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: .25em; }
+.repas:empty { display: none; }
+
 /* La partitura: quatre compassos per fila, separats per barres de compàs */
 .graella { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: .9rem; margin: 1rem 0 .5rem; }
 .compas { position: relative; display: flex; align-items: stretch; min-height: 4.4rem; padding: 0; border: 0; border-left: 1.5px solid var(--tinta); border-radius: 0; background: var(--fons); text-align: center; }
@@ -85,13 +96,14 @@ label > .curt { display: block; }
 .tros + .tros { border-left: 1px dashed rgba(28, 35, 51, .45); }
 .tros b { font: 600 clamp(1.05rem, 5.2vw, 1.7rem)/1.1 var(--romans); white-space: nowrap; }
 .tros b i { font: 600 .6em var(--lletra); vertical-align: super; margin-left: .1em; }
+.tros b sup { font-size: .58em; line-height: 0; vertical-align: .55em; }
 .tros small { font-size: .74rem; line-height: 1.3; white-space: nowrap; }
+.tros.curt b { font-size: clamp(.95rem, 4.2vw, 1.45rem); } .tros.curt small { font-size: .62rem; letter-spacing: -.01em; } .tros.un small { display: none; }
 .tros em { font: 600 .8rem/1.2 var(--romans); color: var(--error); background: #fff; margin: .15rem auto 0; padding: 0 .3rem; }
 .canvi { position: absolute; left: 0; top: -.95rem; font-size: .72rem; line-height: 1.2; font-weight: 650; white-space: nowrap; }
 .compas.ara .tros { box-shadow: inset 0 -5px 0 var(--tinta); }
 .cursor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--error); pointer-events: none; z-index: 2; }
-.ajustos { margin: .75rem 0; }
-.ajustos summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; text-decoration: underline; text-underline-offset: .2em; }
+.ajustos { margin: .6rem 0 0; }
 .ajustos div { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin: .3rem 0; }
 .ajustos span { color: var(--gris); font-size: .9rem; min-width: 12.5rem; }
 .ajustos button { min-width: 5.5rem; }
@@ -100,7 +112,6 @@ label > .curt { display: block; }
 .reproductor { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; gap: .75rem; align-items: center; justify-content: center; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); background: var(--fons); border-top: 1.5px solid var(--tinta); }
 .reproductor select { width: auto; min-width: 0; flex: 0 1 18rem; }
 .rodo { width: 3rem; height: 3rem; flex: none; padding: 0; border-radius: 50%; background: var(--tinta); color: #fff; font-size: 1rem; }
-.rodo:hover { background: #323c55; }
 .hora { font-variant-numeric: tabular-nums; min-width: 2.6rem; color: var(--gris); }
 
 /* ── Full per corregir un compàs ── */
@@ -110,6 +121,9 @@ label > .curt { display: block; }
 .temps-tria button { min-width: 2.75rem; padding: 0; } .temps-tria [aria-pressed=true] { background: var(--tinta); color: #fff; }
 .paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr)); gap: .4rem; }
 .paleta .fitxa { min-height: 3.2rem; padding: .2rem; } .paleta .fitxa b { font-weight: 600; } .paleta .fitxa small { font: .72rem/1.3 var(--lletra); } .paleta .triada { outline: 3px solid var(--tinta); outline-offset: -3px; }
+.matisos { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; } .matisos button { min-width: 3rem; padding: .3rem .7rem; } .matisos [aria-pressed=true] { background: var(--tinta); color: #fff; }
+.full p { margin: .3rem 0 .6rem; }
+.escriu { margin: 1rem 0; } .escriu summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; text-decoration: underline; text-underline-offset: .2em; }
 .full form .curt { width: 11rem; } .centre-aqui select { max-width: 14rem; }
 
 /* ── Llistes, formularis del mode learn i taula de durades ── */

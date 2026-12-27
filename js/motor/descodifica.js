@@ -239,7 +239,19 @@
     return { centre: centre, acord: acord, seguretat: seg, pCentre: pCentre, probabilitats: pr, compas: millor.n, fase: millor.fase, punts: millor.punts, greus: g, hipotesis: tots };
   }
 
-  var API = { descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
+  // Nota del baix d'un acord que sona de b0 a b1: 0 (la fonamental), 3 o 5. El llindar és baix a posta: troba 6 inversions de cada 10
+  // i n'encerta 3 de cada 4 de les que proposa; qui revisa la proposta treu abans la que sobra que no pas troba la que falta
+  var LLINDAR_BAIX = 0.3;
+  function proposaBaix(X, b0, b1, acord, W) {
+    var M = new Float32Array(24), F = new Float32Array(24), t, k, r = acord % 12, menor = acord >= 12, q = [0, 0, 0], c, m;
+    for (t = b0; t < b1; t++) for (k = 0; k < 12; k++) { M[k] += X[t * 24 + (k + r) % 12] / (b1 - b0); M[12 + k] += X[t * 24 + 12 + (k + r) % 12] / (b1 - b0); }
+    normalitza(M, 0, F, 0); normalitza(M, 12, F, 12);
+    for (c = 0; c < 3; c++) { for (k = 0; k < 24; k++) q[c] += (W[c][k] + (menor ? W[c][24 + k] : 0)) * F[k]; q[c] += W[c][48] + (menor ? W[c][49] : 0); }
+    m = Math.max(q[0], q[1], q[2]); var z = Math.exp(q[0] - m) + Math.exp(q[1] - m) + Math.exp(q[2] - m);
+    return Math.exp(Math.max(q[1], q[2]) - m) / z < LLINDAR_BAIX ? 0 : q[1] > q[2] ? 3 : 5;
+  }
+
+  var API = { proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else (arrel.HARMONIA = arrel.HARMONIA || {}).descodifica = API;
 })(typeof self !== 'undefined' ? self : this);

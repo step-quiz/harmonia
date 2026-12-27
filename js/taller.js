@@ -9,6 +9,11 @@
   function crea(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; }
   function net(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+  // Una fila d'una llista de cançons: obrir i esborrar (amb un segon toc)
+  function fila(nom, sota, obre, esborra) {
+    var li = crea('<li><button type="button" class="nom">' + net(nom) + '<small>' + net(sota) + '</small></button><button type="button" class="enllac">Esborra</button></li>'), e = li.querySelector('.enllac');
+    li.querySelector('.nom').addEventListener('click', obre); e.addEventListener('click', function () { if (e.textContent !== 'Esborra') return esborra(); e.textContent = 'Segur?'; setTimeout(function () { e.textContent = 'Esborra'; }, 3000); }); return li;
+  }
   function hiEs(que) { return (' ' + (document.documentElement.getAttribute('data-sense') || '') + ' ').indexOf(' ' + que + ' ') < 0; }
 
   // ── Fil d'anàlisi ────────────────────────────────────────
@@ -69,7 +74,7 @@
     s.querySelector('[data-q=micro]').addEventListener('click', function () { feina.innerHTML = ''; panell({ quan: function (ja) { ja(); }, fi: function (g) { g.origen = 'micro'; lliura(g); } }); });
     s.querySelector('input[type=file]').addEventListener('change', function () {
       var f = this.files[0]; this.value = ''; if (!f) return; feina.innerHTML = '<p class="ajuda">Llegint el fitxer…</p>';
-      H.so.fitxer(f, op.max).then(function (g) { g.origen = 'fitxer'; lliura(g); }).catch(function () { avis('Aquest fitxer no es pot llegir. Prova-ho amb un MP3, un M4A o un WAV.'); });
+      H.so.fitxer(f, op.max).then(function (g) { g.origen = 'fitxer'; g.nom = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(); lliura(g); }).catch(function () { avis('Aquest fitxer no es pot llegir. Prova-ho amb un MP3, un M4A o un WAV.'); });
     });
     s.querySelector('[data-q=youtube]').addEventListener('click', function () {
       feina.innerHTML = ''; var f = crea('<form class="yt"><label>Enllaç del vídeo<input name="url" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" required></label><label>Comença a<input name="inici" class="curt" placeholder="0:45"></label><button type="submit" class="gros">Carrega el vídeo</button></form>');
@@ -99,59 +104,112 @@
   }
 
   // ── Reproductor ──────────────────────────────────────────
-  // op: { gravacio, peça(), graella(), menes: [[clau, text]…] }
+  // op: { gravacio, peça(), graella(), menes: [[clau, text]…] }. La mescla sencera es refà només quan cal sentir-la.
   function reproductor(el, op) {
     var d = crea('<div class="reproductor"><button type="button" class="rodo" aria-label="Escolta">▶</button><select aria-label="Què vols sentir">' + op.menes.map(function (m) { return '<option value="' + m[0] + '">' + m[1] + '</option>'; }).join('') + '</select><span class="hora">0:00</span></div>');
-    el.appendChild(d); var au = new Audio(), b = d.querySelector('button'), sel = d.querySelector('select'), hora = d.querySelector('.hora'), fets = {}, fi = null, volta = false; au.preload = 'auto';
-    function font(m) { if (!fets[m]) fets[m] = URL.createObjectURL(H.so.munta(op.gravacio, op.peça(), m)); return fets[m]; }
-    function prepara() { var u = font(sel.value); if (au.src !== u) { var t = au.currentTime || 0; au.src = u; if (t) au.currentTime = t; } }
-    function bat() { var t = au.currentTime; if (fi !== null && t >= fi) { if (volta === false) { au.pause(); fi = null; } } var g = op.graella(); if (g) g.posa(t); hora.textContent = Y.rellotge(t); if (!au.paused) requestAnimationFrame(bat); }
-    function toca() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* només Safari */ } prepara(); au.play().catch(function () { /* cal un toc */ }); }
+    el.appendChild(d); var au = new Audio(), b = d.querySelector('button'), sel = d.querySelector('select'), hora = d.querySelector('.hora'), url = null, feta = null, zero = 0, lloc = 0, fi = Infinity; au.preload = 'auto';
+    function posa(blob, z) { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); au.src = url; zero = z; }
+    function sencera() { if (feta !== sel.value) { posa(H.so.munta(op.gravacio, op.peça(), sel.value), 0); fi = Infinity; feta = sel.value; au.currentTime = lloc; } }
+    function bat() { var t = zero + au.currentTime, g = op.graella(); if (feta) lloc = au.currentTime; if (g) g.posa(t < fi ? t : null); hora.textContent = Y.rellotge(Math.min(t, fi)); if (!au.paused) requestAnimationFrame(bat); }
+    function toca() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* només Safari */ } au.play().catch(function () { /* cal un toc */ }); }
     au.addEventListener('play', function () { b.textContent = '❚❚'; b.setAttribute('aria-label', 'Atura'); requestAnimationFrame(bat); });
     au.addEventListener('pause', function () { b.textContent = '▶'; b.setAttribute('aria-label', 'Escolta'); });
-    au.addEventListener('ended', function () { au.currentTime = 0; var g = op.graella(); if (g) g.posa(null); });
-    b.addEventListener('click', function () { fi = null; if (au.paused) toca(); else au.pause(); });
-    sel.addEventListener('change', function () { var sona = !au.paused; prepara(); if (sona) toca(); });
+    au.addEventListener('ended', function () { if (feta) { lloc = 0; au.currentTime = 0; } var g = op.graella(); if (g) g.posa(null); });
+    b.addEventListener('click', function () { if (!au.paused) return au.pause(); sencera(); toca(); });
+    sel.addEventListener('change', function () { var sona = !au.paused; if (sona) { sencera(); toca(); } });
     return {
-      refes: function () { var t = au.currentTime, sona = !au.paused; for (var k in fets) URL.revokeObjectURL(fets[k]); fets = {}; if (au.src) { au.src = font(sel.value); au.currentTime = t; if (sona) toca(); } },
-      tros: function (t0, t1, mena) { if (mena) sel.value = mena; prepara(); fi = t1; au.currentTime = t0; toca(); },
+      refes: function () { var sona = !au.paused && feta; feta = null; if (sona) { sencera(); toca(); } },
+      // Un tros curt, barrejat a l'instant: no espera la mescla sencera. final: un acord que sona sol després del tros
+      tros: function (t0, t1, mena, final) { posa(H.so.munta(op.gravacio, op.peça(), mena || sel.value, Math.max(0, t0), t1, final), Math.max(0, t0)); fi = t1; feta = null; lloc = Math.max(0, t0); toca(); },
+      desDe: function (t, mena) { if (mena) sel.value = mena; lloc = t; feta = null; sencera(); toca(); },
       tria: function (m) { sel.value = m; }, atura: function () { au.pause(); }, el: d,
-      treu: function () { au.pause(); for (var k in fets) URL.revokeObjectURL(fets[k]); d.remove(); }
+      treu: function () { au.pause(); if (url) URL.revokeObjectURL(url); d.remove(); }
     };
   }
 
   // Mentre sona, acompanya el compàs només si la graella ja es veu: no treu la vista d'on es treballa
   function acompanya(e) { var g = e.parentNode.getBoundingClientRect(); if (g.top < innerHeight * 0.75 && g.bottom > 60) { var r = e.getBoundingClientRect(); if (r.top < 20 || r.bottom > innerHeight - 90) scrollTo({ top: scrollY + r.top - innerHeight * 0.35 }); } }
 
-  // ── Full per corregir un compàs ──────────────────────────
-  // op: { peça, compas, canvia(), escolta(t0, t1) }
+  // ── Fulls: la part de baix de la pantalla ────────────────
+  function obreFull(html, num) {
+    var vell = document.querySelector('.full'); if (vell) vell.tanca();
+    var d = crea(html); document.body.appendChild(d);
+    function tecla(e) { if (e.key === 'Escape') d.tanca(); }
+    d.tanca = function () { d.remove(); document.removeEventListener('keydown', tecla); if (d.enTancar) d.enTancar(); }; document.addEventListener('keydown', tecla);
+    d.mostra = function (n) {                                       // que el compàs es vegi per sobre del full
+      var c = document.querySelector('.compas[data-num="' + n + '"]'); if (!c) return; var y = c.getBoundingClientRect(), h = innerHeight - d.offsetHeight;
+      if (y.top < 10 || y.bottom > h) scrollTo({ top: scrollY + y.top - Math.max(16, (h - y.height) / 2) });
+    };
+    return d;
+  }
+  var MATISOS = ['7', 'maj7', 'sus4', 'add9'];
+  function fitxa(a, k, matis, baix) { return crea('<button type="button" class="fitxa g' + (a < 0 ? 0 : G.numero(a, k)) + '"><b>' + (a < 0 ? '—' : G.nomGrau(a, k)) + '</b><small>' + (a < 0 ? 'cap acord' : net(G.nomAcord(a, k, matis, baix))) + '</small></button>'); }
+
+  // Corregir o matisar un compàs. op: { peça, compas, canvia(b0, b1), escolta(t0, t1) }
   function full(op) {
     var p = op.peça, c = op.compas, k = p.centre[c.b0], n = c.b1 - c.b0, tria = [], i; for (i = 0; i < n; i++) tria.push(true);
-    var vell = document.querySelector('.full'); if (vell) vell.remove();
-    var d = crea('<div class="full" role="dialog" aria-label="Corregeix el compàs"><div class="cap"><strong>' + (c.num ? 'Compàs ' + c.num : 'Abans del compàs 1') + '</strong><button type="button" class="enllac" data-q="escolta">Escolta\'l</button><button type="button" class="enllac" data-q="tanca">Tanca</button></div><div class="temps-tria" role="group" aria-label="Temps que canvien"></div><div class="paleta"></div><form class="fila"><input class="curt" aria-label="Un altre acord" placeholder="V/ii, Fa♯ m…"><button type="submit">Posa\'l</button></form><label class="centre-aqui">A partir d\'aquest compàs, el centre és <select></select></label></div>');
-    document.body.appendChild(d);
-    function tanca() { d.remove(); document.removeEventListener('keydown', tecla); } function tecla(e) { if (e.key === 'Escape') tanca(); }
-    document.addEventListener('keydown', tecla);
-    var tt = d.querySelector('.temps-tria'), pal = d.querySelector('.paleta'), sel = d.querySelector('select');
-    function pintaTemps() { tt.innerHTML = '<span>Temps</span>'; for (var i = 0; i < n; i++) (function (i) { var b = crea('<button type="button" aria-pressed="' + tria[i] + '">' + ((c.b0 + i + p.fase) % p.compas + 1) + '</button>'); b.addEventListener('click', function () { tria[i] = !tria[i]; if (tria.indexOf(true) < 0) tria[i] = true; pintaTemps(); }); tt.appendChild(b); })(i); }
-    function posa(a) { var tots = tria.indexOf(false) < 0; for (var i = 0; i < n; i++) if (tria[i]) { p.acord[c.b0 + i] = a; if (p.seguretat) p.seguretat[c.b0 + i] = 1; } H.so.toca(a); op.canvia(); if (tots) tanca(); }
-    function pintaPaleta() { pal.innerHTML = ''; var A = G.paleta(k); for (var i = 0; i < n; i++) if (A.indexOf(p.acord[c.b0 + i]) < 0 && p.acord[c.b0 + i] >= 0) A.push(p.acord[c.b0 + i]); A.forEach(function (a) { var b = crea('<button type="button" class="fitxa g' + G.numero(a, k) + '"><b>' + G.nomGrau(a, k) + '</b><small>' + G.nomAcord(a, k) + '</small></button>'); if (p.acord[c.b0] === a) b.classList.add('triada'); b.addEventListener('click', function () { posa(a); }); pal.appendChild(b); }); var b = crea('<button type="button" class="fitxa g0"><b>—</b><small>cap acord</small></button>'); b.addEventListener('click', function () { posa(-1); }); pal.appendChild(b); }
+    var d = obreFull('<div class="full" role="dialog" aria-label="Corregeix el compàs"><div class="cap"><strong>' + (c.num ? 'Compàs ' + c.num : 'Abans del compàs 1') + '</strong><button type="button" class="enllac" data-q="escolta">Escolta\'l</button><button type="button" class="enllac" data-q="tanca">Fet</button></div><div class="temps-tria" role="group" aria-label="Temps que canvien"></div><div class="paleta"></div>' +
+      '<div class="matisos" role="group" aria-label="Matisos"></div><form class="fila"><input class="curt" aria-label="Un altre acord" placeholder="V7/ii, Fa♯ m7…" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="submit">Posa\'l</button></form><label class="centre-aqui">A partir d\'aquest compàs, el centre és <select></select></label></div>');
+    var tt = d.querySelector('.temps-tria'), pal = d.querySelector('.paleta'), mat = d.querySelector('.matisos'), sel = d.querySelector('select');
+    function primer() { return c.b0 + tria.indexOf(true); }
+    function cada(f) { for (var i = 0; i < n; i++) if (tria[i]) { f(c.b0 + i); if (p.seguretat) p.seguretat[c.b0 + i] = 1; } op.canvia(c.b0, c.b1); pinta(); }
+    function sona() { var b = primer(); H.so.toca(p.acord[b], p.matis[b], p.baix[b]); }
+    function pinta() {
+      var b = primer(), a0 = p.acord[b]; tt.innerHTML = '<span>Temps</span>'; pal.innerHTML = ''; mat.innerHTML = '';
+      tria.forEach(function (v, i) { var x = crea('<button type="button" aria-pressed="' + v + '">' + ((c.b0 + i + p.fase) % p.compas + 1) + '</button>'); x.addEventListener('click', function () { tria[i] = !tria[i]; if (tria.indexOf(true) < 0) tria[i] = true; pinta(); }); tt.appendChild(x); });
+      var A = G.paleta(k); if (a0 >= 0 && A.indexOf(a0) < 0) A.push(a0); A.push(-1);
+      A.forEach(function (a) { var x = fitxa(a, k); if (a === a0) x.classList.add('triada'); x.addEventListener('click', function () { cada(function (b) { p.acord[b] = a; p.matis[b] = ''; p.baix[b] = 0; }); sona(); }); pal.appendChild(x); });
+      if (a0 >= 0) {
+        MATISOS.forEach(function (m) { var v = p.matis[b] === m, x = crea('<button type="button" aria-pressed="' + v + '">' + m + '</button>'); x.addEventListener('click', function () { cada(function (b) { p.matis[b] = v ? '' : m; }); sona(); }); mat.appendChild(x); });
+        [3, 5].forEach(function (z) { var v = p.baix[b] === z, x = crea('<button type="button" aria-pressed="' + v + '">baix ' + G.nomAcord(a0, k, '', z).split('/')[1] + '</button>'); x.addEventListener('click', function () { cada(function (b) { p.baix[b] = v ? 0 : z; }); sona(); }); mat.appendChild(x); });
+      }
+    }
     for (i = 0; i < 24; i++) sel.appendChild(new Option(G.nomCentre(i), i, false, i === k));
-    sel.addEventListener('change', function () { var vell = p.centre[c.b0], nou = +sel.value; for (var b = c.b0; b < p.centre.length && p.centre[b] === vell; b++) p.centre[b] = nou; k = nou; pintaPaleta(); op.canvia(); });
-    d.querySelector('[data-q=tanca]').addEventListener('click', tanca); d.querySelector('[data-q=escolta]').addEventListener('click', function () { op.escolta(p.temps[c.b0], p.temps[c.b1]); });
-    d.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); var i = this.querySelector('input'), a = G.llegeixAcord(i.value, k); if (a === null) { i.setCustomValidity('No entenc aquest acord.'); i.reportValidity(); i.addEventListener('input', function () { i.setCustomValidity(''); }, { once: true }); } else posa(a); });
-    pintaTemps(); pintaPaleta();
-    // que el compàs que es corregeix es vegi per sobre del full
-    var caixa = document.querySelector('.compas[data-num="' + c.num + '"]'); if (caixa) { var y = caixa.getBoundingClientRect(); if (y.top < 10 || y.bottom > innerHeight - d.offsetHeight) scrollTo({ top: scrollY + y.top - Math.max(16, (innerHeight - d.offsetHeight - y.height) / 2) }); }
-    return { tanca: tanca };
+    sel.addEventListener('change', function () { var vell = p.centre[c.b0], nou = +sel.value; for (var b = c.b0; b < p.centre.length && p.centre[b] === vell; b++) p.centre[b] = nou; k = nou; op.canvia(c.b0, c.b0); pinta(); });
+    d.querySelector('[data-q=tanca]').addEventListener('click', function () { d.tanca(); }); d.querySelector('[data-q=escolta]').addEventListener('click', function () { op.escolta(p.temps[c.b0], p.temps[c.b1]); });
+    d.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); var i = this.querySelector('input'), r = G.llegeixComplet(i.value, k); if (!r) { i.setCustomValidity('No entenc aquest acord.'); i.reportValidity(); i.addEventListener('input', function () { i.setCustomValidity(''); }, { once: true }); return; } cada(function (b) { p.acord[b] = r.a; p.matis[b] = r.matis; p.baix[b] = r.baix; }); i.value = ''; sona(); });
+    pinta(); d.mostra(c.num); return d;
+  }
+
+  // ── Revisió dels dubtes, un per un ───────────────────────
+  // Un dubte és un tros (el mateix acord dins d'un compàs) amb poca seguretat. Els que sonen igual es pregunten una sola vegada.
+  function dubtes(p, r) {
+    var T = [], cr = r.croma, B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    function vec(t) { var v = new Float64Array(24), s = 0, m = 0, i, b; for (b = t.b0; b < t.b1; b++) for (i = 0; i < 12; i++) { var x = B.indexOf(cr[b * 12 + i]); v[2 * i] += x >> 3; v[2 * i + 1] += x & 7; } for (i = 0; i < 24; i++) m += v[i] / 24; for (i = 0; i < 24; i++) { v[i] -= m; s += v[i] * v[i]; } s = Math.sqrt(s) || 1; for (i = 0; i < 24; i++) v[i] /= s; return v; }
+    var U = [];
+    H.graella.compassos(p).forEach(function (c) { H.graella.trossos(p, c).forEach(function (t) { if (!H.graella.dubtos(p, t)) return; var u = U[U.length - 1]; if (u && u.b1 === t.b0 && u.a === t.a) { u.b1 = t.b1; u.c1 = c; } else { t.c = c; U.push(t); } }); });
+    U.forEach(function (t) { t.v = vec(t);
+      for (var i = 0; i < T.length; i++) { var u = T[i][0], s = 0; if (u.a !== t.a || u.b1 - u.b0 !== t.b1 - t.b0 || p.centre[u.b0] !== p.centre[t.b0]) continue; for (var j = 0; j < 24; j++) s += u.v[j] * t.v[j]; if (s > 0.8) { T[i].push(t); return; } }
+      T.push([t]); });
+    return T;
+  }
+  // Alternatives d'un tros: la proposta i les tres més probables
+  function opcions(p, r, t) { var v = {}; for (var b = t.b0; b < t.b1; b++) (r.altres && r.altres[b] || []).forEach(function (q) { v[q[0]] = (v[q[0]] || 0) + q[1]; }); return [t.a].concat(Object.keys(v).map(Number).filter(function (a) { return a !== t.a; }).sort(function (a, b) { return v[b] - v[a]; }).slice(0, 3)); }
+
+  // op: { peça, resultat, grups, canvia(b0, b1), escolta(t0, t1, mena), corregeix(compas), acaba() }
+  function revisa(op) {
+    var p = op.peça, G0 = op.grups, i = 0;
+    function mostra() {
+      if (i >= G0.length) { var v = document.querySelector('.full'); if (v) v.tanca(); return op.acaba(); }
+      var g = G0[i], t = g[0], c = t.c, k = p.centre[t.b0], n = p.compas, sencer = t.b1 - t.b0 === c.b1 - c.b0, triat = p.acord[t.b0], altres = g.slice(1).map(function (u) { return u.c.num; }).filter(function (x, j, L) { return L.indexOf(x) === j && x !== c.num; });
+      var d = obreFull('<div class="full" role="dialog" aria-label="Revisa els dubtes"><div class="cap"><strong>' + (t.c1 ? 'Compassos ' + c.num + ' i ' + t.c1.num : 'Compàs ' + (c.num || 1) + (sencer ? '' : ', temps ' + ((t.b0 + p.fase) % n + 1) + (t.b1 - t.b0 > 1 ? '–' + ((t.b1 - 1 + p.fase) % n + 1) : ''))) + '</strong><span class="ajuda">Dubte ' + (i + 1) + ' de ' + G0.length + '</span><button type="button" class="enllac" data-q="tanca">Tanca</button></div><p>Quin acord hi sents?</p><div class="paleta"></div>' +
+        (altres.length ? '<p class="ajuda">' + (altres.length === 1 ? 'El compàs ' + altres[0] + ' sona igual' : 'Els compassos ' + altres.slice(0, -1).join(', ') + ' i ' + altres[altres.length - 1] + ' sonen igual') + ': la teva resposta també hi valdrà.</p>' : '') + '<div class="fila"><button type="button" class="gros" data-q="be">Confirma i segueix</button><button type="button" data-q="torna">Torna-ho a sentir</button><button type="button" class="enllac" data-q="altre">És un altre acord</button></div></div>');
+      var pal = d.querySelector('.paleta'), a0 = p.temps[Math.max(0, c.b0 - n)], a1 = p.temps[t.b1];
+      opcions(p, op.resultat, t).forEach(function (a) { var x = a === triat ? fitxa(a, k, p.matis[t.b0], p.baix[t.b0]) : fitxa(a, k); if (a === triat) x.classList.add('triada'); x.addEventListener('click', function () { triat = a; pal.querySelectorAll('.fitxa').forEach(function (y) { y.classList.toggle('triada', y === x); }); posa(false); op.escolta(p.temps[t.b0], a1, 'tot'); }); pal.appendChild(x); });
+      function posa(ferm) { g.forEach(function (u) { for (var b = u.b0; b < u.b1; b++) { if (p.acord[b] !== triat) { p.acord[b] = triat; p.matis[b] = ''; p.baix[b] = 0; } if (ferm) p.seguretat[b] = 1; } }); op.canvia(t.b0, t.b1); d.mostra(c.num); }
+      d.querySelector('[data-q=be]').addEventListener('click', function () { posa(true); i++; mostra(); }); d.querySelector('[data-q=torna]').addEventListener('click', function () { op.escolta(a0, a1, 'canço'); });
+      d.querySelector('[data-q=tanca]').addEventListener('click', function () { d.tanca(); op.acaba(); }); d.querySelector('[data-q=altre]').addEventListener('click', function () { d.tanca(); var f = op.corregeix(c); f.enTancar = function () { g.forEach(function (u, j) { if (j && !p.seguretat.slice(u.b0, u.b1).some(function (x) { return x === 1; })) for (var b = 0; b < u.b1 - u.b0; b++) { p.acord[u.b0 + b] = p.acord[t.b0 + b]; p.matis[u.b0 + b] = p.matis[t.b0 + b]; p.baix[u.b0 + b] = p.baix[t.b0 + b]; p.seguretat[u.b0 + b] = 1; } }); for (var b = t.b0; b < t.b1; b++) p.seguretat[b] = 1; op.canvia(t.b0, t.b1); i++; mostra(); }; });
+      d.mostra(c.num); op.escolta(a0, a1, 'canço');
+    }
+    mostra();
   }
 
   // ── Ajustos del compàs ───────────────────────────────────
   // fes(que): 'abans' | 'despres' | 'doble' | 'meitat' | 'compas'
-  function ajustos(el, compas, fes, obert) {
-    var d = crea('<details class="ajustos"' + (obert ? ' open' : '') + '><summary>Els compassos no quadren?</summary><div><span>El compàs comença un temps</span><button type="button" data-q="abans">abans</button><button type="button" data-q="despres">després</button></div><div><span>El tempo és</span><button type="button" data-q="doble">el doble</button><button type="button" data-q="meitat">la meitat</button></div><div><span>El compàs és de</span><button type="button" data-q="compas">' + (compas === 4 ? 3 : 4) + ' temps</button></div></details>');
-    d.addEventListener('click', function (e) { var q = e.target.getAttribute && e.target.getAttribute('data-q'); if (q) fes(q); }); el.appendChild(d); return d;
+  function ajustos(compas, fes) {
+    var d = crea('<div class="ajustos"><p class="ajuda">Si no quadren, canvia el que calgui:</p><div><span>El compàs comença un temps</span><button type="button" data-q="abans">abans</button><button type="button" data-q="despres">després</button></div><div><span>El tempo és</span><button type="button" data-q="doble">el doble</button><button type="button" data-q="meitat">la meitat</button></div><div><span>El compàs és de</span><button type="button" data-q="compas">' + (compas === 4 ? 3 : 4) + ' temps</button></div></div>');
+    d.addEventListener('click', function (e) { var q = e.target.getAttribute && e.target.getAttribute('data-q'); if (q) fes(q); }); return d;
   }
 
-  H.taller = { crea: crea, net: net, hiEs: hiEs, font: font, analitza: analitza, repeteix: repeteix, corba: corba, reproductor: reproductor, acompanya: acompanya, full: full, ajustos: ajustos };
+  H.taller = { crea: crea, obreFull: obreFull, net: net, fila: fila, hiEs: hiEs, font: font, analitza: analitza, repeteix: repeteix, corba: corba, reproductor: reproductor, acompanya: acompanya, full: full, dubtes: dubtes, revisa: revisa, ajustos: ajustos };
 })(window.HARMONIA = window.HARMONIA || {});

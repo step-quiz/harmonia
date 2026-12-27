@@ -1,7 +1,8 @@
 // ════════════════════════════════════════════════════════
 // js/graella.js — La partitura d'acords: quatre compassos per fila
 //
-// Una peça és { temps: [L+1 instants], acord: [L], centre: [L], seguretat: [L]?, compas: 3|4, fase: 0…compas−1 }
+// Una peça és { temps: [L+1 instants], acord: [L], centre: [L], matis: [L]?, baix: [L]?, seguretat: [L]?, compas: 3|4, fase: 0…compas−1 }
+// matis: «7», «sus4»… · baix: 0 (la fonamental), 3, 5 o 7 · seguretat: 0–1; per sota de 0,5 surt un interrogant
 // on L és el nombre de pulsacions i fase és el lloc del compàs que ocupa la primera pulsació.
 // ════════════════════════════════════════════════════════
 (function (H) {
@@ -16,13 +17,18 @@
     for (; b < L; b += p.compas) C.push({ num: n++, b0: b, b1: Math.min(L, b + p.compas) });
     return C;
   }
+  function mat(p, b) { return p.matis && p.matis[b] || ''; }
+  function bai(p, b) { return p.baix && p.baix[b] || 0; }
   // Trossos d'un compàs amb el mateix acord: { a, b0, b1 }
   function trossos(p, c) {
     var T = [];
-    for (var b = c.b0; b < c.b1; b++) { var u = T[T.length - 1]; if (u && u.a === p.acord[b] && p.centre[b] === p.centre[b - 1]) u.b1 = b + 1; else T.push({ a: p.acord[b], b0: b, b1: b + 1 }); }
+    for (var b = c.b0; b < c.b1; b++) { var u = T[T.length - 1]; if (u && u.a === p.acord[b] && p.centre[b] === p.centre[b - 1] && mat(p, b) === mat(p, b - 1) && bai(p, b) === bai(p, b - 1)) u.b1 = b + 1; else T.push({ a: p.acord[b], b0: b, b1: b + 1 }); }
     return T;
   }
   function seguent(p, b) { for (var i = b; i < p.acord.length; i++) if (p.acord[i] !== p.acord[b]) return p.acord[i]; return undefined; }
+
+  function net(x) { return String(x).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function dubtos(p, t) { if (!p.seguretat) return false; var m = 0; for (var b = t.b0; b < t.b1; b++) m += p.seguretat[b] / (t.b1 - t.b0); return m < 0.5; }
 
   // Pinta la peça dins d'el. op.buida: sense acords · op.toca(compas): en tocar un compàs · op.compara: { acord, centre } del motor per pulsació; els que no coincideixen surten a sota, anomenats des del centre d'aquesta peça
   function pinta(el, p, op) {
@@ -34,11 +40,12 @@
       var nom = [], h = '<span class="num">' + (c.num || '') + '</span>';
       if (op.buida) h += '<span class="tros g0" style="flex:' + p.compas + '"></span>';
       else trossos(p, c).forEach(function (t) {
-        var k = p.centre[t.b0], s = seguent(p, t.b0), g = G.nomGrau(t.a, k, s), dub = false, dif = '';
-        if (p.seguretat) { var m = 0; for (var b = t.b0; b < t.b1; b++) m += p.seguretat[b] / (t.b1 - t.b0); dub = m < 0.6; }
+        var k = p.centre[t.b0], s = seguent(p, t.b0), g = G.nomGrau(t.a, k, s), dub, dif = '', b;
+        var mt = mat(p, t.b0), nomA = G.nomAcord(t.a, k, mt, bai(p, t.b0)), i = g.indexOf('/'), html = i < 0 ? g + (mt ? '<sup>' + net(mt) + '</sup>' : '') : g.slice(0, i) + (mt ? '<sup>' + net(mt) + '</sup>' : '') + g.slice(i);
+        dub = dubtos(p, t);
         if (op.compara) { var v = {}; for (b = t.b0; b < t.b1; b++) if (op.compara.acord[b] !== t.a) v[G.nomGrau(op.compara.acord[b], k, seguent(op.compara, b))] = 1; dif = Object.keys(v).join(' '); }
-        nom.push(g + ', ' + G.nomAcord(t.a, k));
-        h += '<span class="tros g' + (t.a < 0 ? 0 : G.numero(t.a, k, s)) + (dif ? ' dif' : '') + '" style="flex:' + (t.b1 - t.b0) + '"><b>' + g + (dub ? '<i>?</i>' : '') + '</b><small>' + (t.a < 0 ? '' : G.nomAcord(t.a, k)) + '</small>' + (dif ? '<em>' + dif + '</em>' : '') + '</span>';
+        nom.push(G.ambMatis(g, mt, 0) + ', ' + nomA + (dub ? ', dubtós' : ''));
+        h += '<span class="tros g' + (t.a < 0 ? 0 : G.numero(t.a, k, s)) + (dif ? ' dif' : '') + (t.b1 - t.b0 < c.b1 - c.b0 ? ' curt' + ((t.b1 - t.b0) / (c.b1 - c.b0) < 0.4 ? ' un' : '') : '') + '" style="flex:' + (t.b1 - t.b0) + '"><b>' + html + (dub ? '<i>?</i>' : '') + '</b><small>' + (t.a < 0 ? '' : nomA) + '</small>' + (dif ? '<em>' + dif + '</em>' : '') + '</span>';
       });
       // canvi de centre: s'avisa damunt del compàs on comença
       var bc = -1; for (var b = c.b0; b < c.b1; b++) if (b > 0 && p.centre[b] !== p.centre[b - 1]) bc = b;
@@ -67,5 +74,5 @@
     var ordre = [1, 3, 6, 4, 2, 5, 7]; return R.sort(function (a, b) { return ordre.indexOf(a.numero) - ordre.indexOf(b.numero) || b.n - a.n; });
   }
 
-  H.graella = { compassos: compassos, trossos: trossos, pinta: pinta, grausDe: grausDe, seguent: seguent };
+  H.graella = { compassos: compassos, trossos: trossos, pinta: pinta, grausDe: grausDe, seguent: seguent, dubtos: dubtos };
 })(window.HARMONIA = window.HARMONIA || {});

@@ -62,6 +62,7 @@
   // ── Síntesi ──────────────────────────────────────────────
   // Suma a y una nota (MIDI) entre t0 i t1, amb quatre harmònics que s'apaguen
   function nota(y, midi, t0, t1, vol, lent) {
+    if (t1 <= 0 || t0 * FREQ >= y.length) return;
     var f = 440 * Math.pow(2, (midi - 69) / 12), a = Math.max(0, Math.round(t0 * FREQ)), b = Math.min(y.length, Math.round((t1 + 0.06) * FREQ)), fi = Math.round(t1 * FREQ), pes = [1, 0.45, 0.22, 0.1];
     for (var h = 1; h <= 4; h++) {
       var w = 2 * Math.PI * f * h / FREQ; if (f * h > FREQ * 0.45) break;
@@ -70,24 +71,27 @@
     }
   }
   var TIPUS = [[0, 4, 7], [0, 3, 7], [0, 3, 6]];
-  function acord(y, a, t0, t1, vol) {
-    if (a < 0) return; var r = a % 12, q = TIPUS[Math.floor(a / 12)];
-    nota(y, 36 + (r < 5 ? r + 12 : r), t0, t1, vol * 0.9, 1.6);
+  function acord(y, a, t0, t1, vol, matis, baix) {
+    if (a < 0) return; var r = a % 12, q = TIPUS[Math.floor(a / 12)].slice(), m = matis || '', f = (r + H.graus.interval(a, baix || 0, m)) % 12;
+    if (/sus4/.test(m)) q[1] = 5; if (/sus2/.test(m)) q[1] = 2; if (/maj/.test(m)) q.push(11); else if (/^(7|9|11|13)/.test(m)) q.push(10); if (/9/.test(m)) q.push(2); if (/^6/.test(m)) q.push(9);
+    nota(y, 36 + (f < 5 ? f + 12 : f), t0, t1, vol * 0.9, 1.6);
     q.forEach(function (i) { nota(y, 60 + ((r + i) % 12 + 5) % 12 - 5, t0, t1, vol * 0.6, 1.2); });
   }
   // Torna un WAV amb la gravació, els acords de la peça o totes dues coses. mena: 'canço' | 'tot' | 'acords' | 'pols'
-  function munta(gravacio, peça, mena) {
-    var x = gravacio.mostres, y = new Float32Array(x.length), i, s = 0, max = 0.01;
+  // t0 i t1 (opcionals): només aquell tros, per sentir un compàs de seguida · final: un acord que sona sol quan s'acaba el tros
+  function munta(gravacio, peça, mena, t0, t1, final) {
+    var d = t0 || 0, x = t1 ? gravacio.mostres.subarray(Math.max(0, Math.round(d * FREQ)), Math.round(t1 * FREQ)) : gravacio.mostres, cua = final === undefined ? 0 : 1.9, y = new Float32Array(x.length + Math.round(cua * FREQ)), i, s = 0, max = 0.01;
     for (i = 0; i < x.length; i++) { s += x[i] * x[i]; if (Math.abs(x[i]) > max) max = Math.abs(x[i]); }
     var rms = Math.sqrt(s / x.length) / max, g = (mena === 'acords' ? 0 : mena === 'canço' ? 0.95 : 0.6) / max;
-    if (mena === 'tot' || mena === 'acords') H.graella.compassos(peça).forEach(function (c) { H.graella.trossos(peça, c).forEach(function (t) { acord(y, t.a, peça.temps[t.b0], peça.temps[t.b1], mena === 'tot' ? 0.09 + 0.25 * rms : 0.2); }); });
-    if (mena === 'pols') for (i = 0; i < peça.acord.length; i++) { var u = (i + peça.fase) % peça.compas === 0; nota(y, u ? 96 : 84, peça.temps[i], peça.temps[i] + 0.05, u ? 0.5 : 0.25, 0.03); }
-    if (g) for (i = 0; i < y.length; i++) y[i] += x[i] * g;
+    if (mena === 'tot' || mena === 'acords') H.graella.compassos(peça).forEach(function (c) { H.graella.trossos(peça, c).forEach(function (t) { acord(y, t.a, peça.temps[t.b0] - d, peça.temps[t.b1] - d, mena === 'tot' ? 0.09 + 0.25 * rms : 0.2, peça.matis && peça.matis[t.b0], peça.baix && peça.baix[t.b0]); }); });
+    if (mena === 'pols') for (i = 0; i < peça.acord.length; i++) { var u = (i + peça.fase) % peça.compas === 0; nota(y, u ? 96 : 84, peça.temps[i] - d, peça.temps[i] - d + 0.05, u ? 0.5 : 0.25, 0.03); }
+    if (g) for (i = 0; i < x.length; i++) y[i] += x[i] * g * (cua ? Math.min(1, (x.length - i) / (0.4 * FREQ)) : 1);
+    if (cua) acord(y, final, x.length / FREQ + 0.15, x.length / FREQ + 1.7, 0.24);
     return wav(y, FREQ);
   }
   // Un sol acord, per provar-lo d'oïda
   var solt = null;
-  function toca(a) { var y = new Float32Array(FREQ * 1.6); acord(y, a, 0.02, 1.5, 0.22); if (!solt) solt = new Audio(); if (solt.src) URL.revokeObjectURL(solt.src); mena('playback'); solt.src = URL.createObjectURL(wav(y, FREQ)); solt.play().catch(function () { /* cal un toc abans */ }); }
+  function toca(a, matis, baix) { var y = new Float32Array(FREQ * 1.6); acord(y, a, 0.02, 1.5, 0.22, matis, baix); if (!solt) solt = new Audio(); if (solt.src) URL.revokeObjectURL(solt.src); mena('playback'); solt.src = URL.createObjectURL(wav(y, FREQ)); solt.play().catch(function () { /* cal un toc abans */ }); }
 
   H.so = { FREQ: FREQ, micro: micro, fitxer: fitxer, wav: wav, munta: munta, toca: toca };
 })(window.HARMONIA = window.HARMONIA || {});

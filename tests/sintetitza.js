@@ -10,7 +10,7 @@ function nota(y, midi, t0, dur, vol, cents, harm, cau) {
 function canço(o) {
   const op = Object.assign({ bpm: 100, compas: 4, segons: 40, desafina: 0, soroll: 0.02, greus: 1, melodia: 0.25, bateria: 0.3, llavor: 1 }, o), r = atzar(op.llavor), y = new Float32Array(op.segons * FS), spb = 60 / op.bpm, L = Math.ceil(op.segons / spb);
   const parts = Array.isArray(op.graus) ? op.graus : [[op.centre, op.graus, Infinity]], acord = [], centre = []; let b = 0;
-  for (const [c, text, quants] of parts) { const k = G.llegeixCentre(c), P = G.llegeixProgressio(text, k); if (P.error) throw new Error('No entenc ' + P.error); for (let q = 0; q < quants && b < L; q++) { const A = P.compassos[q % P.compassos.length]; for (let i = 0; i < op.compas && b < L; i++, b++) { acord.push(A[Math.min(A.length - 1, Math.floor(i * A.length / op.compas))]); centre.push(k); } } }
+  for (const [c, text, quants] of parts) { const k = G.llegeixCentre(c), P = G.llegeixProgressio(text, k); if (P.error) throw new Error('No entenc ' + P.error); for (let q = 0; q < quants && b < L; q++) { const A = P.compassos[q % P.compassos.length].map(x => x.a); for (let i = 0; i < op.compas && b < L; i++, b++) { acord.push(A[Math.min(A.length - 1, Math.floor(i * A.length / op.compas))]); centre.push(k); } } }
   while (b < L) { acord.push(acord[b - 1]); centre.push(centre[b - 1]); b++; }
   const T = [[0, 4, 7], [0, 3, 7], [0, 3, 6]];
   for (b = 0; b < L; b++) {

@@ -12,7 +12,7 @@
   var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), taules: require('./taules.js') } : arrel.HARMONIA;
 
   // Canvia-la cada vegada que canviï el resultat: el mode learn compara versions
-  var VERSIO = '2026-12-27.1';
+  var VERSIO = '2026-12-27.3';
   var DURADA_MAX = 120, DURADA_MIN = 8;
 
   function prepara(mostres, freq, avisa) {
@@ -29,12 +29,17 @@
     for (i = 0; i < L; i++) H.senyal.mitjana(p.croma, t[i], t[i + 1], X, i * 24);
     var o = {}; if (op.compassos) o.compassos = op.compassos; if (op.fase !== undefined) o.fase = op.fase;
     var r = H.descodifica.descodifica(X, L, H.taules, o), C = [];
+    // baix de cada tros (el mateix acord dins d'un compàs) i, a cada pulsació, els acords que hi podrien anar
+    var baix = [], altres = [], b0 = 0, k;
+    for (i = 1; i <= L; i++) if (i === L || r.acord[i] !== r.acord[b0] || (i + r.fase) % r.compas === 0) { var v = H.descodifica.proposaBaix(X, b0, i, r.acord[b0], H.taules.baix); while (b0 < i) { baix.push(v); b0++; } }
+    for (i = 0; i < L; i++) { var P4 = []; for (k = 0; k < 24; k++) P4.push([k, r.probabilitats.acords[i * 24 + k]]); P4.sort(function (a, b) { return b[1] - a[1]; }); altres.push(P4.slice(0, 5).map(function (q) { return [q[0], Math.round(q[1] * 100) / 100]; })); }
     r.pCentre.forEach(function (v, k) { C.push([k, v]); }); C.sort(function (a, b) { return b[1] - a[1]; });
     return {
       versio: VERSIO, durada: p.durada, volum: p.volum, afinacio: p.croma.afinacio, bpm: Math.round(P.bpm * 10) / 10,
       temps: t.map(function (v) { return Math.round(v * 1000) / 1000; }), compas: r.compas, fase: r.fase,
       centre: Array.from(r.centre), acord: Array.from(r.acord), seguretat: Array.from(r.seguretat, function (v) { return Math.round(v * 100) / 100; }),
-      centres: C.slice(0, 3).map(function (c) { return [c[0], Math.round(c[1] * 100) / 100]; }), greus: Math.round(r.greus * 100) / 100, croma: empaqueta(X, L)
+      baix: baix, altres: altres,
+      centres: C.slice(0, 4).map(function (c) { return [c[0], Math.round(c[1] * 100) / 100]; }), greus: Math.round(r.greus * 100) / 100, croma: empaqueta(X, L)
     };
   }
 
