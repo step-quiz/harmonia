@@ -46,6 +46,19 @@ for (const [nom, op, pregunta] of [
   const e = +Object.keys(h).sort((a, b) => h[b] - h[a])[0], diu = r.dubteCentre.length ? [e].concat(r.dubteCentre).map(G.nomCentre).sort() : null, ok = pregunta ? diu && pregunta.every(x => diu.includes(x)) : !diu && G.nomCentre(e) === op.centre; if (!ok) mal++;
   console.log((ok ? 'bé   ' : 'MAL  ') + ('dubte del centre: ' + nom).padEnd(42), diu ? diu.join(' o ') + '?' : 'segur: ' + G.nomCentre(e));
 }
+// amb el detall del JSON s'ha de poder repetir tota l'anàlisi, tempo inclòs, sense l'àudio
+{
+  const c = canço({ centre: 'Si♭ major', graus: 'vi II vi II | IV I | ii | V | V', bpm: 69, piano: [0, 0.75, 1.5, 2.25, 3, 3.75], bateria: 0.05, segons: 40 }), p = A.prepara(c.mostres, c.freq), a = A.analitza(p), t = JSON.stringify(A.detalla(p)), b = A.analitza(A.desdetalla(JSON.parse(t)));
+  let dif = 0; a.acord.forEach((x, i) => { if (x !== b.acord[i]) dif++; }); const ok = a.bpm === b.bpm && dif <= 1 && t.length < 300 * p.durada; if (!ok) mal++;
+  console.log((ok ? 'bé   ' : 'MAL  ') + `anàlisi refeta amb el detall: tempo ${b.bpm}, ${dif} pulsacions diferents, ${Math.round(t.length / 1024)} kB`);
+  const S = require('../js/motor/senyal.js'), net = S.saturat(c.mostres), ret = S.saturat(c.mostres.map(v => Math.max(-0.35, Math.min(0.35, v)))), bo = net < 0.001 && ret > 0.05; if (!bo) mal++;
+  console.log((bo ? 'bé   ' : 'MAL  ') + `saturació: ${net.toFixed(4)} en net, ${ret.toFixed(2)} amb els pics retallats`);
+}
+// balada amb el segon acord de cada compàs avançat una corxera, com a «Hello», i deu segons sense música al davant
+{
+  const c = canço({ centre: 'Fa menor', graus: 'i III | VII VI', bpm: 79, anticipa: 0.5, piano: [0, 1, 1.5, 2.5, 3], bateria: 0.03, melodia: 0.4, abans: 10, segons: 50, llavor: 4 }), r = A.analitza(A.prepara(c.mostres, c.freq)), z = A.puntua(r, c.real), o = Math.log2(r.bpm / 79), ok = Math.abs(o - Math.round(o)) < 0.04 && z.acords > 80; if (!ok) mal++;
+  console.log((ok ? 'bé   ' : 'MAL  ') + `balada sincopada: tempo ${r.bpm}, acords ${z.acords}, dubte del centre: ${r.dubteCentre.map(G.nomCentre).join(', ') || 'cap'}`);
+}
 // el croma comprimit del JSON dona el mateix resultat que el d'origen
 const D = require('../js/motor/descodifica.js'), TA = require('../js/motor/taules.js'), c = canço({ centre: 'Do major', graus: 'I V vi IV' }), r = A.analitza(A.prepara(c.mostres, c.freq)), q = A.desempaqueta(r.croma), z = D.descodifica(q.X, q.L, TA, {}); let dif = 0; z.acord.forEach((a, i) => { if (a !== r.acord[i]) dif++; });
 if (dif > q.L * 0.02) mal++; console.log((dif > q.L * 0.02 ? 'MAL  ' : 'bé   ') + 'croma comprimit: ' + dif + ' pulsacions diferents de ' + q.L);

@@ -10,6 +10,8 @@
 //   motor.primer  el compàs i el centre de la primera proposta, si després s'ha tornat a fer amb un altre compàs o tempo
 //   ajustos  el que ha dit l'usuari dels compassos (opcions d'analitza, a analisi.js): ppm, compassos, fase, uns…; null si res
 //   croma    el que ha sentit el motor, 12 caràcters per pulsació (analisi.js, empaqueta)
+//   detall   el mateix abans de triar el tempo, i la corba d'atacs (analisi.js, detalla): permet refer tota l'anàlisi sense l'àudio
+//   so       com ha arribat el so del micròfon: saturat, part de les mostres retallades (0–1), i els processaments del mòbil (false: desactivats)
 // ════════════════════════════════════════════════════════
 (function (arrel) {
   'use strict';
@@ -39,10 +41,10 @@
   function escriu(c) {
     var r = c.resultat, p = c.peça;
     return {
-      id: c.id, titol: c.titol || '', artista: c.artista || '', notes: c.notes || '', video: c.video || null, revisio: c.revisio || null, quan: c.quan, origen: c.origen, so: c.so || null, ajustos: c.op && Object.keys(c.op).length ? c.op : null, durada: Math.round(c.durada * 10) / 10,
+      id: c.id, titol: c.titol || '', artista: c.artista || '', notes: c.notes || '', video: c.video || null, revisio: c.revisio ? Object.assign({}, c.revisio, { centre: c.revisio.centre || 'acceptat', compassos: c.revisio.compassos || 'acceptat' }) : null, quan: c.quan, origen: c.origen, so: c.so || null, ajustos: c.op && Object.keys(c.op).length ? c.op : null, durada: Math.round(c.durada * 10) / 10,
       temps: escriuTemps(p.temps), real: { compas: p.compas, fase: p.fase, centres: escriuCentres(p), graus: escriuGraus(p) },
       motor: { versio: r.versio, bpm: r.bpm, compas: r.compas, fase: r.fase, afinacio: r.afinacio, greus: r.greus, volum: Math.round(r.volum * 1e4) / 1e4, centres: escriuCentres(r), dubte: r.centres.map(function (x) { return [G.nomCentre(x[0]), x[1]]; }), pregunta: r.dubteCentre && r.dubteCentre.length ? r.dubteCentre.map(G.nomCentre) : null, graus: escriuGraus(r), temps: iguals(r.temps, p.temps) ? null : escriuTemps(r.temps), primer: c.primer ? { versio: c.primer.versio, bpm: c.primer.bpm, compas: c.primer.compas, fase: c.primer.fase, centre: G.nomCentre(c.primer.centre) } : null },
-      punts: c.punts || null, corba: c.corba || null, croma: r.croma
+      punts: c.punts || null, corba: c.corba || null, croma: r.croma, detall: c.detall || null
     };
   }
   function iguals(a, b) { return a.length === b.length && a.every(function (x, i) { return Math.abs(x - b[i]) < 0.0015; }); }

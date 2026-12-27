@@ -25,9 +25,9 @@
   function altresCentres(k, r) { var rel = k < 12 ? (k + 9) % 12 + 12 : (k - 9) % 12, L = [rel]; (r ? r.centres : []).forEach(function (c) { if (c[0] !== k && L.indexOf(c[0]) < 0) L.push(c[0]); }); return L.slice(0, 3); }
 
   function obre(el, c, op) {
-    var g = op.gravacio, r = c.resultat, gr = null, so = null; c.peça = completa(c.peça || proposta(r)); c.op = c.op || {}; c.revisio = c.revisio || { centre: null, compassos: null, dubtes: null, revisats: 0, tocada: false };
+    var g = op.gravacio, r = c.resultat, gr = null, so = null; c.peça = completa(c.peça || proposta(r)); c.op = c.op || {}; c.revisio = c.revisio || revisioNova();
     var p = c.peça, k0 = centrePrincipal(p); if (!c.primer && r) c.primer = { versio: r.versio, bpm: r.bpm, compas: r.compas, fase: r.fase, centre: centrePrincipal(r), tempos: r.ppm ? [r.ppm].concat(r.tempos || []) : null }; if (c.revisio.dubtes === null) c.revisio.dubtes = quants();
-    el.innerHTML = '<section class="resultat"><div class="dades3"></div><div class="fila repas"></div><div class="gra"></div><p class="ajuda">Toca un compàs per corregir-lo o matisar-lo.</p><div class="lle"></div><div class="extra"></div></section>';
+    el.innerHTML = '<section class="resultat"><div class="dades3"></div><div class="fila repas"></div><p class="avis consell" hidden></p><div class="gra"></div><p class="ajuda">Toca un compàs per corregir-lo o matisar-lo.</p><div class="lle"></div><div class="extra"></div></section>';
     function $(s) { return el.querySelector(s); }
     var sec = el.firstChild;
 
@@ -45,17 +45,23 @@
     function llista(L) { L = L.map(G.nomCentre); return L.slice(0, -1).join(', ') + ' o ' + L[L.length - 1]; }
     function pintaPassos() {
       var d = $('.dades3'), n = quants(), varis = p.centre.some(function (x) { return x !== p.centre[0]; }), dc = centresDubtosos(); d.innerHTML = '';
-      d.appendChild(dada('Centre tonal', dc ? llista(dc) + '?' : G.nomCentre(k0) + (varis ? ', amb canvis' : ''), c.revisio.centre, function () { fullCentre(); }));
       if (g) d.appendChild(dada('Compassos', p.compas + '/4' + (r ? ', a ' + Math.round(r.bpm) : ''), c.revisio.compassos, function () { fullCompassos(); }));
+      d.appendChild(dada('Centre tonal', dc ? llista(dc) + '?' : G.nomCentre(k0) + (varis ? ', amb canvis' : ''), c.revisio.centre, function () { fullCentre(); }));
       if (g && r && r.altres) d.appendChild(dada('Acords', n ? n + (n === 1 ? ' dubte' : ' dubtes') : 'cap dubte', !n, function () { fullAcords(); }));
       var f = $('.repas'); f.innerHTML = ''; if (g && !(c.revisio.centre && c.revisio.compassos && !n)) f.appendChild(boto('Repassa la proposta', repassa, 'gros'));
     }
-    // Les tres preguntes seguides; se salta les que ja tenen resposta
+    // Les tres preguntes seguides; se salta les que ja tenen resposta. Primer els compassos: si no quadren, el centre i els acords tampoc
     function repassa() {
+      if (g && !c.revisio.compassos) return fullCompassos(repassa);
       if (!c.revisio.centre) return fullCentre(repassa);
-      if (!c.revisio.compassos) return fullCompassos(repassa);
       if (quants()) return fullAcords();
       acabat();
+    }
+    // El so que ha arribat no és prou bo: val més repetir la gravació que corregir-ho tot
+    function consell() {
+      var z = $('.consell'), s = c.so && c.so.saturat >= 0.08, u = 0, i, L = r ? r.seguretat.length : 0; for (i = 0; i < L; i++) if (r.seguretat[i] < 0.6) u++;
+      z.hidden = !(s || L && u > 0.35 * L); if (z.hidden) return;
+      z.textContent = s ? 'El so ha arribat massa fort, i els pics han quedat retallats. Si pots, abaixa el volum i torna-ho a gravar.' : 'Hi ha molts dubtes, perquè el so no ha arribat prou net. Si pots, torna-ho a gravar amb el volum a la meitat o amb un altaveu extern.';
     }
     // Repàs fet: el que ve ara és a sota de la graella
     function acabat() { var x = $('.extra h2') || $('.extra label'); if (x) x.scrollIntoView({ block: 'start' }); }
@@ -129,15 +135,19 @@
       so.atura(); avis.textContent = 'Refent la proposta…'; torna(fet);
     }
     function torna(fet) {
-      T.analitza(g, c.op).then(function (x) { var k = k0, fix = c.revisio.centre; r = c.resultat = x; p = c.peça = proposta(x); if (fix) p.centre = p.centre.map(function () { return k; }); c.revisio.dubtes = quants(); c.revisio.revisats = 0; c.revisio.tocada = false; c.revisio.compassos = null; c.punts = null; canvia(); fet(); }).catch(function () { pintaPassos(); });
+      T.analitza(g, c.op).then(function (x) { var k = k0, fix = c.revisio.centre; r = c.resultat = x; p = c.peça = proposta(x); if (fix) p.centre = p.centre.map(function () { return k; }); c.revisio.dubtes = quants(); c.revisio.revisats = 0; c.revisio.tocada = false; c.revisio.compassos = null; c.punts = null; canvia(); consell(); fet(); }).catch(function () { pintaPassos(); });
     }
 
     var mut = { mostres: new Float32Array(Math.ceil(p.temps[p.temps.length - 1] * H.so.FREQ)), freq: H.so.FREQ };
     so = T.reproductor(sec, { gravacio: g || mut, peça: function () { return p; }, graella: function () { return gr; }, menes: g ? [['tot', 'La cançó i els acords'], ['canço', 'Només la cançó'], ['acords', 'Només els acords'], ['pols', 'La cançó i la pulsació']] : [['acords', 'Els acords']] });
-    pinta(); pintaPassos(); if (op.extra) op.extra($('.extra'), c, { repinta: function () { pinta(); pintaPassos(); }, peça: function () { return p; }, canvia: toca, tria: function (m) { so.tria(m); } });
+    pinta(); pintaPassos(); consell(); if (op.extra) op.extra($('.extra'), c, { repinta: function () { pinta(); pintaPassos(); }, peça: function () { return p; }, canvia: toca, tria: function (m) { so.tria(m); } });
     el.scrollIntoView({ block: 'start' });
     return { treu: function () { so.treu(); var f = document.querySelector('.full'); if (f) f.tanca(); el.innerHTML = ''; } };
   }
 
-  H.editor = { obre: obre, proposta: proposta, centrePrincipal: centrePrincipal, completa: completa };
+  function revisioNova() { return { centre: null, compassos: null, dubtes: null, revisats: 0, tocada: false }; }
+  // S'ho ha mirat? No, si l'ha desada tal com ha sortit, amb dubtes pendents i sense tocar res
+  function repassada(c) { var v = c.revisio; return !v || v.tocada || v.revisats > 0 || ['confirmat', 'canviat'].indexOf(v.centre) >= 0 && ['confirmat', 'canviat'].indexOf(v.compassos) >= 0; }
+
+  H.editor = { revisioNova: revisioNova, repassada: repassada, obre: obre, proposta: proposta, centrePrincipal: centrePrincipal, completa: completa };
 })(window.HARMONIA = window.HARMONIA || {});

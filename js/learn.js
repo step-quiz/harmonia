@@ -34,7 +34,7 @@
       if (ed) ed.treu(); ed = null; feina.innerHTML = '<p class="ajuda" role="status">Analitzant…</p>';
       T.analitza(g, {}).then(function (r) {
         var c = { id: Date.now().toString(36), titol: g.nom || '', artista: '', notes: '', quan: new Date().toISOString(), origen: g.origen, so: g.ajustos || null, video: g.video || null, durada: r.durada, resultat: r, estat: 'esborrany' };
-        obre(c, g); desa(c, g);
+        obre(c, g); desa(c, g); return T.detall().then(function (d) { c.detall = d; desa(c, null); }).catch(function () { /* el JSON anirà sense detall */ });
       }).catch(function () { feina.innerHTML = '<p class="avis" role="alert">L\'anàlisi ha fallat. Torna-ho a provar amb una altra gravació.</p>'; });
     }
 
@@ -62,12 +62,12 @@
       });
 
       $('[data-q=desa]').addEventListener('click', function () {
-        video(); var p = ui.peça(); ['centre', 'compassos'].forEach(function (k) { if (!c.revisio[k]) c.revisio[k] = 'acceptat'; });
-        p.seguretat = p.seguretat.map(function () { return 1; }); c.estat = 'confirmada'; c.punts = H.analisi.puntua(c.resultat, p); ui.repinta();
+        video(); var p = ui.peça(); c.estat = 'confirmada'; c.punts = H.analisi.puntua(c.resultat, p); ui.repinta();
         c.corba = null; if (mesurant && mesurant.id === c.id) mesurant.vella = true; mostra(); desa(c, g).then(mesura);
       });
       function mostra() {
         var z = $('.compara'), q = c.punts; if (!q) { z.innerHTML = ''; return; }
+        if (!E.repassada(c)) { z.innerHTML = '<p><strong>Desada, però sense repassar.</strong> És la proposta tal com ha sortit, i el JSON no dirà què hi falla. Toca «Repassa la proposta» i torna-la a desar.</p>'; return; }
         z.innerHTML = '<p><strong>Desada.</strong> La proposta encertava l\'acord el ' + tant(q.acords) + ' del temps, i el centre tonal, el ' + tant(q.centre) + '.</p>' + (q.acords < 100 ? '<p class="ajuda">A la graella, sota de cada acord que has canviat hi ha el que deia la proposta.</p>' : '') +
           (c.corba && c.corba.length ? '<table><caption>Encert segons la durada de l\'àudio</caption><tr><th>Durada</th><th>Acords</th><th>Centre</th></tr>' + c.corba.map(function (x) { return '<tr><td>' + x.segons + ' s</td><td>' + tant(x.acords) + '</td><td>' + tant(x.centre) + '</td></tr>'; }).join('') + '</table>' : '');
       }
@@ -80,7 +80,7 @@
     }
     // Quina durada calia: es mesura sola amb l'àudio desat, una cançó darrere l'altra. Si la pàgina es tanca a mitges, hi torna el pròxim cop
     function mesura() {
-      if (mesurant) return; var c = confirmades().filter(function (c) { return !c.corba && !saltades[c.id]; })[0]; if (!c) return;
+      if (mesurant) return; var c = confirmades().filter(function (c) { return !c.corba && !saltades[c.id] && E.repassada(c); })[0]; if (!c) return;
       var m = mesurant = { id: c.id, nom: nom(c), x: 0 }; pintaMesura();
       (oberta && oberta.id === c.id && obertaSo ? Promise.resolve(obertaSo) : audio(c)).then(function (g) { if (!g) throw new Error('sense àudio'); return T.corba(g, c.peça, function (x) { m.x = x; pintaMesura(); }); }).then(function (R) {
         if (m.vella) return; if (oberta && oberta.id === c.id) oberta.corba = R;
@@ -98,7 +98,7 @@
       var L = totes(), n = confirmades().length; if (!L.length) { lli.innerHTML = ''; return; }
       lli.innerHTML = '<h2>Les cançons</h2><ul class="llista"></ul>' + (n ? '<div class="fila"><button type="button" class="gros" data-q="copia">Copia totes les indicacions en un JSON</button><button type="button" data-q="baixa">Baixa el JSON</button><button type="button" data-q="repeteix">Torna a analitzar-les totes</button></div><p class="missatge" role="status"></p><p class="mesura ajuda" role="status"></p><p class="ajuda">Copia el JSON sovint: Safari esborra aquestes dades si passen set dies sense obrir el web. L\'àudio no hi va.</p>' : '<p class="ajuda">Quan en confirmis una, aquí podràs copiar el JSON.</p>');
       L.forEach(function (c) {
-        lli.querySelector('ul').appendChild(T.fila(nom(c), c.estat === 'confirmada' ? G.nomCentre(E.centrePrincipal(c.peça)) + '. La proposta encertava: acords, ' + tant(c.punts && c.punts.acords) + '; centre, ' + tant(c.punts && c.punts.centre) : 'Per confirmar', function () { audio(c).then(function (g) { obre(c, g); }); }, function () { if (ed && oberta.id === c.id) { ed.treu(); ed = null; } M.desaLlista(CLAU, M.llista(CLAU).filter(function (x) { return x.id !== c.id; })); M.esborraAudio(c.id).catch(function () { /* no hi era */ }); pintaLlista(); }));
+        lli.querySelector('ul').appendChild(T.fila(nom(c), c.estat === 'confirmada' && !E.repassada(c) ? 'Desada sense repassar' : c.estat === 'confirmada' ? G.nomCentre(E.centrePrincipal(c.peça)) + '. La proposta encertava: acords, ' + tant(c.punts && c.punts.acords) + '; centre, ' + tant(c.punts && c.punts.centre) : 'Per confirmar', function () { audio(c).then(function (g) { obre(c, g); }); }, function () { if (ed && oberta.id === c.id) { ed.treu(); ed = null; } M.desaLlista(CLAU, M.llista(CLAU).filter(function (x) { return x.id !== c.id; })); M.esborraAudio(c.id).catch(function () { /* no hi era */ }); pintaLlista(); }));
       });
       if (!n) return; pintaMesura(); var mis = lli.querySelector('.missatge'); if (!T.hiEs('baixa')) lli.querySelector('[data-q=baixa]').hidden = true;
       lli.querySelector('[data-q=copia]').addEventListener('click', function () {
@@ -107,13 +107,18 @@
       lli.querySelector('[data-q=baixa]').addEventListener('click', function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json()], { type: 'application/json' })); a.download = 'harmonia-learn-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); });
       // Amb un motor nou: es torna a analitzar l'àudio desat i es compara amb la mateixa resposta
       lli.querySelector('[data-q=repeteix]').addEventListener('click', function () {
-        var C = confirmades(), abans = 0, ara = 0, k = 0, sense = 0; this.disabled = true;
+        var C = confirmades(), abans = 0, ara = 0, k = 0, sense = 0, noves = 0; this.disabled = true;
         C.reduce(function (cua, c, i) {
           return cua.then(function () { lli.querySelector('.missatge').textContent = 'Analitzant ' + (i + 1) + ' de ' + C.length + '…'; return audio(c); }).then(function (g) {
             if (!g) { sense++; return; }
-            return T.analitza(g, c.op || {}).then(function (r) { return T.corba(g, c.peça).then(function (R) { var vell = c.punts; c.resultat = r; c.corba = R; c.punts = H.analisi.puntua(r, c.peça); if (vell && vell.acords !== null && c.punts.acords !== null) { k++; abans += vell.acords; ara += c.punts.acords; } desa(c, null); }); });
+            return T.analitza(g, c.op || {}).then(function (r) {
+              // si no s'havia repassat, la «resposta» era la proposta vella: ara, la nova
+              if (!E.repassada(c)) { noves++; c.peça = E.proposta(r); c.primer = null; c.revisio = E.revisioNova(); }
+              return T.detall().then(function (d) { c.detall = d; }).catch(function () { /* sense detall */ }).then(function () { return r; });
+            }).then(function (r) { return T.corba(g, c.peça).then(function (R) { var vell = c.punts; c.resultat = r; c.corba = R; c.punts = H.analisi.puntua(r, c.peça); if (E.repassada(c) && vell && vell.acords !== null && c.punts.acords !== null) { k++; abans += vell.acords; ara += c.punts.acords; } desa(c, null); }); });
           });
-        }, Promise.resolve()).then(function () { lli.querySelector('.missatge').textContent = k ? 'Acords encertats: abans, ' + tant(Math.round(10 * abans / k) / 10) + '; ara, ' + tant(Math.round(10 * ara / k) / 10) + '.' + (sense ? ' No s\'ha trobat l\'àudio de ' + sense + '.' : '') : 'Aquest navegador no guarda l\'àudio de cap cançó.'; });
+        }, Promise.resolve()).then(function () { var T1 = []; if (k) T1.push('Acords encertats: abans, ' + tant(Math.round(10 * abans / k) / 10) + '; ara, ' + tant(Math.round(10 * ara / k) / 10) + '.'); if (noves) T1.push(noves === 1 ? 'La cançó sense repassar ja té la proposta nova.' : 'Les ' + noves + ' cançons sense repassar ja tenen la proposta nova.');
+          if (sense) T1.push(sense === C.length ? 'Aquest navegador no guarda l\'àudio de cap cançó.' : 'No s\'ha trobat l\'àudio de ' + sense + '.'); lli.querySelector('.missatge').textContent = T1.join(' '); });
       });
     }
   };

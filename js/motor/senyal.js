@@ -165,7 +165,11 @@
     for (f = a; f < b; f++) for (k = 0; k < 12; k++) { sor[pos + k] += cr.A[f * 12 + k] / (b - a); sor[pos + 12 + k] += cr.G[f * 12 + k] / (b - a); }
   }
 
-  var API = { FS: FS, remostreja: remostreja, creaFFT: creaFFT, hann: hann, cromagrama: cromagrama, mitjana: mitjana };
+  // Part de les mostres (0–1) que són al màxim o gairebé: els pics retallats per un micròfon saturat. En un so net no arriba a l'1 per mil.
+  // S'ha de mirar en el so tal com arriba: remostrejat o comprimit, el retall ja no és pla
+  function saturat(x) { var m = 0, n = 0, i; for (i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i])); for (i = 0; i < x.length; i++) if (Math.abs(x[i]) >= 0.98 * m) n++; return x.length && m ? n / x.length : 0; }
+
+  var API = { FS: FS, saturat: saturat, remostreja: remostreja, creaFFT: creaFFT, hann: hann, cromagrama: cromagrama, mitjana: mitjana };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else (arrel.HARMONIA = arrel.HARMONIA || {}).senyal = API;
 })(typeof self !== 'undefined' ? self : this);

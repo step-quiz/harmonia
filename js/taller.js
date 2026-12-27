@@ -36,6 +36,8 @@
       } catch (e) { rendeix(); }
     });
   }
+  // El detall de l'últim àudio analitzat, per al JSON del mode learn (motor/analisi.js, «detalla»)
+  function detall() { return demana({ ordre: 'detall' }); }
   function analitza(g, opcions, progres) { return demana({ ordre: 'analitza', mostres: g.mostres, freq: g.freq, opcions: opcions }, progres); }
   function repeteix(opcions) { return demana({ ordre: 'repeteix', opcions: opcions }); }
   // La corba de durades triga (fins a un minut en un mòbil): va en un fil propi, perquè no faci esperar l'anàlisi de la cançó següent
@@ -96,7 +98,7 @@
       feina.appendChild(f); if (op.video) { f.url.value = op.video.url || ''; f.inici.value = op.video.inici ? Y.rellotge(op.video.inici) : ''; } f.url.focus();
       f.addEventListener('submit', function (e) {
         e.preventDefault(); var v = Y.llegeix(f.url.value); if (!v) return avis('Aquest enllaç no és d\'un vídeo de YouTube.');
-        var ini = f.inici.value ? Y.segons(f.inici.value) : v.inici, url = f.url.value.trim(), caixa = crea('<div><div class="video"></div><p class="ajuda">El web farà sonar el vídeo i l\'escoltarà amb el micròfon. Apuja el volum, i no facis servir auriculars.</p><button type="button" class="gros" data-q="ja" disabled>Escolta\'l i analitza\'l</button></div>');
+        var ini = f.inici.value ? Y.segons(f.inici.value) : v.inici, url = f.url.value.trim(), caixa = crea('<div><div class="video"></div><p class="ajuda">El web farà sonar el vídeo i l\'escoltarà amb el micròfon. Posa el volum a la meitat: massa fort, el so es distorsiona. No facis servir auriculars.</p><button type="button" class="gros" data-q="ja" disabled>Escolta\'l i analitza\'l</button></div>');
         feina.innerHTML = ''; feina.appendChild(caixa); var ja = caixa.querySelector('[data-q=ja]'), enTocar = null;
         Y.posa(caixa.querySelector('.video'), v.id, ini, function (que, codi) {
           if (que === 'toca' && enTocar) { var c = enTocar; enTocar = null; c(); }
@@ -241,5 +243,5 @@
     d.addEventListener('click', function (e) { var q = e.target.getAttribute && e.target.getAttribute('data-q'); if (q) fes(q); }); return d;
   }
 
-  H.taller = { baix: baix, motorAqui: motorAqui, crea: crea, obreFull: obreFull, net: net, fila: fila, hiEs: hiEs, font: font, analitza: analitza, repeteix: repeteix, corba: corba, reproductor: reproductor, acompanya: acompanya, full: full, dubtes: dubtes, revisa: revisa, ajustos: ajustos };
+  H.taller = { baix: baix, motorAqui: motorAqui, crea: crea, obreFull: obreFull, net: net, fila: fila, hiEs: hiEs, font: font, analitza: analitza, detall: detall, repeteix: repeteix, corba: corba, reproductor: reproductor, acompanya: acompanya, full: full, dubtes: dubtes, revisa: revisa, ajustos: ajustos };
 })(window.HARMONIA = window.HARMONIA || {});

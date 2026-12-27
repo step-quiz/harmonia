@@ -1,6 +1,7 @@
 // Què diu el corpus de cançons resoltes (corpus/*.json, copiats de ?learn=1): encert del motor d'ara, cançó per cançó, i durada que cal.
 //   node tools/avalua-corpus.js [--detall]
-// Només torna a passar el descodificador (el croma és al JSON). Si canvia senyal.js o ritme.js, cal «Torna a analitzar-les totes» al web i copiar un JSON nou.
+// Amb els JSON copiats des de la versió .7 («detall») refà l'anàlisi sencera, tempo inclòs. Amb els d'abans, només el descodificador.
+// Si canvia senyal.js, cal «Torna a analitzar-les totes» al web i copiar un JSON nou.
 const fs = require('fs'), path = require('path'), A = require('../js/motor/analisi.js'), D = require('../js/motor/descodifica.js'), J = require('../js/motor/json.js'), G = require('../js/motor/graus.js'), TA = require('../js/motor/taules.js');
 const dir = path.join(__dirname, '..', 'corpus'), detall = process.argv.includes('--detall'), totes = {};
 // Si una cançó surt en més d'un JSON, mana la del fitxer copiat més tard
@@ -14,9 +15,9 @@ function repas(c, v) {
   return t.length ? '   (' + t.join('; ') + ')' : '';
 }
 for (const c of L) {
-  const v = J.llegeix(c), q = A.desempaqueta(c.croma), r = D.descodifica(q.X, q.L, TA, { compassos: [v.motor.compas], confiança: false }), ara = A.puntua({ temps: v.motor.temps, acord: Array.from(r.acord), centre: Array.from(r.centre) }, v.real), abans = A.puntua(v.motor, v.real);
+  const v = J.llegeix(c), q = A.desempaqueta(c.croma), r = D.descodifica(q.X, q.L, TA, { compassos: [v.motor.compas], confiança: false }), tot = c.detall ? A.analitza(A.desdetalla(c.detall)) : null, ara = A.puntua(tot || { temps: v.motor.temps, acord: Array.from(r.acord), centre: Array.from(r.centre) }, v.real), abans = A.puntua(v.motor, v.real);
   n++; [abans.acords, ara.acords, abans.centre, ara.centre, abans.graus, ara.graus].forEach((x, i) => { s[i] += x || 0; });
-  console.log(`${(c.titol + (c.artista ? ', ' + c.artista : '')).slice(0, 38).padEnd(38)} ${G.nomCentre(v.real.centre[0]).padEnd(11)} acords ${String(abans.acords).padStart(5)} → ${String(ara.acords).padStart(5)}   centre ${String(abans.centre).padStart(5)} → ${String(ara.centre).padStart(5)}   ${c.origen}${repas(c, v)}${c.notes ? '   «' + c.notes.slice(0, 80) + '»' : ''}`);
+  console.log(`${(c.titol + (c.artista ? ', ' + c.artista : '')).slice(0, 38).padEnd(38)} ${G.nomCentre(v.real.centre[0]).padEnd(11)} acords ${String(abans.acords).padStart(5)} → ${String(ara.acords).padStart(5)}   centre ${String(abans.centre).padStart(5)} → ${String(ara.centre).padStart(5)}   tempo ${c.motor.bpm}${tot && tot.bpm !== c.motor.bpm ? ' → ' + tot.bpm : ''}   ${c.origen}${repas(c, v)}${c.notes ? '   «' + c.notes.slice(0, 80) + '»' : ''}`);
   if (detall) { let ant = null, t = []; for (let i = 0; i < q.L; i++) { let j = 0; const m = (v.motor.temps[i] + v.motor.temps[i + 1]) / 2; while (j < v.real.acord.length - 1 && v.real.temps[j + 1] <= m) j++; const x = G.nomGrau(v.real.acord[j], v.real.centre[j]) + (v.real.acord[j] === r.acord[i] ? '' : '≠' + G.nomGrau(r.acord[i], v.real.centre[j])); if (x !== ant) t.push(x); ant = x; } console.log('    ' + t.join(' ')); }
   if (v.real.acord.length === v.motor.acord.length) for (let i = 0; i < v.real.acord.length; i++) { const a = v.motor.baix[i], b = v.real.baix[i]; if (a) { inv.propostes++; if (a === b && v.motor.acord[i] === v.real.acord[i]) inv.bones++; } if (b) inv.reals++; }
   for (const x of c.corba || []) { const k = corba[x.segons] = corba[x.segons] || { n: 0, a: 0, c: 0, g: 0 }; k.n++; k.a += x.acords; k.c += x.centre; k.g += x.graus; }

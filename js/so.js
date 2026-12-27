@@ -31,7 +31,7 @@
           tanca: tanca,
           atura: function () {
             grava = false; var x = new Float32Array(n), p = 0; trossos.forEach(function (t) { x.set(t, p); p += t.length; });
-            tanca(); return { mostres: H.senyal.remostreja(x, ctx.sampleRate, FREQ), freq: FREQ, ajustos: { eco: aj.echoCancellation, soroll: aj.noiseSuppression, guany: aj.autoGainControl, freq: ctx.sampleRate } };
+            tanca(); return { mostres: H.senyal.remostreja(x, ctx.sampleRate, FREQ), freq: FREQ, ajustos: { saturat: Math.round(1e4 * H.senyal.saturat(x)) / 1e4, eco: aj.echoCancellation, soroll: aj.noiseSuppression, guany: aj.autoGainControl, freq: ctx.sampleRate } };
           }
         };
       });

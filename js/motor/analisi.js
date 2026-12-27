@@ -6,13 +6,14 @@
 //   corba(mostres, freqüència, real)  → encert amb retalls de 10, 15, 20, 30, 45 i 60 s
 //   puntua(resultat, real)            → encert d'un resultat contra la resposta de l'usuari
 //   empaqueta / desempaqueta          → croma per pulsació en text curt, per al JSON
+//   detalla / desdetalla              → tot el que torna «prepara», en uns 250 caràcters per segon: permet repetir l'anàlisi sense l'àudio
 // ════════════════════════════════════════════════════════
 (function (arrel) {
   'use strict';
   var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), taules: require('./taules.js') } : arrel.HARMONIA;
 
   // Canvia-la cada vegada que canviï el resultat: el mode learn compara versions
-  var VERSIO = '2026-12-27.6';
+  var VERSIO = '2026-12-27.7';
   var DURADA_MAX = 120, DURADA_MIN = 8;
 
   function prepara(mostres, freq, avisa) {
@@ -51,9 +52,9 @@
     C.forEach(function (c, i) {
       var f = null; F.forEach(function (g) { var o = Math.log(c.ppm / g[0].ppm) / Math.LN2; if (Math.abs(o - Math.round(o)) < 0.06) f = g; });
       if (f) f.push(c); else { f = [c]; f.punts = -1e9; F.push(f); }
-      if (i && c.atacs < 0.6 * max) return;
+      if (i && c.atacs < 0.4 * max) return;
       c.g = triaGraella(p, graelles(p, c.ppm));
-      f.punts = Math.max(f.punts, c.g.encaix - 0.4525 * Math.pow(Math.log(c.ppm / 112) / Math.LN2 / 0.45, 2) + 12 * Math.log(c.atacs / max));
+      f.punts = Math.max(f.punts, c.g.encaix - 0.4525 * Math.pow(Math.log(c.ppm / 112) / Math.LN2 / 0.45, 2) + 8 * Math.log(c.atacs / max));
     });
     F.sort(function (a, b) { return b.punts - a.punts; }); F.forEach(function (f) { f.sort(function (a, b) { return b.valor - a.valor; }); });
     return F.map(function (f) { return f[0]; });
@@ -113,6 +114,26 @@
     return { X: X, L: L };
   }
 
+  // ── El detall: croma de cada frame, amb el nivell de cada meitat, i corba d'atacs ──
+  // Per al JSON del mode learn. Quan el tempo surt malament, el croma per pulsació no serveix per saber per què: cal això.
+  // Nivells i atacs, en 64 graons: els nivells, d'1 dB; els atacs, de l'arrel quadrada. No se'n pot refer el so.
+  function graons(v, max) { return B64[v <= 0 ? 0 : Math.max(0, Math.min(63, Math.round(63 + 20 * Math.log(v / max) / Math.LN10)))]; }
+  function detalla(p) {
+    var n = p.croma.n, X = new Float32Array(n * 24), mA = new Float64Array(n), mG = new Float64Array(n), M = 1e-12, i, k, s = '', a = '', m = 1e-9;
+    for (i = 0; i < n; i++) { for (k = 0; k < 12; k++) { X[i * 24 + k] = p.croma.A[i * 12 + k]; X[i * 24 + 12 + k] = p.croma.G[i * 12 + k]; mA[i] = Math.max(mA[i], X[i * 24 + k]); mG[i] = Math.max(mG[i], X[i * 24 + 12 + k]); } M = Math.max(M, mA[i], mG[i]); }
+    for (i = 0; i < n; i++) s += graons(mA[i], M) + graons(mG[i], M);
+    for (i = 0; i < p.atacs.v.length; i++) m = Math.max(m, p.atacs.v[i]);
+    for (i = 0; i < p.atacs.v.length; i++) a += B64[Math.round(63 * Math.sqrt(Math.max(0, p.atacs.v[i]) / m))];
+    return { dt: p.croma.dt, afinacio: p.croma.afinacio, nivell: p.croma.nivell, max: M, nivells: s, croma: empaqueta(X, n), taxa: p.atacs.taxa, forca: m, atacs: a, durada: p.durada, volum: p.volum, candidats: p.atacs.candidats.map(function (c) { return [c.ppm, c.valor, c.atacs].map(function (v) { return Math.round(v * 1000) / 1000; }); }) };
+  }
+  function desdetalla(d) {
+    var q = desempaqueta(d.croma), n = q.L, A = new Float32Array(n * 12), G = new Float32Array(n * 12), i, k, v = new Float64Array(d.atacs.length);
+    function to(c) { var x = B64.indexOf(c); return x ? d.max * Math.pow(10, (x - 63) / 20) : 0; }
+    for (i = 0; i < n; i++) { var a = to(d.nivells[2 * i]), g = to(d.nivells[2 * i + 1]); for (k = 0; k < 12; k++) { A[i * 12 + k] = a * q.X[i * 24 + k]; G[i * 12 + k] = g * q.X[i * 24 + 12 + k]; } }
+    for (i = 0; i < v.length; i++) { k = B64.indexOf(d.atacs[i]) / 63; v[i] = d.forca * k * k; }
+    return { croma: { n: n, A: A, G: G, dt: d.dt, afinacio: d.afinacio, nivell: d.nivell }, atacs: { v: v, taxa: d.taxa, durada: d.durada, candidats: d.candidats.map(function (c) { return { ppm: c[0], valor: c[1], atacs: c[2] }; }) }, volum: d.volum, durada: d.durada };
+  }
+
   // ── Encert ───────────────────────────────────────────────
   // real: { temps: [t0…tL], acord: [L], centre: [L] }. Es mira cada 50 ms, entre t0 i t1 del real; desfas: segon del real on comença el resultat.
   // Els trossos sense acord o amb un acord que el motor no coneix (disminuïts) no compten per als acords.
@@ -146,15 +167,16 @@
   }
 
   // Una comanda de la pàgina. La fan servir js/worker.js i, si el navegador no deixa obrir un fil, js/taller.js
-  //   'analitza' (mostres, freq, opcions) · 'repeteix' (opcions; el mateix àudio) · 'corba' (mostres, freq, real)
+  //   'analitza' (mostres, freq, opcions) · 'repeteix' (opcions; el mateix àudio) · 'corba' (mostres, freq, real) · 'detall' (el de l'últim àudio)
   var ultim = null;
   function aten(m, avisa) {
     if (m.ordre === 'corba') return corba(m.mostres, m.freq, m.real, avisa);
+    if (m.ordre === 'detall') return ultim && detalla(ultim);
     if (m.ordre === 'analitza') ultim = prepara(m.mostres, m.freq, avisa);
     return analitza(ultim, m.opcions);
   }
 
-  var API = { VERSIO: VERSIO, DURADA_MAX: DURADA_MAX, DURADA_MIN: DURADA_MIN, prepara: prepara, analitza: analitza, puntua: puntua, corba: corba, aten: aten, empaqueta: empaqueta, desempaqueta: desempaqueta };
+  var API = { VERSIO: VERSIO, DURADA_MAX: DURADA_MAX, DURADA_MIN: DURADA_MIN, prepara: prepara, analitza: analitza, puntua: puntua, corba: corba, aten: aten, empaqueta: empaqueta, desempaqueta: desempaqueta, detalla: detalla, desdetalla: desdetalla };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else arrel.HARMONIA.analisi = API;
 })(typeof self !== 'undefined' ? self : this);
