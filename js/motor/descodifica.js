@@ -1,0 +1,245 @@
+// ════════════════════════════════════════════════════════
+// js/motor/descodifica.js — De cromes per pulsació a centre tonal i acords
+//
+// Un sol Viterbi amb estats (centre, acord): 24 centres × 24 acords.
+//   centre = tònica + 12·(menor)        acord = fonamental + 12·(menor)
+// La puntuació d'un camí és la suma de
+//   · com encaixa cada croma amb l'acord (pesos entrenats, TAULES.acord)
+//   · com encaixa cada croma amb el centre (TAULES.centre); aquí hi ha la sensible
+//   · la probabilitat del grau i del canvi de grau dins del centre (TAULES.graus)
+//   · la probabilitat que l'acord canviï en aquella pulsació del compàs
+//   · un cost fix per canviar de centre (modulació)
+// El compàs (3 o 4) i on comença es proven tots: guanya el camí millor.
+// ════════════════════════════════════════════════════════
+(function (arrel) {
+  'use strict';
+
+  var PER_DEFECTE = {
+    alfa: 1.1,          // pes de la prova acústica de l'acord
+    kappa: 0.06,        // pes de la prova acústica del centre
+    pesTrans: 1,        // pes de les transicions de graus
+    modula: 14,         // cost (−log) de canviar de centre
+    canvi4: [0.62, 0.04, 0.2, 0.06],
+    canvi3: [0.62, 0.05, 0.05],
+    compassos: [4, 3],
+    tau: 0.2,           // suavitza les probabilitats que es mostren (no canvia el resultat)
+    pesInici: 2,        // pes del primer acord: si es grava des del principi d'una part, sol ser la tònica
+    sensible: 2.5,        // premi, en menor, de cada V → i: l'acord major del cinquè grau porta la sensible
+    cost3: 4,           // penalització d'entrada del compàs de 3
+    repeteix: 1,        // pes de les repeticions (0 = no se'n fa cas)
+    llindar: 0.45,      // semblança mínima perquè dos llocs comptin com a repetició
+    guany: 0.6,         // 0: fa la mitjana de les repeticions; 1: en suma tota la prova
+    diagonal: 4         // pulsacions que es miren a cada banda per comparar dos llocs
+  };
+
+  function log(x) { return Math.log(x < 1e-12 ? 1e-12 : x); }
+
+  // Normalitza un croma de 12: arrel (redueix el pes dels pics) i norma 1
+  function normalitza(v, desde, sor, posicio) {
+    var s = 0, i, x;
+    for (i = 0; i < 12; i++) { x = v[desde + i]; x = x > 0 ? Math.sqrt(x) : 0; sor[posicio + i] = x; s += x * x; }
+    s = Math.sqrt(s) + 1e-3;
+    for (i = 0; i < 12; i++) sor[posicio + i] /= s;
+  }
+
+  // log P(acord | croma) per a cada pulsació. X: T×24 (12 aguts, 12 greus), Do = 0
+  function provaAcords(X, T, W, senseGreus) {
+    var F = new Float32Array(24), L = new Float64Array(T * 24), t, r, q, f, s, m, z, k;
+    for (t = 0; t < T; t++) {
+      normalitza(X, t * 24, F, 0); normalitza(X, t * 24 + 12, F, 12);
+      if (senseGreus) for (f = 12; f < 24; f++) F[f] = 0;
+      m = -1e9;
+      for (q = 0; q < 2; q++) for (r = 0; r < 12; r++) {
+        s = W[q][24];
+        for (f = 0; f < 12; f++) { k = (f + r) % 12; s += W[q][f] * F[k] + W[q][12 + f] * F[12 + k]; }
+        L[t * 24 + q * 12 + r] = s; if (s > m) m = s;
+      }
+      z = 0; for (k = 0; k < 24; k++) z += Math.exp(L[t * 24 + k] - m);
+      z = m + Math.log(z);
+      for (k = 0; k < 24; k++) L[t * 24 + k] -= z;
+    }
+    return L;
+  }
+
+  // Mescla de les dues proves (log): g = 1 només la completa, g = 0 només la que no mira els greus
+  function barreja(A, g, sense) {
+    if (g >= 1) return A;
+    var B = sense(), i; for (i = 0; i < A.length; i++) A[i] = g * A[i] + (1 - g) * B[i];
+    return A;
+  }
+  // Els greus són de fiar si la seva nota més forta sol ser la fonamental o la quinta de l'acord que diuen els aguts
+  function fiabilitatGreus(X, T, taules) {
+    var B = provaAcords(X, T, taules.acordSG, true), t, k, n = 0, be = 0;
+    for (t = 0; t < T; t++) {
+      var a = 0, g = 0, m = -1e9; for (k = 0; k < 24; k++) if (B[t * 24 + k] > m) { m = B[t * 24 + k]; a = k % 12; }
+      if (m < -1) continue;                      // els aguts dubten: no serveix de referència
+      m = 0; for (k = 0; k < 12; k++) if (X[t * 24 + 12 + k] > m) { m = X[t * 24 + 12 + k]; g = k; }
+      if (m <= 0) { n++; continue; }
+      n++; if (g === a) be += 1; else if (g === (a + 7) % 12) be += 0.5;
+    }
+    var p = n ? be / n : 0;                      // a l'atzar surt 0,125
+    return Math.max(0, Math.min(1, (p - 0.15) / 0.15));
+  }
+
+  // Prova del centre: el mateix model lineal, sobre el croma mitjà d'una finestra de pulsacions
+  function provaCentres(X, T, W, finestra) {
+    var K = new Float64Array(T * 24), F = new Float32Array(T * 24), M = new Float64Array(24), t, u, r, q, f, k, s, m, z;
+    for (t = 0; t < T; t++) { normalitza(X, t * 24, F, t * 24); normalitza(X, t * 24 + 12, F, t * 24 + 12); }
+    for (t = 0; t < T; t++) {
+      M.fill(0); var a = Math.max(0, t - finestra), b = Math.min(T, t + finestra + 1);
+      for (u = a; u < b; u++) for (k = 0; k < 24; k++) M[k] += F[u * 24 + k];
+      for (k = 0; k < 24; k++) M[k] /= (b - a);
+      m = -1e9;
+      for (q = 0; q < 2; q++) for (r = 0; r < 12; r++) {
+        s = W[q][24];
+        for (f = 0; f < 12; f++) { k = (f + r) % 12; s += W[q][f] * M[k] + W[q][12 + f] * M[12 + k]; }
+        K[t * 24 + q * 12 + r] = s; if (s > m) m = s;
+      }
+      z = 0; for (k = 0; k < 24; k++) z += Math.exp(K[t * 24 + k] - m);
+      z = m + Math.log(z);
+      for (k = 0; k < 24; k++) K[t * 24 + k] -= z;
+    }
+    return K;
+  }
+
+  // El pop repeteix el bucle: dos llocs que s'assemblen durant unes quantes pulsacions
+  // seguides es presten la prova acústica. La veu canvia de vegada en vegada; l'acord, no.
+  function plega(X, L, T, p) {
+    var F = new Float32Array(T * 24), mu = new Float64Array(24), t, s, j, k, x, d = p.diagonal;
+    for (t = 0; t < T; t++) { normalitza(X, t * 24, F, t * 24); normalitza(X, t * 24 + 12, F, t * 24 + 12); }
+    for (t = 0; t < T; t++) for (k = 0; k < 24; k++) mu[k] += F[t * 24 + k] / T;
+    for (t = 0; t < T; t++) { x = 0; for (k = 0; k < 24; k++) { F[t * 24 + k] -= mu[k]; x += F[t * 24 + k] * F[t * 24 + k]; } x = Math.sqrt(x) + 1e-6; for (k = 0; k < 24; k++) F[t * 24 + k] /= x; }
+    var C = new Float32Array(T * T), D = new Float32Array(T * T), n;
+    for (t = 0; t < T; t++) for (s = t; s < T; s++) { x = 0; for (k = 0; k < 24; k++) x += F[t * 24 + k] * F[s * 24 + k]; C[t * T + s] = C[s * T + t] = x; }
+    for (t = 0; t < T; t++) for (s = 0; s < T; s++) { x = 0; n = 0; for (j = -d; j <= d; j++) if (t + j >= 0 && t + j < T && s + j >= 0 && s + j < T) { x += C[(t + j) * T + s + j]; n++; } D[t * T + s] = x / n; }
+    var R = new Float64Array(T * 24);
+    for (t = 0; t < T; t++) {
+      var w = 1; for (k = 0; k < 24; k++) R[t * 24 + k] = L[t * 24 + k];
+      for (s = 0; s < T; s++) {
+        if (Math.abs(s - t) <= d) continue;
+        x = (D[t * T + s] - p.llindar) / (1 - p.llindar); if (x <= 0) continue;
+        x *= p.repeteix; w += x; for (k = 0; k < 24; k++) R[t * 24 + k] += x * L[s * 24 + k];
+      }
+      x = Math.pow(w, p.guany) / w; for (k = 0; k < 24; k++) R[t * 24 + k] *= x;
+    }
+    return R;
+  }
+
+  // Taules en acords absoluts per a cada centre: ini[k*24+c], tr[k*576 + a*24 + c]
+  function preparaTaules(graus, sensible) {
+    var ini = new Float64Array(24 * 24), tr = new Float64Array(24 * 576), primer = new Float64Array(24 * 24), k, a, c, m, t;
+    for (k = 0; k < 24; k++) {
+      m = k < 12 ? 0 : 1; t = k % 12;
+      var rel = function (x) { return (x % 12 - t + 12) % 12 + (x < 12 ? 0 : 12); };
+      for (c = 0; c < 24; c++) { ini[k * 24 + c] = graus.ini[m][rel(c)]; primer[k * 24 + c] = graus.primer[m][rel(c)] - graus.ini[m][rel(c)]; }
+      for (a = 0; a < 24; a++) for (c = 0; c < 24; c++) tr[k * 576 + a * 24 + c] = graus.tr[m][rel(a)][rel(c)] + (m === 1 && rel(a) === 7 && rel(c) === 12 ? sensible : 0);
+    }
+    return { ini: ini, tr: tr, primer: primer };
+  }
+
+  function viterbi(L, K, T, TA, p, n, fase) {
+    var S = 576, pc = n === 3 ? p.canvi3 : p.canvi4, prev = new Float64Array(S), cur = new Float64Array(S),
+      back = new Int16Array(T * S), t, k, c, a, best, arg, x, base, lp, lq, km = new Float64Array(24), ka = new Int16Array(24);
+    // Pulsació on s'espera el primer acord de la part: la primera, o el compàs següent si es comença amb els temps 3 o 4
+    var tI = fase <= 1 ? 0 : n - fase;
+    for (k = 0; k < 24; k++) for (c = 0; c < 24; c++)
+      prev[k * 24 + c] = TA.ini[k * 24 + c] + p.alfa * L[c] + p.kappa * K[k] + (tI === 0 ? p.pesInici * TA.primer[k * 24 + c] : 0);
+    for (t = 1; t < T; t++) {
+      var pp = pc[(t + fase) % n]; lp = log(pp); lq = log(1 - pp);
+      // millor acord de cada centre, per a les modulacions
+      var m1 = -1e18, k1 = -1, m2 = -1e18, k2 = -1;
+      for (k = 0; k < 24; k++) {
+        best = -1e18; arg = 0;
+        for (c = 0; c < 24; c++) if (prev[k * 24 + c] > best) { best = prev[k * 24 + c]; arg = k * 24 + c; }
+        km[k] = best; ka[k] = arg;
+        if (best > m1) { m2 = m1; k2 = k1; m1 = best; k1 = k; } else if (best > m2) { m2 = best; k2 = k; }
+      }
+      for (k = 0; k < 24; k++) {
+        base = k * 24;
+        var mk = (k === k1 ? m2 : m1), mi = (k === k1 ? k2 : k1);
+        for (c = 0; c < 24; c++) {
+          best = prev[base + c] + lq; arg = base + c;
+          for (a = 0; a < 24; a++) {
+            if (a === c) continue;
+            x = prev[base + a] + p.pesTrans * TA.tr[k * 576 + a * 24 + c] + lp;
+            if (x > best) { best = x; arg = base + a; }
+          }
+          x = mk - p.modula + TA.ini[base + c] + lp;
+          if (x > best) { best = x; arg = ka[mi]; }
+          cur[base + c] = best + p.alfa * L[t * 24 + c] + p.kappa * K[t * 24 + k] + (t === tI ? p.pesInici * TA.primer[base + c] : 0);
+          back[t * S + base + c] = arg;
+        }
+      }
+      x = prev; prev = cur; cur = x;
+    }
+    best = -1e18; arg = 0;
+    for (k = 0; k < S; k++) if (prev[k] > best) { best = prev[k]; arg = k; }
+    return { punts: best, back: back, fi: arg, n: n, fase: fase };
+  }
+
+  // Endavant–enrere amb la mateixa graella: probabilitat de cada acord i de cada centre a cada pulsació.
+  // tau suavitza la confiança (la prova de pulsacions veïnes no és independent).
+  function probabilitats(L, K, T, TA, p, n, fase) {
+    var S = 576, pc = n === 3 ? p.canvi3 : p.canvi4, tau = p.tau, F = new Float64Array(T * S), B = new Float64Array(T * S), t, k, c, a, z, x, m,
+      tI = fase <= 1 ? 0 : n - fase, E = new Float64Array(T * S), eT = new Float64Array(24 * 576), eI = new Float64Array(S), mod = Math.exp(-p.modula);
+    for (k = 0; k < eT.length; k++) eT[k] = Math.exp(p.pesTrans * TA.tr[k]);
+    for (k = 0; k < S; k++) eI[k] = Math.exp(TA.ini[k]);
+    for (t = 0; t < T; t++) {
+      m = -1e18; for (k = 0; k < 24; k++) for (c = 0; c < 24; c++) { x = tau * (p.alfa * L[t * 24 + c] + p.kappa * K[t * 24 + k]) + (t === tI ? p.pesInici * TA.primer[k * 24 + c] : 0); E[t * S + k * 24 + c] = x; if (x > m) m = x; }
+      for (k = 0; k < S; k++) E[t * S + k] = Math.exp(E[t * S + k] - m);
+    }
+    function norma(A, o) { z = 0; for (k = 0; k < S; k++) z += A[o + k]; for (k = 0; k < S; k++) A[o + k] /= z || 1; }
+    for (k = 0; k < S; k++) F[k] = eI[k] * E[k]; norma(F, 0);
+    for (t = 1; t < T; t++) {
+      var q = pc[(t + fase) % n], o = (t - 1) * S, tot = 0; for (k = 0; k < S; k++) tot += F[o + k];
+      for (k = 0; k < 24; k++) for (c = 0; c < 24; c++) {
+        x = 0; for (a = 0; a < 24; a++) if (a !== c) x += F[o + k * 24 + a] * eT[k * 576 + a * 24 + c];
+        F[t * S + k * 24 + c] = (F[o + k * 24 + c] * (1 - q) + q * (x + tot * mod * eI[k * 24 + c])) * E[t * S + k * 24 + c];
+      }
+      norma(F, t * S);
+    }
+    for (k = 0; k < S; k++) B[(T - 1) * S + k] = 1;
+    for (t = T - 2; t >= 0; t--) {
+      q = pc[(t + 1 + fase) % n]; o = (t + 1) * S; var G = new Float64Array(S), sm = 0;
+      for (k = 0; k < S; k++) { G[k] = B[o + k] * E[o + k]; sm += G[k] * eI[k]; }
+      for (k = 0; k < 24; k++) for (c = 0; c < 24; c++) {
+        x = 0; for (a = 0; a < 24; a++) if (a !== c) x += eT[k * 576 + c * 24 + a] * G[k * 24 + a];
+        B[t * S + k * 24 + c] = G[k * 24 + c] * (1 - q) + q * (x + mod * sm);
+      }
+      norma(B, t * S);
+    }
+    var pA = new Float32Array(T * 24), pC = new Float32Array(T * 24);
+    for (t = 0; t < T; t++) {
+      z = 0; for (k = 0; k < S; k++) { x = F[t * S + k] * B[t * S + k]; z += x; pA[t * 24 + k % 24] += x; pC[t * 24 + Math.floor(k / 24)] += x; }
+      for (k = 0; k < 24; k++) { pA[t * 24 + k] /= z || 1; pC[t * 24 + k] /= z || 1; }
+    }
+    return { acords: pA, centres: pC };
+  }
+
+  function descodifica(X, T, taules, opcions) {
+    var p = {}, i; for (i in PER_DEFECTE) p[i] = PER_DEFECTE[i]; for (i in opcions || {}) p[i] = opcions[i];
+    // Amb un altaveu petit els greus no hi són i els pesos que hi compten fallen: hi ha un segon joc de pesos.
+    var g = p.greus === undefined ? fiabilitatGreus(X, T, taules) : p.greus,
+      L = barreja(provaAcords(X, T, taules.acord, false), g, function () { return provaAcords(X, T, taules.acordSG, true); }),
+      K = barreja(provaCentres(X, T, taules.centre, p.finestra || 8), g, function () { return provaCentres(X, T, taules.centreSG, p.finestra || 8); });
+    if (p.repeteix > 0) L = plega(X, L, T, p);
+    var TA = preparaTaules(taules.graus, p.sensible), millor = null, tots = [];
+    (p.compassos).forEach(function (n) {
+      for (var f = 0; f < n; f++) {
+        if (p.fase !== undefined && f !== p.fase) continue;
+        var r = viterbi(L, K, T, TA, p, n, f); if (n === 3) r.punts -= p.cost3;
+        tots.push([n, f, r.punts]);
+        if (!millor || r.punts > millor.punts) millor = r;
+      }
+    });
+    var centre = new Int16Array(T), acord = new Int16Array(T), s = millor.fi;
+    for (var t = T - 1; t >= 0; t--) { centre[t] = Math.floor(s / 24); acord[t] = s % 24; if (t) s = millor.back[t * 576 + s]; }
+    var pr = p.confiança === false ? null : probabilitats(L, K, T, TA, p, millor.n, millor.fase), seg = new Float32Array(T), pCentre = new Float64Array(24);
+    if (pr) for (t = 0; t < T; t++) { seg[t] = pr.acords[t * 24 + acord[t]]; for (i = 0; i < 24; i++) pCentre[i] += pr.centres[t * 24 + i] / T; }
+    return { centre: centre, acord: acord, seguretat: seg, pCentre: pCentre, probabilitats: pr, compas: millor.n, fase: millor.fase, punts: millor.punts, greus: g, hipotesis: tots };
+  }
+
+  var API = { descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else (arrel.HARMONIA = arrel.HARMONIA || {}).descodifica = API;
+})(typeof self !== 'undefined' ? self : this);

@@ -1,0 +1,22 @@
+// Què diu el corpus de cançons resoltes (corpus/*.json, copiats de ?learn=1): encert del motor d'ara, cançó per cançó, i durada que cal.
+//   node tools/avalua-corpus.js [--detall]
+// Només torna a passar el descodificador (el croma és al JSON). Si canvia senyal.js o ritme.js, cal «Torna a analitzar-les totes» al web i copiar un JSON nou.
+const fs = require('fs'), path = require('path'), A = require('../js/motor/analisi.js'), D = require('../js/motor/descodifica.js'), J = require('../js/motor/json.js'), G = require('../js/motor/graus.js'), TA = require('../js/motor/taules.js');
+const dir = path.join(__dirname, '..', 'corpus'), detall = process.argv.includes('--detall'), totes = {};
+// Si una cançó surt en més d'un JSON, mana la del fitxer copiat més tard
+for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) { const o = JSON.parse(fs.readFileSync(path.join(dir, f))); if (o.format !== J.FORMAT) { console.log('Format desconegut a ' + f); continue; } for (const c of o['cançons']) if (!totes[c.id] || totes[c.id].copiat < o.copiat) totes[c.id] = { c, copiat: o.copiat }; }
+const L = Object.values(totes).map(x => x.c); if (!L.length) { console.log('Encara no hi ha cap JSON a corpus/.'); process.exit(0); }
+let s = [0, 0, 0, 0, 0, 0], n = 0; const corba = {};
+for (const c of L) {
+  const v = J.llegeix(c), q = A.desempaqueta(c.croma), r = D.descodifica(q.X, q.L, TA, { compassos: [v.motor.compas], confiança: false }), ara = A.puntua({ temps: v.motor.temps, acord: Array.from(r.acord), centre: Array.from(r.centre) }, v.real), abans = A.puntua(v.motor, v.real);
+  n++; [abans.acords, ara.acords, abans.centre, ara.centre, abans.graus, ara.graus].forEach((x, i) => { s[i] += x || 0; });
+  console.log(`${(c.titol + (c.artista ? ', ' + c.artista : '')).slice(0, 38).padEnd(38)} ${G.nomCentre(v.real.centre[0]).padEnd(11)} acords ${String(abans.acords).padStart(5)} → ${String(ara.acords).padStart(5)}   centre ${String(abans.centre).padStart(5)} → ${String(ara.centre).padStart(5)}   ${c.origen}${c.notes ? '   «' + c.notes.slice(0, 80) + '»' : ''}`);
+  if (detall) { let ant = null, t = []; for (let i = 0; i < q.L; i++) { let j = 0; const m = (v.motor.temps[i] + v.motor.temps[i + 1]) / 2; while (j < v.real.acord.length - 1 && v.real.temps[j + 1] <= m) j++; const x = G.nomGrau(v.real.acord[j], v.real.centre[j]) + (v.real.acord[j] === r.acord[i] ? '' : '≠' + G.nomGrau(r.acord[i], v.real.centre[j])); if (x !== ant) t.push(x); ant = x; } console.log('    ' + t.join(' ')); }
+  for (const x of c.corba || []) { const k = corba[x.segons] = corba[x.segons] || { n: 0, a: 0, c: 0, g: 0 }; k.n++; k.a += x.acords; k.c += x.centre; k.g += x.graus; }
+}
+const m = i => (s[i] / n).toFixed(1); console.log(`\n${n} cançons (el motor de quan es van copiar → el d'ara): acords ${m(0)} → ${m(1)}, centre ${m(2)} → ${m(3)}, graus ${m(4)} → ${m(5)}`);
+const K = Object.keys(corba).map(Number).sort((a, b) => a - b);
+if (K.length) {
+  console.log('\nEncert segons la durada (mitjana dels retalls; mesurat al navegador, amb el motor sencer)'); for (const k of K) { const x = corba[k]; console.log(`${String(k).padStart(4)} s  ${String(x.n).padStart(3)} cançons  acords ${(x.a / x.n).toFixed(1).padStart(5)}  centre ${(x.c / x.n).toFixed(1).padStart(5)}  graus ${(x.g / x.n).toFixed(1).padStart(5)}`); }
+  const g = k => corba[k].g / corba[k].n, millor = Math.max(...K.map(g)), min = K.find(k => g(k) >= 0.9 * millor), opt = K.find(k => g(k) >= millor - 1); console.log(`Mínima (90 % del millor encert): ${min} s. Òptima (a menys d'1 punt del millor): ${opt} s.`);
+}

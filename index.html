@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harmonia</title>
+  <meta name="description" content="Descobreix el centre tonal i els acords de les cançons que escoltes.">
+  <!-- YouTube exigeix saber des de quina pàgina s'incrusta el vídeo: cal enviar l'origen -->
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="dalt">
+    <a class="marca" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="4" width="7" height="24" fill="var(--g1)"/><rect x="9" y="4" width="7" height="24" fill="var(--g5)"/><rect x="16" y="4" width="7" height="24" fill="var(--g6)"/><rect x="23" y="4" width="7" height="24" fill="var(--g4)"/><path d="M2 4v24M9 4v24M16 4v24M23 4v24M30 4v24" stroke="currentColor" stroke-width="1.6"/></svg>Harmonia</a>
+    <span class="mode" id="mode"></span>
+  </header>
+  <main id="principal"></main>
+  <footer class="peu"><p>L'àudio no surt mai d'aquest aparell. El motor s'ha entrenat amb el <a href="https://ddmal.music.mcgill.ca/research/The_McGill_Billboard_Project_(Chord_Analysis_Dataset)/">McGill Billboard</a> (Burgoyne, Wild i Fujinaga, 2011).</p></footer>
+  <noscript><p class="avis">Aquest web necessita JavaScript.</p></noscript>
+  <script src="js/motor/graus.js"></script>
+  <script src="js/motor/senyal.js"></script>
+  <script src="js/colors.js"></script>
+  <script src="js/graella.js"></script>
+  <script src="js/so.js"></script>
+  <script src="js/youtube.js"></script>
+  <script src="js/magatzem.js"></script>
+  <script src="js/taller.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

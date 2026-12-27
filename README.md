@@ -1,1 +1,97 @@
-# harmonia
+# Harmonia
+
+Finds the harmony of a pop song from a 30–60 s recording: tonal centre, chord of every beat as a scale degree, and harmonic rhythm. Static HTML + CSS + JavaScript, no build, no server, no libraries. Audio never leaves the device. Published at <https://harmonia.step-quiz.net>.
+
+> Written for an AI assistant that starts cold. Order: `CLAUDE.md` (rules) → this file (map, engine, formats) → `TODO.md` (closed decisions, next steps). Everything the user sees is in Catalan.
+
+## Modes
+
+| Address | Mode | State |
+|---|---|---|
+| (none) | Quiz with the songs of the bank | Not built. The page says so and links to `?solution=1` |
+| `?solution=1` | The site proposes the harmony of a recording and the user corrects it. Saved in that browser only | Built |
+| `?learn=1` | The owner types the real harmony, compares and copies a JSON. `js/learn.js` is not even requested in the other modes | Built |
+| `?secondvoice=1` | Orientation, combinable with the others: second voices for amateur singers. The default orientation is amateur pianists | Not built |
+
+`<html data-mode="learn|solution">` fixes the mode without a query string; `data-sense="youtube baixa"` hides what the host cannot run. Both exist for the private test copy published as an artifact.
+
+## Map
+
+```
+index.html            Shell; js/app.js draws everything inside <main>
+style.css             All styles. Neutral on purpose: colour only means harmony
+js/app.js             Mode routing, landing page, ?solution=1
+js/learn.js           ?learn=1
+js/taller.js          Shared by both: audio sources, worker calls, player, sheet to correct a bar, bar adjustments
+js/graella.js         The chord chart: 4 bars per row, cursor, differences
+js/colors.js          Degree colours: default palette, editable legend, on/off
+js/so.js              Microphone, file decoding, WAV, chord and click synthesis, mix
+js/youtube.js         IFrame player and URL parsing
+js/magatzem.js        localStorage lists and IndexedDB recordings
+js/worker.js          Runs the engine off the main thread; if the browser refuses it, taller.js runs it in the page
+js/motor/             The engine. No browser APIs: the same files run in Node
+  senyal.js             resampling, FFT, log spectrum, tuning, whitening, NNLS, chroma
+  ritme.js              onset curve, tempo, beat tracking
+  descodifica.js        joint Viterbi over (centre, chord); PER_DEFECTE holds every parameter
+  taules.js             GENERATED weights and degree tables (tools/entrenament/entrena.py)
+  analisi.js            whole pipeline, scoring, duration curve, chroma packing, VERSIO
+  graus.js              note, chord and degree names; parser of what the user types
+  json.js               learn JSON: write and read
+corpus/               learn JSON files sent by the owner (chroma and answers, never audio)
+tools/avalua-corpus.js  Accuracy of the current engine on the corpus, and useful duration
+tools/copia-prova.js  Builds the private test copy that is published as an artifact
+tools/entrenament/    Training and evaluation with the McGill Billboard
+tests/                node tests/run-all.js
+```
+
+## Engine
+
+1. Mono, 11,025 Hz. STFT 4096/1024 (372 ms, hop 93 ms). 3 bands per semitone, MIDI 21–104. Global tuning from the phase of the 3-band pattern.
+2. Each band minus the local mean (±6 semitones), over the local deviation plus a noise floor. NNLS per frame against 84 notes with 20 partials (0.7^h). Two 12-bin chromas: treble and bass. Same scheme as Mauch & Dixon's NNLS chroma (ISMIR 2010), written from scratch.
+3. Beats: 36-band flux, autocorrelation with a log-normal tempo prior at 105 bpm, Ellis-style dynamic programming. Chroma averaged per beat.
+4. Emission: softmax over 24 triads, linear in the square-rooted, L2-normalised chroma, weights tied by rotation (50 numbers). A second set ignores the bass; `fiabilitatGreus` blends them when the bass cannot be trusted (small speakers).
+5. Beats that look alike during ±4 beats share evidence (`plega`): pop repeats its loop, the voice does not.
+6. Viterbi over 24 centres × 24 triads. Score = chord evidence + `kappa`·centre evidence + degree prior and transitions inside the centre + chance of a change at that position of the bar + fixed cost of modulating. Run once per hypothesis of metre (3 or 4) and phase: the best path decides where the bar starts.
+7. Extra cues for major against relative minor: the first chord (`pesInici`; hence "start recording at the start of a verse or a chorus") and the leading tone (`sensible`, a reward for V→i in minor).
+8. Forward–backward on the winning hypothesis gives the confidence; below 0.6 the chart shows «?».
+
+Codes: chord 0–11 major, 12–23 minor, 24–35 diminished (typed by the user only), −1 none; centre 0–11 major, 12–23 minor; root = code % 12, Do = 0. Minor degrees carry no flats: i, III, iv, v/V, VI, VII. `V/x` is printed only when the chord does resolve a fifth down.
+
+## Measured accuracy
+
+Half of the McGill Billboard (445 real songs, 1958–1991) never seen in training, studio audio, annotated bars, one random excerpt per song. Chords: % of time with the right major/minor triad. Centre: % of time with the right tonic.
+
+| Seconds | Chords | Centre | Both |
+|---|---|---|---|
+| 10 | 79.4 % | 63.2 % | 53.2 % |
+| 15 | 80.5 % | 67.7 % | 58.1 % |
+| 20 | 81.5 % | 71.8 % | 61.4 % |
+| 30 | 82.1 % | 74.1 % | 63.4 % |
+| 45 | 83.3 % | 76.5 % | 66.2 % |
+| 60 | 83.9 % | 77.6 % | 67.6 % |
+| 90 | 83.8 % | 78.7 % | 68.3 % |
+
+With automatic beats (another tracker's) chords drop by about 3 points. On realistic synthetic pop played through a decent speaker and a phone microphone: chords 91 %; through a phone's own speaker: 80 %. **No phone recording of a real song has been measured yet**: that is what `?learn=1` is for.
+
+The centre has a ceiling: loops such as La m–Fa–Do–Sol are heard as major or as minor by different people, and the chords alone do not settle it.
+
+## Data formats
+
+Piece (in memory and in `localStorage`): `{ temps: [L+1 s], acord: [L], centre: [L], seguretat?: [L], compas: 3|4, fase }`; `fase` is the position in the bar of beat 0. Learn JSON: header of `js/motor/json.js`. Chroma: 12 characters per beat, 3 bits per value (`empaqueta`); decoding from it gives the same accuracy.
+
+| Browser key | Contents |
+|---|---|
+| `harmonia_solucions` | pieces of `?solution=1`, no audio, 60 at most |
+| `harmonia_learn` | songs solved in `?learn=1`, no audio |
+| `harmonia_colors` | `{ actius, c: { degree: hex } }` |
+| IndexedDB `harmonia` / `gravacions` | audio of the learn songs (16-bit, 22,050 Hz), so that a new engine can be tried on the same recordings |
+
+Safari deletes all of it after seven days without a visit: the JSON must be copied often.
+
+## YouTube
+
+A page cannot read the sound of an embedded video. The site plays it and listens through the microphone, and stores the second where the excerpt starts. YouTube's rules: the player must be visible, at least 200 × 200 px, with nothing on top; no downloading or separating audio; the `Referer` header must be sent (hence the `referrer` meta).
+
+## Sources
+
+McGill Billboard: J. A. Burgoyne, J. Wild, I. Fujinaga, «An Expert Ground Truth Set for Audio Chord Recognition and Music Analysis», ISMIR 2011 (CC0). Its authors ask to be cited: keep the credit in the footer. Joint key and chord model: Pauwels and Martens; Mauch and Dixon (2010). Beat tracking: Ellis (2007).

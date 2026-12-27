@@ -1,0 +1,127 @@
+/* ════════════════════════════════════════════════════════
+   style.css — Harmonia
+   Tot és neutre menys els graus: el color només vol dir harmonia.
+   Els colors --g1…--g7 (fons) i --t1…--t7 (text) els posa js/colors.js.
+════════════════════════════════════════════════════════ */
+:root {
+  --tinta: #1c2333; --gris: #596174; --linia: #c8cedb; --fons: #ffffff; --suau: #f3f5f9; --error: #a8231b;
+  --lletra: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --romans: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Noto Serif", serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--fons); color: var(--tinta); font: 1rem/1.5 var(--lletra); }
+.dalt, main { max-width: 46rem; margin: 0 auto; padding: 0 1rem; }
+.dalt { display: flex; align-items: center; justify-content: space-between; height: 3.25rem; }
+.marca { display: flex; align-items: center; gap: .5rem; color: inherit; text-decoration: none; font-weight: 650; }
+.marca svg { width: 1.6rem; height: 1.6rem; }
+.mode { color: var(--gris); font-size: .875rem; }
+main { padding-bottom: 2rem; }
+.peu { max-width: 46rem; margin: 0 auto; padding: 1rem 1rem 7rem; color: var(--gris); font-size: .8rem; }
+.peu a { color: inherit; }
+body:has(.full) .peu { padding-bottom: 85vh; }
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 1rem 0 .5rem; text-wrap: balance; }
+h2 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
+p { margin: .5rem 0; max-width: 38rem; }
+.ajuda { color: var(--gris); font-size: .9rem; }
+.avis { border-left: 3px solid var(--error); padding: .4rem .8rem; }
+.missatge:empty { display: none; }
+.missatge { font-weight: 600; }
+
+/* ── Botons i camps ── */
+button, .boto, select, input, textarea { font: inherit; color: inherit; }
+button, .boto { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .4rem 1rem; background: var(--fons); border: 1.5px solid var(--tinta); border-radius: .3rem; cursor: pointer; text-decoration: none; text-align: center; }
+button:hover, .boto:hover { background: var(--suau); }
+button:disabled { opacity: .45; cursor: default; }
+.gros { background: var(--tinta); color: #fff; font-weight: 600; }
+button.gros:hover, .boto.gros:hover { background: #323c55; }
+.enllac { border: 0; background: none; padding: .4rem .5rem; text-decoration: underline; text-underline-offset: .2em; min-height: 2.75rem; }
+:focus-visible { outline: 3px solid #3b6fe0; outline-offset: 2px; }
+select, input, textarea { min-height: 2.75rem; padding: .4rem .6rem; background: var(--fons); border: 1.5px solid var(--linia); border-radius: .3rem; width: 100%; max-width: 100%; }
+label { display: block; font-size: .9rem; color: var(--gris); }
+label > input, label > select, label > textarea, .junts { color: var(--tinta); font-size: 1rem; margin-top: .2rem; }
+.curt { width: 7rem; }
+label > .curt { display: block; }
+.fila { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; margin: .75rem 0; }
+.junts { display: flex; gap: .5rem; }
+[hidden] { display: none !important; }
+
+/* ── D'on surt l'àudio ── */
+.tria { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0; }
+.tria input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.tria .boto { color: var(--tinta); font-size: 1rem; }
+.tria .boto:focus-within { outline: 3px solid #3b6fe0; outline-offset: 2px; }
+.grava { margin: 1rem 0; }
+.grava .temps { font-size: 3rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.volum { height: .5rem; background: var(--suau); max-width: 24rem; margin: .5rem 0; }
+.volum span { display: block; height: 100%; width: 0; background: var(--tinta); }
+.yt { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; }
+.yt label:first-child { flex: 1 1 18rem; }
+.video { width: 100%; max-width: 32rem; aspect-ratio: 16 / 9; min-height: 200px; background: var(--suau); }
+.video > * { width: 100%; height: 100%; border: 0; }
+
+/* ── Resultat ── */
+.resultat { padding-top: 1rem; }
+.centre select { display: block; width: auto; font-size: 1.5rem; font-weight: 650; padding: .2rem .5rem; }
+.llegenda { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 .3rem; }
+.fitxa { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 3rem; min-height: 2.75rem; padding: .25rem .6rem; border: 1.5px solid var(--tinta); border-radius: 0; font: 1.15rem/1.15 var(--romans); cursor: pointer; }
+.llegenda .fitxa input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; padding: 0; margin: 0; }
+.llegenda .fitxa:focus-within { outline: 3px solid #3b6fe0; outline-offset: 2px; }
+.peu-llegenda { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem 1rem; color: var(--gris); font-size: .85rem; }
+.commuta { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; cursor: pointer; }
+.commuta input { width: 1.2rem; height: 1.2rem; min-height: 0; margin: 0; accent-color: var(--tinta); }
+.g0 { background: var(--fons); color: var(--gris); }
+.g1 { background: var(--g1); color: var(--t1); } .g2 { background: var(--g2); color: var(--t2); } .g3 { background: var(--g3); color: var(--t3); }
+.g4 { background: var(--g4); color: var(--t4); } .g5 { background: var(--g5); color: var(--t5); } .g6 { background: var(--g6); color: var(--t6); }
+.g7 { background: var(--g7); color: var(--t7); }
+
+/* La partitura: quatre compassos per fila, separats per barres de compàs */
+.graella { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: .9rem; margin: 1rem 0 .5rem; }
+.compas { position: relative; display: flex; align-items: stretch; min-height: 4.4rem; padding: 0; border: 0; border-left: 1.5px solid var(--tinta); border-radius: 0; background: var(--fons); text-align: center; }
+.compas::after { content: ""; position: absolute; right: -1.5px; top: 0; bottom: 0; border-right: 1.5px solid var(--tinta); }
+.anacrusi { grid-column: 4; min-height: 3rem; border-left-style: dashed; }
+.num { position: absolute; left: .3rem; top: .1rem; font-size: .7rem; line-height: 1.4; color: var(--tinta); opacity: .65; z-index: 1; }
+.tros { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: .8rem .1rem .35rem; overflow: hidden; border-top: 1px solid var(--linia); border-bottom: 1px solid var(--linia); }
+.tros + .tros { border-left: 1px dashed rgba(28, 35, 51, .45); }
+.tros b { font: 600 clamp(1.05rem, 5.2vw, 1.7rem)/1.1 var(--romans); white-space: nowrap; }
+.tros b i { font: 600 .6em var(--lletra); vertical-align: super; margin-left: .1em; }
+.tros small { font-size: .74rem; line-height: 1.3; white-space: nowrap; }
+.tros em { font: 600 .8rem/1.2 var(--romans); color: var(--error); background: #fff; margin: .15rem auto 0; padding: 0 .3rem; }
+.canvi { position: absolute; left: 0; top: -.95rem; font-size: .72rem; line-height: 1.2; font-weight: 650; white-space: nowrap; }
+.compas.ara .tros { box-shadow: inset 0 -5px 0 var(--tinta); }
+.cursor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--error); pointer-events: none; z-index: 2; }
+.ajustos { margin: .75rem 0; }
+.ajustos summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; text-decoration: underline; text-underline-offset: .2em; }
+.ajustos div { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin: .3rem 0; }
+.ajustos span { color: var(--gris); font-size: .9rem; min-width: 12.5rem; }
+.ajustos button { min-width: 5.5rem; }
+
+/* ── Reproductor: fix a baix ── */
+.reproductor { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; gap: .75rem; align-items: center; justify-content: center; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); background: var(--fons); border-top: 1.5px solid var(--tinta); }
+.reproductor select { width: auto; min-width: 0; flex: 0 1 18rem; }
+.rodo { width: 3rem; height: 3rem; flex: none; padding: 0; border-radius: 50%; background: var(--tinta); color: #fff; font-size: 1rem; }
+.rodo:hover { background: #323c55; }
+.hora { font-variant-numeric: tabular-nums; min-width: 2.6rem; color: var(--gris); }
+
+/* ── Full per corregir un compàs ── */
+.full { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; max-width: 46rem; max-height: 85vh; overflow: auto; margin: 0 auto; padding: .5rem 1rem calc(1rem + env(safe-area-inset-bottom)); background: var(--fons); border: 1.5px solid var(--tinta); border-bottom: 0; }
+.full .cap { display: flex; align-items: center; gap: .5rem; } .full .cap strong { flex: 1; }
+.temps-tria { display: flex; gap: .4rem; align-items: center; margin-bottom: .6rem; } .temps-tria span { color: var(--gris); font-size: .9rem; margin-right: .3rem; }
+.temps-tria button { min-width: 2.75rem; padding: 0; } .temps-tria [aria-pressed=true] { background: var(--tinta); color: #fff; }
+.paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr)); gap: .4rem; }
+.paleta .fitxa { min-height: 3.2rem; padding: .2rem; } .paleta .fitxa b { font-weight: 600; } .paleta .fitxa small { font: .72rem/1.3 var(--lletra); } .paleta .triada { outline: 3px solid var(--tinta); outline-offset: -3px; }
+.full form .curt { width: 11rem; } .centre-aqui select { max-width: 14rem; }
+
+/* ── Llistes, formularis del mode learn i taula de durades ── */
+.llista { list-style: none; padding: 0; margin: .5rem 0; border-top: 1px solid var(--linia); }
+.llista li { display: flex; align-items: center; border-bottom: 1px solid var(--linia); }
+.llista .nom { flex: 1; flex-direction: column; align-items: flex-start; border: 0; padding: .5rem 0; text-align: left; } .llista small { color: var(--gris); }
+.titol { max-width: 24rem; margin-top: 1rem; }
+.prog { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; } .prog label:first-child { flex: 1 1 14rem; }
+.prog input[name=text] { font: 1.15rem var(--romans); }
+.dades { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .6rem; } .ample { grid-column: 1 / -1; }
+table { border-collapse: collapse; margin: 1rem 0; font-variant-numeric: tabular-nums; } caption { text-align: left; font-weight: 600; padding-bottom: .3rem; }
+th, td { padding: .3rem 1.2rem .3rem 0; border-bottom: 1px solid var(--linia); text-align: right; } th:first-child, td:first-child { text-align: left; }
+
+@media (max-width: 30rem) { .ajustos span { flex: 1 1 100%; } .graella { margin-left: -.5rem; margin-right: -.5rem; } .tria > * { flex: 1 1 100%; } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
