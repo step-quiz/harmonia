@@ -6,6 +6,7 @@
 #   python3 tools/entrenament/entrena.py /tmp/billboard            # entrena amb totes i escriu js/motor/taules.js
 #   python3 tools/entrenament/entrena.py /tmp/billboard --meitat   # entrena amb la meitat i exporta l'altra per avaluar
 #   node tools/entrenament/avalua.js /tmp/harmonia-meitat          # encert amb cançons que no ha vist
+#   node tools/entrenament/dubtes.js /tmp/harmonia-meitat          # torna a ajustar els pesos dels dubtes (PES_DUBTE)
 #
 # Què surt de les dades i què està escrit a mà: vegeu «previ», més avall, i tools/entrenament/README.md.
 import csv, glob, json, os, re, sys
@@ -82,7 +83,7 @@ def carrega(R):
         if len(B) > 40: S.append(dict(id=k, titol=idx[str(int(k))]['title'], artista=idx[str(int(k))]['artist'], b=B, X=np.array(X, np.float32), inv=I))
     return S
 
-# ── Pesos d'acord i de centre: regressió logística lligada per rotació (25 pesos per a major i 25 per a menor) ──
+# ── Pesos del centre: regressió logística lligada per rotació (25 pesos per a major i 25 per a menor) ──
 def norma(X):
     A = np.sqrt(np.maximum(X[:, :12], 0)); G = np.sqrt(np.maximum(X[:, 12:], 0))
     return np.concatenate([A / (np.linalg.norm(A, axis=1, keepdims=True) + 1e-3), G / (np.linalg.norm(G, axis=1, keepdims=True) + 1e-3)], axis=1).astype(np.float32)
@@ -98,19 +99,37 @@ def mode(b):               # major o menor segons quina tríada de tònica dura 
     M = sum(x[1] for x in b if x[4] >= 0 and x[5] == x[4]); m = sum(x[1] for x in b if x[4] >= 0 and x[5] == x[4] + 12)
     return (0 if M >= m else 1), M + m
 def pesos(S):
-    ac = []; ya = []; ce = []; yc = []
+    ce = []; yc = []
     for s in S:
         F = norma(s['X']); b = s['b']; mo, w = mode(b)
-        for t in range(0, len(b), 2):
-            if b[t][5] < 24: ac.append(F[t]); ya.append(b[t][5])
         if w < 8: continue
         for t in range(8, len(b) - 8, 6):
             ton = b[t][4]
             if ton >= 0 and b[t - 8][4] == ton and b[t + 7][4] == ton: ce.append(F[t - 8:t + 9].mean(0)); yc.append(ton + 12 * mo)
-    ac = np.array(ac, np.float32); ce = np.array(ce, np.float32); ya = np.array(ya); yc = np.array(yc); r = np.random.default_rng(0)
-    q = r.permutation(len(ac))[:120000]; ac = ac[q]; ya = ya[q]
+    ce = np.array(ce, np.float32); yc = np.array(yc)
     def sg(E): E = E.copy(); E[:, 12:] = 0; return E                      # el joc de pesos per a gravacions sense greus
-    return dict(acord=ajusta(ac, ya, 1e-4, 80), centre=ajusta(ce, yc, 3e-4, 100), acordSG=ajusta(sg(ac), ya, 1e-4, 80), centreSG=ajusta(sg(ce), yc, 3e-4, 100))
+    return dict(centre=ajusta(ce, yc, 3e-4, 100), centreSG=ajusta(sg(ce), yc, 3e-4, 100), xarxa=xarxa(S))
+
+# ── Acords: una xarxa petita que mira el croma des de cada fonamental (24 entrades girades → NEURONES → major, menor) i softmax dels 24 ──
+# Descens per gradient (Adam) amb dues dificultats afegides: guanys a l'atzar a cada nota (EQ), perquè el croma del navegador no és el de
+# Chordino, i mostres sense greus (SENSE), perquè la mateixa xarxa serveixi quan un altaveu petit no en fa.
+NEURONES, VOLTES, LOT, EQ, SENSE, L2 = 32, 30, 1024, .35, .2, 1e-3
+def xarxa(S):
+    X = np.concatenate([s['X'][[b[5] < 24 for b in s['b']]] for s in S]); y = np.array([b[5] for s in S for b in s['b'] if b[5] < 24])
+    r = np.random.default_rng(0); n = len(X); I = np.eye(24, dtype=np.float32); d, h = 24, NEURONES
+    P = [r.normal(0, 1.5 / np.sqrt(d), (d, h)).astype(np.float32), np.zeros(h, np.float32), r.normal(0, .1, (h, 2)).astype(np.float32), np.zeros(2, np.float32)]
+    m = [np.zeros_like(x) for x in P]; v = [np.zeros_like(x) for x in P]; t = 0
+    for e in range(VOLTES):
+        o = r.permutation(n); pas = 1e-3 * (1 + np.cos(np.pi * e / VOLTES)) + 2e-5
+        for i in range(0, n - LOT + 1, LOT):
+            j = o[i:i + LOT]; F = norma(X[j] * np.exp(r.normal(0, EQ, (LOT, 24))).astype(np.float32)); F[r.random(LOT) < SENSE, 12:] = 0
+            R = F[:, GIR].reshape(-1, d); H = np.maximum(R @ P[0] + P[1], 0); q = (H @ P[2] + P[3]).reshape(LOT, 12, 2).transpose(0, 2, 1).reshape(LOT, 24)
+            q = np.exp(q - q.max(1, keepdims=True)); q /= q.sum(1, keepdims=True); g = ((q - I[y[j]]) / LOT).reshape(LOT, 2, 12).transpose(0, 2, 1).reshape(-1, 2).astype(np.float32); gh = (g @ P[2].T) * (H > 0)
+            t += 1
+            for k, G in enumerate([R.T @ gh, gh.sum(0), H.T @ g, g.sum(0)]):
+                m[k] = .9 * m[k] + .1 * G; v[k] = .999 * v[k] + .001 * G ** 2
+                P[k] -= (pas * (m[k] / (1 - .9 ** t) / (np.sqrt(v[k] / (1 - .999 ** t)) + 1e-8) + (L2 * P[k] if k in (0, 2) else 0))).astype(np.float32)
+    return dict(w=P[0], b=P[1], v=P[2], c=P[3])
 
 # ── Baix: fonamental, tercera o quinta. Regressió logística de 3 classes: 24 trets, els mateixos × menor, constant i menor ──
 def files(I): X = np.array([i[0] for i in I]); m = np.array([i[2] for i in I]); return np.c_[X, X * m[:, None], np.ones(len(X)), m], np.array([i[1] for i in I])
@@ -160,8 +179,8 @@ def graus(S):
     return dict(ini=np.log(fr / fr.sum(1, keepdims=True) * (1 - 24 * pis) + pis), primer=np.log(pr / pr.sum(1, keepdims=True)), tr=T)
 
 def arrodoneix(x, d):
-    if isinstance(x, dict): return {k: arrodoneix(v, d) for k, v in x.items()}
-    return (np.round(x, d) + 0.0).tolist()
+    if isinstance(x, dict): return {k: arrodoneix(v, 3 if k == 'xarxa' else d) for k, v in x.items()}
+    return (np.round(np.asarray(x, float), d) + 0.0).tolist()
 def main():
     S = carrega(sys.argv[1]); print(len(S), 'cançons')
     if '--meitat' in sys.argv:
@@ -170,7 +189,7 @@ def main():
         for s in P: M.append(dict(titol=s['titol'], artista=s['artista'], id=s['id'], off=off, b=s['b'])); off += len(s['b'])
         np.concatenate([s['X'] for s in P]).tofile(d + '/croma.f32'); json.dump(M, open(d + '/cancons.json', 'w')); print('exportades', len(P), 'cançons a', d); return
     T = pesos(S); T['baix'] = pesosBaix(S); T['graus'] = graus(S); T = arrodoneix(T, 2)
-    cap = '// GENERAT per tools/entrenament/entrena.py: no l\'editis a mà.\n// acord i centre: [major, menor] × (12 pesos d\'aguts, 12 de greus, 1 constant), des de la fonamental. SG: sense greus.\n// baix: [fonamental, tercera, quinta] × (24 trets, 24 trets si és menor, constant, menor).\n// graus (logaritmes de probabilitat): ini[mode][grau], primer[mode][grau], tr[mode][de][a]; grau = semitons des de la tònica + 12·(acord menor).\n'
-    js = cap + '(function (arrel) {\n  var TAULES = ' + json.dumps(T, separators=(',', ':')).replace('"graus"', '\n"graus"').replace('"baix"', '\n"baix"').replace('"tr"', '\n"tr"').replace(']],"', ']],\n"') + ';\n  if (typeof module !== \'undefined\' && module.exports) module.exports = TAULES;\n  else (arrel.HARMONIA = arrel.HARMONIA || {}).taules = TAULES;\n})(typeof self !== \'undefined\' ? self : this);\n'
+    cap = '// GENERAT per tools/entrenament/entrena.py: no l\'editis a mà.\n// centre: [major, menor] × (12 pesos d\'aguts, 12 de greus, 1 constant), des de la tònica. SG: sense greus.\n// xarxa: acords. w[entrada][neurona], b[neurona], v[neurona][major, menor], c[major, menor]; 24 entrades des de la fonamental: 12 d\'aguts i 12 de greus.\n// baix: [fonamental, tercera, quinta] × (24 trets, 24 trets si és menor, constant, menor).\n// graus (logaritmes de probabilitat): ini[mode][grau], primer[mode][grau], tr[mode][de][a]; grau = semitons des de la tònica + 12·(acord menor).\n'
+    js = cap + '(function (arrel) {\n  var TAULES = ' + json.dumps(T, separators=(',', ':')).replace('"graus"', '\n"graus"').replace('"baix"', '\n"baix"').replace('"xarxa"', '\n"xarxa"').replace('"tr"', '\n"tr"').replace(']],"', ']],\n"') + ';\n  if (typeof module !== \'undefined\' && module.exports) module.exports = TAULES;\n  else (arrel.HARMONIA = arrel.HARMONIA || {}).taules = TAULES;\n})(typeof self !== \'undefined\' ? self : this);\n'
     open(os.path.join(ARREL, 'js', 'motor', 'taules.js'), 'w').write(js); print('escrit js/motor/taules.js', len(js), 'caràcters')
 if __name__ == '__main__': main()

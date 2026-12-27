@@ -2,6 +2,8 @@
 
 Each file is a JSON copied from `?learn=1` (format `harmonia-learn/1`, header of `js/motor/json.js`): his answer, what the engine said, the chroma it heard, and accuracy against duration. No audio.
 
+A song may carry `contrast`: his answer was checked against published charts and the bass of the recording. `real` is then the checked answer, `contrast.compassos` the bars that changed, `contrast.dubtosos` the bars that stay uncertain, and `contrast.primeraResposta` his original answer.
+
 When he sends one:
 
 1. Save it as `corpus/AAAA-MM-DD.json` (UTF-8, as received). A song present in several files counts once, with the latest.

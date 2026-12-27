@@ -31,6 +31,9 @@
     function $(s) { return el.querySelector(s); }
     var sec = el.firstChild;
 
+    // El motor també es carrega a la pàgina (ja és a la memòria cau del navegador): serveix per proposar el baix d'un acord que es canvia
+    T.motorAqui().catch(function () { /* sense el motor, l'acord nou queda amb la fonamental al baix */ });
+    function baix(b0, b1, a) { return T.baix(p, r, b0, b1, a); }
     // Els dubtes que es poden preguntar: calen les alternatives del motor i l'àudio per sentir-los
     function grups() { return g && r && r.altres ? T.dubtes(p, r) : []; }
     function quants() { return grups().length; }
@@ -76,13 +79,13 @@
     function fullCompassos(seg) {
       var d = pregunta('Els compassos quadren?', '<p class="ajuda" data-q="diu">El so agut ha de caure al primer temps de cada compàs.</p>'), f = d.querySelector('.fila');
       f.appendChild(boto('Sí', function () { var q = c.primer; c.revisio.compassos = !q || r.bpm === q.bpm && p.compas === q.compas && p.fase === q.fase ? 'confirmat' : 'canviat'; so.atura(); d.tanca(); desa(); pintaPassos(); if (seg) seg(); }, 'gros')); f.appendChild(boto('Torna-ho a sentir', sentPols));
-      d.appendChild(T.ajustos(p.compas, function (que) { ajusta(que, d.querySelector('[data-q=diu]'), function () { d.tanca(); fullCompassos(seg); }); })); sentPols();
+      d.appendChild(T.ajustos(p.compas, r && r.bpm, function (que) { ajusta(que, d.querySelector('[data-q=diu]'), function () { d.tanca(); fullCompassos(seg); }); })); sentPols();
     }
     function fullAcords() {
-      T.revisa({ peça: p, resultat: r, grups: grups(), canvia: toca, escolta: function (a, b, m) { so.tros(a, b, m); }, corregeix: corregeix, acaba: function () { var n = quants(); c.revisio.revisats = Math.max(0, c.revisio.dubtes - n); so.atura(); desa(); pintaPassos(); if (!n && c.revisio.centre && c.revisio.compassos) acabat(); } });
+      T.revisa({ peça: p, resultat: r, grups: grups(), canvia: toca, baix: baix, escolta: function (a, b, m) { so.tros(a, b, m); }, corregeix: corregeix, acaba: function () { var n = quants(); c.revisio.revisats = Math.max(0, c.revisio.dubtes - n); so.atura(); desa(); pintaPassos(); if (!n && c.revisio.centre && c.revisio.compassos) acabat(); } });
     }
     function toca() { c.revisio.tocada = true; canvia(); }
-    function corregeix(co) { return T.full({ peça: p, compas: co, canvia: toca, escolta: function (a, b) { so.tros(a, b, g ? 'tot' : 'acords'); } }); }
+    function corregeix(co) { return T.full({ peça: p, compas: co, canvia: toca, baix: baix, escolta: function (a, b) { so.tros(a, b, g ? 'tot' : 'acords'); } }); }
     function pinta() {
       H.colors.llegenda($('.lle'), H.graella.grausDe(p));
       gr = H.graella.pinta($('.gra'), p, { compara: op.compara && op.compara(c), toca: corregeix, segueix: T.acompanya });

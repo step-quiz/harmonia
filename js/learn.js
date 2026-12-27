@@ -2,8 +2,8 @@
 // js/learn.js — ?learn=1: David confirma, corregeix o matisa la proposta, i en copia el JSON
 //
 // La proposta surt sola en tenir l'àudio (js/editor.js) i es desa de seguida com a esborrany, amb l'àudio, per no perdre res.
-// «Confirma-ho i desa» la dona per bona: llavors es puntua el motor contra la resposta i es mesura l'encert amb retalls de
-// 10, 15, 20, 30, 45, 60 i 90 s de la mateixa gravació (la «corba»): d'aquí surten la durada mínima i l'òptima.
+// «Confirma-ho i desa» la dona per bona: llavors es puntua el motor contra la resposta i, en un altre fil, es mesura l'encert amb
+// retalls de 10, 15, 20, 30, 45, 60 i 90 s de la mateixa gravació (la «corba»): d'aquí surten la durada mínima i l'òptima.
 // Al JSON només hi van les cançons confirmades.
 // ════════════════════════════════════════════════════════
 (function (H) {
@@ -25,10 +25,10 @@
   function nom(c) { return (c.titol || 'Sense títol') + (c.artista ? ', ' + c.artista : ''); }
 
   H.learn = function () {
-    var P = H.app.principal, ed = null, oberta = null; H.app.rotul.textContent = 'Mode learn';
+    var P = H.app.principal, ed = null, oberta = null, obertaSo = null, mesurant = null, saltades = {}; H.app.rotul.textContent = 'Mode learn';
     P.innerHTML = '<h1>Resol una cançó</h1><p>Tria una gravació i el web et farà una proposta sencera: el centre, els compassos i els acords. Tu la confirmes, la corregeixes o la matises. Si dura uns 90 segons, també servirà per mesurar quina durada cal.</p><div id="font"></div><div id="feina"></div><div id="llista"></div>';
     var feina = document.getElementById('feina'), lli = document.getElementById('llista');
-    T.font(document.getElementById('font'), { max: 120, bo: 90, te: nova }); pintaLlista();
+    T.font(document.getElementById('font'), { max: 120, bo: 90, te: nova }); pintaLlista(); mesura();
 
     function nova(g) {
       if (ed) ed.treu(); ed = null; feina.innerHTML = '<p class="ajuda" role="status">Analitzant…</p>';
@@ -40,7 +40,7 @@
 
     // c: la cançó que s'edita; g: l'àudio, o null si aquest navegador ja no el té
     function obre(c, g) {
-      if (ed) ed.treu(); oberta = c.id;
+      if (ed) ed.treu(); oberta = c; obertaSo = g;
       ed = E.obre(feina, c, { gravacio: g, desa: function (x) { desa(x, null); }, compara: function (x) { return x.punts ? alinea(x.resultat, x.peça) : null; }, extra: function (el, c, ui) { extra(el, c, ui, g); } });
     }
 
@@ -63,21 +63,31 @@
 
       $('[data-q=desa]').addEventListener('click', function () {
         video(); var p = ui.peça(); ['centre', 'compassos'].forEach(function (k) { if (!c.revisio[k]) c.revisio[k] = 'acceptat'; });
-        p.seguretat = p.seguretat.map(function () { return 1; }); c.estat = 'confirmada'; c.punts = H.analisi.puntua(c.resultat, p); ui.repinta(); mostra(); desa(c, g);
-        if (g) { var z = $('.corba'); T.corba(g, p, function (x) { z.textContent = 'Mesurant quina durada calia… ' + Math.round(100 * x) + ' %'; }).then(function (R) { c.corba = R; desa(c, null); mostra(); }).catch(function () { z.textContent = 'No s\'ha pogut mesurar la durada.'; }); }
+        p.seguretat = p.seguretat.map(function () { return 1; }); c.estat = 'confirmada'; c.punts = H.analisi.puntua(c.resultat, p); ui.repinta();
+        c.corba = null; if (mesurant && mesurant.id === c.id) mesurant.vella = true; mostra(); desa(c, g).then(mesura);
       });
       function mostra() {
         var z = $('.compara'), q = c.punts; if (!q) { z.innerHTML = ''; return; }
-        z.innerHTML = '<p><strong>Desada.</strong> La proposta encertava l\'acord el ' + tant(q.acords) + ' del temps, i el centre tonal, el ' + tant(q.centre) + '.</p>' + (q.acords < 100 ? '<p class="ajuda">A la graella, sota de cada acord que has canviat hi ha el que deia la proposta.</p>' : '') + '<p class="corba ajuda"></p>' +
+        z.innerHTML = '<p><strong>Desada.</strong> La proposta encertava l\'acord el ' + tant(q.acords) + ' del temps, i el centre tonal, el ' + tant(q.centre) + '.</p>' + (q.acords < 100 ? '<p class="ajuda">A la graella, sota de cada acord que has canviat hi ha el que deia la proposta.</p>' : '') +
           (c.corba && c.corba.length ? '<table><caption>Encert segons la durada de l\'àudio</caption><tr><th>Durada</th><th>Acords</th><th>Centre</th></tr>' + c.corba.map(function (x) { return '<tr><td>' + x.segons + ' s</td><td>' + tant(x.acords) + '</td><td>' + tant(x.centre) + '</td></tr>'; }).join('') + '</table>' : '');
       }
-      mostra();
+      c.mostra = mostra; mostra();
     }
 
     function desa(c, g) {
-      var L = M.llista(CLAU).filter(function (x) { return x.id !== c.id; }), x = {}; for (var k in c) x[k] = c[k]; L.push(x); L.sort(function (a, b) { return a.quan < b.quan ? 1 : -1; });
-      M.desaLlista(CLAU, L); if (g) M.desaAudio(c.id, g).catch(function () { /* sense àudio desat: només no es podrà tornar a sentir ni a analitzar */ }); pintaLlista();
+      var L = M.llista(CLAU).filter(function (x) { return x.id !== c.id; }), x = {}; for (var k in c) if (k !== 'mostra') x[k] = c[k]; L.push(x); L.sort(function (a, b) { return a.quan < b.quan ? 1 : -1; });
+      M.desaLlista(CLAU, L); pintaLlista(); return g ? M.desaAudio(c.id, g).catch(function () { /* sense àudio desat: només no es podrà tornar a sentir ni a analitzar */ }) : Promise.resolve();
     }
+    // Quina durada calia: es mesura sola amb l'àudio desat, una cançó darrere l'altra. Si la pàgina es tanca a mitges, hi torna el pròxim cop
+    function mesura() {
+      if (mesurant) return; var c = confirmades().filter(function (c) { return !c.corba && !saltades[c.id]; })[0]; if (!c) return;
+      var m = mesurant = { id: c.id, nom: nom(c), x: 0 }; pintaMesura();
+      (oberta && oberta.id === c.id && obertaSo ? Promise.resolve(obertaSo) : audio(c)).then(function (g) { if (!g) throw new Error('sense àudio'); return T.corba(g, c.peça, function (x) { m.x = x; pintaMesura(); }); }).then(function (R) {
+        if (m.vella) return; if (oberta && oberta.id === c.id) oberta.corba = R;
+        var L = M.llista(CLAU); L.forEach(function (x) { if (x.id === c.id) x.corba = R; }); M.desaLlista(CLAU, L);
+      }).catch(function () { saltades[c.id] = true; }).then(function () { mesurant = null; if (oberta && oberta.id === c.id && oberta.mostra) oberta.mostra(); pintaLlista(); mesura(); });
+    }
+    function pintaMesura() { var z = lli.querySelector('.mesura'); if (z) z.textContent = mesurant ? 'Mesurant quina durada calia per a «' + mesurant.nom + '»: ' + Math.round(100 * mesurant.x) + ' %. Si copies el JSON abans que acabi, hi faltarà aquesta dada.' : ''; }
     // Les cançons desades amb la primera versió no tenien estat
     function totes() { return M.llista(CLAU).map(function (c) { c.estat = c.estat || (c.punts ? 'confirmada' : 'esborrany'); E.completa(c.peça); return c; }); }
     function confirmades() { return totes().filter(function (c) { return c.estat === 'confirmada'; }); }
@@ -86,11 +96,11 @@
 
     function pintaLlista() {
       var L = totes(), n = confirmades().length; if (!L.length) { lli.innerHTML = ''; return; }
-      lli.innerHTML = '<h2>Les cançons</h2><ul class="llista"></ul>' + (n ? '<div class="fila"><button type="button" class="gros" data-q="copia">Copia totes les indicacions en un JSON</button><button type="button" data-q="baixa">Baixa el JSON</button><button type="button" data-q="repeteix">Torna a analitzar-les totes</button></div><p class="missatge" role="status"></p><p class="ajuda">Copia el JSON sovint: Safari esborra aquestes dades si passen set dies sense obrir el web. L\'àudio no hi va.</p>' : '<p class="ajuda">Quan en confirmis una, aquí podràs copiar el JSON.</p>');
+      lli.innerHTML = '<h2>Les cançons</h2><ul class="llista"></ul>' + (n ? '<div class="fila"><button type="button" class="gros" data-q="copia">Copia totes les indicacions en un JSON</button><button type="button" data-q="baixa">Baixa el JSON</button><button type="button" data-q="repeteix">Torna a analitzar-les totes</button></div><p class="missatge" role="status"></p><p class="mesura ajuda" role="status"></p><p class="ajuda">Copia el JSON sovint: Safari esborra aquestes dades si passen set dies sense obrir el web. L\'àudio no hi va.</p>' : '<p class="ajuda">Quan en confirmis una, aquí podràs copiar el JSON.</p>');
       L.forEach(function (c) {
-        lli.querySelector('ul').appendChild(T.fila(nom(c), c.estat === 'confirmada' ? G.nomCentre(E.centrePrincipal(c.peça)) + '. La proposta encertava: acords, ' + tant(c.punts && c.punts.acords) + '; centre, ' + tant(c.punts && c.punts.centre) : 'Per confirmar', function () { audio(c).then(function (g) { obre(c, g); }); }, function () { if (ed && oberta === c.id) { ed.treu(); ed = null; } M.desaLlista(CLAU, M.llista(CLAU).filter(function (x) { return x.id !== c.id; })); M.esborraAudio(c.id).catch(function () { /* no hi era */ }); pintaLlista(); }));
+        lli.querySelector('ul').appendChild(T.fila(nom(c), c.estat === 'confirmada' ? G.nomCentre(E.centrePrincipal(c.peça)) + '. La proposta encertava: acords, ' + tant(c.punts && c.punts.acords) + '; centre, ' + tant(c.punts && c.punts.centre) : 'Per confirmar', function () { audio(c).then(function (g) { obre(c, g); }); }, function () { if (ed && oberta.id === c.id) { ed.treu(); ed = null; } M.desaLlista(CLAU, M.llista(CLAU).filter(function (x) { return x.id !== c.id; })); M.esborraAudio(c.id).catch(function () { /* no hi era */ }); pintaLlista(); }));
       });
-      if (!n) return; var mis = lli.querySelector('.missatge'); if (!T.hiEs('baixa')) lli.querySelector('[data-q=baixa]').hidden = true;
+      if (!n) return; pintaMesura(); var mis = lli.querySelector('.missatge'); if (!T.hiEs('baixa')) lli.querySelector('[data-q=baixa]').hidden = true;
       lli.querySelector('[data-q=copia]').addEventListener('click', function () {
         var t = json(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { mis.textContent = 'Copiat: ' + n + (n === 1 ? ' cançó' : ' cançons') + ', ' + Math.round(t.length / 1024) + ' kB.'; }).catch(function () { mis.innerHTML = 'No s\'ha pogut copiar sol. Selecciona aquest text i copia\'l:<textarea rows="4" readonly></textarea>'; var a = mis.querySelector('textarea'); a.value = t; a.select(); });
       });

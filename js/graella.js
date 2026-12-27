@@ -2,7 +2,7 @@
 // js/graella.js — La partitura d'acords: quatre compassos per fila
 //
 // Una peça és { temps: [L+1 instants], acord: [L], centre: [L], matis: [L]?, baix: [L]?, seguretat: [L]?, compas: 3|4, fase: 0…compas−1 }
-// matis: «7», «sus4»… · baix: 0 (la fonamental), 3, 5 o 7 · seguretat: 0–1; per sota de 0,5 surt un interrogant
+// matis: «7», «sus4»… · baix: 0 (la fonamental), 3, 5 o 7 · seguretat: 0–1; 1 − probabilitat d'error; per sota de 0,6 surt un interrogant
 // on L és el nombre de pulsacions i fase és el lloc del compàs que ocupa la primera pulsació.
 // ════════════════════════════════════════════════════════
 (function (H) {
@@ -28,7 +28,7 @@
   function seguent(p, b) { for (var i = b; i < p.acord.length; i++) if (p.acord[i] !== p.acord[b]) return p.acord[i]; return undefined; }
 
   function net(x) { return String(x).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-  function dubtos(p, t) { if (!p.seguretat) return false; var m = 0; for (var b = t.b0; b < t.b1; b++) m += p.seguretat[b] / (t.b1 - t.b0); return m < 0.5; }
+  function dubtos(p, t) { if (!p.seguretat) return false; var m = 0; for (var b = t.b0; b < t.b1; b++) m += p.seguretat[b] / (t.b1 - t.b0); return m < 0.6; }
 
   // Pinta la peça dins d'el. op.buida: sense acords · op.toca(compas): en tocar un compàs · op.compara: { acord, centre } del motor per pulsació; els que no coincideixen surten a sota, anomenats des del centre d'aquesta peça
   function pinta(el, p, op) {

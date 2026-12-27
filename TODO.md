@@ -6,7 +6,7 @@
 
 - [x] **1. Research** (2026-12-27).
 - [ ] **2. Engine, `?solution=1`, `?learn=1`** (built 2026-12-27; rebuilt the same day: he tried the first version and it made him do all the work; now it starts with a full proposal). Done when 10–15 songs are in `corpus/` and the accuracy on them is known.
-- [ ] **3. Improve the engine with the corpus.** Also answers: shortest useful recording, best length, how much a phone speaker hurts.
+- [ ] **3. Improve the engine with the corpus.** Started with the first song (2026-12-27.4: network for the chords, more weight for the centre evidence, calibrated doubts). Next song: «Rocket Man» (Si♭ major; the verse sits on vi and II, so a recording of the verse alone will sound like Sol menor). Also answers: shortest useful recording, best length, how much a phone speaker hurts.
 - [ ] **4. Bank of songs and quiz** (default mode, for amateur pianists). Bank = verified learn songs turned into one JSON. Needs the exact alignment between the chart and the video: `video.inici` is within a few tenths of a second; plan a «tap on the first beat» tool.
 - [ ] **5. `?secondvoice=1`** for amateur singers. Non-obvious voices (common tones, pedal, chromatic line, ostinato) are shortest paths over chord tones with a different cost for each kind. Thirds, sixths and motif repetition need the melody: proposal, not yet decided, that the singer sings it alone into the microphone (monophonic pitch tracking), kept in the browser and never published.
 
@@ -28,7 +28,6 @@ Taken by the owner on 2026-12-27. Do not propose them again.
 
 ## Never checked
 
-- [ ] The answer of a real recording. His first one (92 s, probably Re♭ major) has been analysed, but he has not confirmed anything yet.
 - [ ] The page's own microphone on a real phone: only simulated. Files recorded with another app do work.
 - [ ] YouTube: only tested against a stand-in of its API. On iPhone, playing the video with the microphone open may lower or spoil its sound.
 - [ ] iPhone in general: recording, playback with the ring switch off, IndexedDB.
@@ -37,6 +36,6 @@ Taken by the owner on 2026-12-27. Do not propose them again.
 
 - [ ] Texts of the pages: drafts, not read by the owner yet.
 - [ ] Licence: no `LICENSE` or `LLICENCIA.md`. Ask whether it is the one of the other sites.
-- [ ] Tempo of slow songs: the engine tends to double it (140 for 70). If his JSON files show it (`motor.primer` against `real`), lower the prior of `ritme.js` or let the harmonic rhythm vote.
+- [ ] Tempo of slow songs: the engine tends to double it (140 for 70). The user fixes it with one tap («la meitat»). Tried on the Billboard: beats per chord barely help to choose the level (77 % → 79 % right), and songs at 60–75 bpm would still be doubled. If his JSON files show it often (`motor.primer` against `real`), lower the prior of `ritme.js`.
 - [ ] Beat errors in the middle of a song (one beat too many or too few) cannot be repaired in the page.
 - [ ] Hypermetre: a loop that starts in the middle of a row does not line up in columns.

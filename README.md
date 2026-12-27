@@ -50,10 +50,10 @@ tests/                node tests/run-all.js
 The owner's rule: **the site proposes everything first; he confirms, corrects or refines. He never starts from an empty chart.**
 
 1. Audio arrives (file, microphone or video) → analysis → `editor.js` draws the chart, with three facts on top that can be tapped: centre, bars, number of doubts.
-2. «Repassa la proposta» asks only what is still open, one sheet each: centre (plays 8 s that end on a tonic chord, then the chord alone; another centre asks the same question again), bars (plays the click), doubts one by one with the engine's alternatives. Doubts that sound alike (correlation of their chroma > 0.8, same chord and length) are asked once.
-3. Any bar can be tapped: beats, chord, nuance (7, maj7, sus4, add9), bass (3rd or 5th), free text («V7/ii», «Fa♯ m7»), change of centre from there on.
+2. «Repassa la proposta» asks only what is still open, one sheet each: centre (plays 8 s that end on a tonic chord, then the chord alone; another centre asks the same question again), bars (plays the click), doubts one by one with the engine's alternatives. Doubts that sound alike (correlation of their chroma > 0.8, same chord, same length and same strongest bass note) are asked once.
+3. Any bar can be tapped: beats, chord, nuance (7, maj7, sus4, add9), bass (3rd or 5th), free text («V7/ii», «Fa♯ m7»), change of centre from there on. A new chord gets its bass proposed again (`T.baix`), so re-picking a chord for the whole bar does not lose an inversion.
 4. Other bars or tempo: the engine runs again with `op` (`compassos`, `fase`, `factorTempo`). Moving the bar line after corrections only moves it; changing metre or tempo after corrections warns first.
-5. Learn mode only: the song is saved as a draft at once, with its audio. «Confirma-ho i desa» scores the engine against the answer and measures the duration curve. Only confirmed songs go into the JSON.
+5. Learn mode only: the song is saved as a draft at once, with its audio. «Confirma-ho i desa» scores the engine against the answer and queues the duration curve, which runs on a worker of its own and resumes by itself if the page was closed (`mesura` in `learn.js`). Only confirmed songs go into the JSON.
 
 `primer` keeps metre, tempo and centre of the first proposal, and `revisio` what he did with it: without them, a song whose bars he had to fix would look like a success.
 
@@ -62,11 +62,11 @@ The owner's rule: **the site proposes everything first; he confirms, corrects or
 1. Mono, 11,025 Hz. STFT 4096/1024 (372 ms, hop 93 ms). 3 bands per semitone, MIDI 21–104. Global tuning from the phase of the 3-band pattern.
 2. Each band minus the local mean (±6 semitones), over the local deviation plus a noise floor. NNLS per frame against 84 notes with 20 partials (0.7^h). Two 12-bin chromas: treble and bass. Same scheme as Mauch & Dixon's NNLS chroma (ISMIR 2010), written from scratch.
 3. Beats: 36-band flux, autocorrelation with a log-normal tempo prior at 105 bpm, Ellis-style dynamic programming. Chroma averaged per beat.
-4. Emission: softmax over 24 triads, linear in the square-rooted, L2-normalised chroma, weights tied by rotation (50 numbers). A second set ignores the bass; `fiabilitatGreus` blends them when the bass cannot be trusted (small speakers).
+4. Emission: a small network over the square-rooted, L2-normalised chroma (24 inputs, 32 ReLU units, 2 outputs: major and minor), applied from each of the 12 roots; softmax over the 24 triads. The linear model it replaced could not say «if the bass is clear, do not trust the sung note» and wrote I wherever the voice sang the 3rd of the key. Run again without bass and blended when the bass cannot be trusted (`fiabilitatGreus`, small speakers).
 5. Beats that look alike during ±4 beats share evidence (`plega`): pop repeats its loop, the voice does not.
 6. Viterbi over 24 centres × 24 triads. Score = chord evidence + `kappa`·centre evidence + degree prior and transitions inside the centre + chance of a change at that position of the bar + fixed cost of modulating. Run once per hypothesis of metre (3 or 4) and phase: the best path decides where the bar starts.
 7. Extra cues for major against relative minor: the first chord (`pesInici`; hence "start recording at the start of a verse or a chorus") and the leading tone (`sensible`, a reward for V→i in minor).
-8. Forward–backward on the winning hypothesis gives the confidence and the alternatives of each beat; a chord whose mean is below 0.5 is a doubt («?»).
+8. Forward–backward on the winning hypothesis gives the alternatives of each beat. The confidence of a chunk (same chord inside a bar) is 1 − P(error), a logistic regression on ten features (`dubta`): that posterior, the margin of the raw sound evidence, how the strongest bass note fits the chord, position, length. Calibrated on songs the network had not seen; below 0.6 it is a doubt («?»). It marks 13 % of the chunks and catches 39 % of the errors; the posterior alone, marking as many, catches 33 %, because it is sure of itself exactly where grammar overrules sound.
 9. Bass of each chord inside a bar: root, 3rd or 5th, a 3-class logistic regression on the same chroma (`proposaBaix`). On unseen Billboard songs it finds 56 % of the inversions and 74 % of its proposals are right. Neighbouring chords and the degree were tried as features: +2 points, not worth it.
 
 Codes: chord 0–11 major, 12–23 minor, 24–35 diminished (typed by the user only), −1 none; centre 0–11 major, 12–23 minor; root = code % 12, Do = 0; bass 0 (root), 3, 5 or 7. The engine only hears triads: sevenths and other nuances are the user's. Minor degrees carry no flats: i, III, iv, v/V, VI, VII. `V/x` is printed only when the chord does resolve a fifth down.
@@ -77,15 +77,15 @@ Half of the McGill Billboard (445 real songs, 1958–1991) never seen in trainin
 
 | Seconds | Chords | Centre | Both |
 |---|---|---|---|
-| 10 | 79.4 % | 63.2 % | 53.2 % |
-| 15 | 80.5 % | 67.7 % | 58.1 % |
-| 20 | 81.5 % | 71.8 % | 61.4 % |
-| 30 | 82.1 % | 74.1 % | 63.4 % |
-| 45 | 83.3 % | 76.5 % | 66.2 % |
-| 60 | 83.9 % | 77.6 % | 67.6 % |
-| 90 | 83.8 % | 78.7 % | 68.3 % |
+| 10 | 80.1 % | 65.5 % | 54.9 % |
+| 15 | 81.3 % | 70.0 % | 60.0 % |
+| 20 | 82.3 % | 74.9 % | 63.7 % |
+| 30 | 83.1 % | 76.1 % | 65.6 % |
+| 45 | 83.7 % | 78.7 % | 68.2 % |
+| 60 | 84.4 % | 80.8 % | 70.5 % |
+| 90 | 84.4 % | 81.2 % | 70.7 % |
 
-With automatic beats (another tracker's) chords drop by about 3 points. On realistic synthetic pop played through a decent speaker and a phone microphone: chords 91 %; through a phone's own speaker: 80 %. **No real recording has a confirmed answer yet**: that is what `?learn=1` is for. The first one of the owner (92 s, 2026-12-27) gives 8 questions in 53 bars.
+With automatic beats (another tracker's) chords drop by about 3 points. On realistic synthetic pop played through a decent speaker and a phone microphone: chords 91 %; through a phone's own speaker: 80 %. Real recordings: only one so far, «Elefants» (Oques Grasses, 92 s, `corpus/2026-12-27.json`), checked against two published charts and the bass of the recording: chords 85 % with version .3 and 88 % with .4; centre right. Version .3 did not mark its worst mistakes as doubtful, so nobody questioned them: that is why the doubts were rebuilt.
 
 The centre has a ceiling: loops such as La m–Fa–Do–Sol are heard as major or as minor by different people, and the chords alone do not settle it.
 

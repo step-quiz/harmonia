@@ -4,27 +4,28 @@
 // Un sol Viterbi amb estats (centre, acord): 24 centres × 24 acords.
 //   centre = tònica + 12·(menor)        acord = fonamental + 12·(menor)
 // La puntuació d'un camí és la suma de
-//   · com encaixa cada croma amb l'acord (pesos entrenats, TAULES.acord)
+//   · com encaixa cada croma amb l'acord (una xarxa petita entrenada, TAULES.xarxa)
 //   · com encaixa cada croma amb el centre (TAULES.centre); aquí hi ha la sensible
 //   · la probabilitat del grau i del canvi de grau dins del centre (TAULES.graus)
 //   · la probabilitat que l'acord canviï en aquella pulsació del compàs
 //   · un cost fix per canviar de centre (modulació)
 // El compàs (3 o 4) i on comença es proven tots: guanya el camí millor.
+// Al final, cada tros rep la probabilitat de ser un error (vegeu «dubta»): d'aquí surten els dubtes que es pregunten.
 // ════════════════════════════════════════════════════════
 (function (arrel) {
   'use strict';
 
   var PER_DEFECTE = {
-    alfa: 1.1,          // pes de la prova acústica de l'acord
-    kappa: 0.06,        // pes de la prova acústica del centre
-    pesTrans: 1,        // pes de les transicions de graus
-    modula: 14,         // cost (−log) de canviar de centre
+    alfa: 1.3,          // pes de la prova acústica de l'acord
+    kappa: 0.14,        // pes de la prova acústica del centre
+    pesTrans: 0.85,     // pes de les transicions de graus
+    modula: 18,         // cost (−log) de canviar de centre
     canvi4: [0.62, 0.04, 0.2, 0.06],
     canvi3: [0.62, 0.05, 0.05],
     compassos: [4, 3],
     tau: 0.2,           // suavitza les probabilitats que es mostren (no canvia el resultat)
     pesInici: 2,        // pes del primer acord: si es grava des del principi d'una part, sol ser la tònica
-    sensible: 2.5,        // premi, en menor, de cada V → i: l'acord major del cinquè grau porta la sensible
+    sensible: 4,        // premi, en menor, de cada V → i: l'acord major del cinquè grau porta la sensible
     cost3: 4,           // penalització d'entrada del compàs de 3
     repeteix: 1,        // pes de les repeticions (0 = no se'n fa cas)
     llindar: 0.45,      // semblança mínima perquè dos llocs comptin com a repetició
@@ -42,17 +43,20 @@
     for (i = 0; i < 12; i++) sor[posicio + i] /= s;
   }
 
-  // log P(acord | croma) per a cada pulsació. X: T×24 (12 aguts, 12 greus), Do = 0
-  function provaAcords(X, T, W, senseGreus) {
-    var F = new Float32Array(24), L = new Float64Array(T * 24), t, r, q, f, s, m, z, k;
+  // log P(acord | croma) per a cada pulsació. X: T×24 (12 aguts, 12 greus), Do = 0.
+  // La mateixa xarxa mira el croma des de cada una de les 12 fonamentals: 24 entrades, N.b.length neurones i 2 sortides (major, menor).
+  // Aprèn el que un model lineal no pot dir: «si el baix diu La♭, no et creguis la nota que canta la veu».
+  function provaAcords(X, T, N, senseGreus) {
+    var F = new Float32Array(24), L = new Float64Array(T * 24), h = N.b.length, S = new Float64Array(h), t, r, f, i, x, w, m, z, k, a, b;
     for (t = 0; t < T; t++) {
       normalitza(X, t * 24, F, 0); normalitza(X, t * 24 + 12, F, 12);
       if (senseGreus) for (f = 12; f < 24; f++) F[f] = 0;
       m = -1e9;
-      for (q = 0; q < 2; q++) for (r = 0; r < 12; r++) {
-        s = W[q][24];
-        for (f = 0; f < 12; f++) { k = (f + r) % 12; s += W[q][f] * F[k] + W[q][12 + f] * F[12 + k]; }
-        L[t * 24 + q * 12 + r] = s; if (s > m) m = s;
+      for (r = 0; r < 12; r++) {
+        for (i = 0; i < h; i++) S[i] = N.b[i];
+        for (f = 0; f < 24; f++) { x = F[f < 12 ? (f + r) % 12 : 12 + (f + r) % 12]; if (x) { w = N.w[f]; for (i = 0; i < h; i++) S[i] += x * w[i]; } }
+        a = N.c[0]; b = N.c[1]; for (i = 0; i < h; i++) if (S[i] > 0) { a += S[i] * N.v[i][0]; b += S[i] * N.v[i][1]; }
+        L[t * 24 + r] = a; L[t * 24 + 12 + r] = b; m = Math.max(m, a, b);
       }
       z = 0; for (k = 0; k < 24; k++) z += Math.exp(L[t * 24 + k] - m);
       z = m + Math.log(z);
@@ -69,7 +73,7 @@
   }
   // Els greus són de fiar si la seva nota més forta sol ser la fonamental o la quinta de l'acord que diuen els aguts
   function fiabilitatGreus(X, T, taules) {
-    var B = provaAcords(X, T, taules.acordSG, true), t, k, n = 0, be = 0;
+    var B = provaAcords(X, T, taules.xarxa, true), t, k, n = 0, be = 0;
     for (t = 0; t < T; t++) {
       var a = 0, g = 0, m = -1e9; for (k = 0; k < 24; k++) if (B[t * 24 + k] > m) { m = B[t * 24 + k]; a = k % 12; }
       if (m < -1) continue;                      // els aguts dubten: no serveix de referència
@@ -220,7 +224,7 @@
     var p = {}, i; for (i in PER_DEFECTE) p[i] = PER_DEFECTE[i]; for (i in opcions || {}) p[i] = opcions[i];
     // Amb un altaveu petit els greus no hi són i els pesos que hi compten fallen: hi ha un segon joc de pesos.
     var g = p.greus === undefined ? fiabilitatGreus(X, T, taules) : p.greus,
-      L = barreja(provaAcords(X, T, taules.acord, false), g, function () { return provaAcords(X, T, taules.acordSG, true); }),
+      L = barreja(provaAcords(X, T, taules.xarxa, false), g, function () { return provaAcords(X, T, taules.xarxa, true); }), sola = L,
       K = barreja(provaCentres(X, T, taules.centre, p.finestra || 8), g, function () { return provaCentres(X, T, taules.centreSG, p.finestra || 8); });
     if (p.repeteix > 0) L = plega(X, L, T, p);
     var TA = preparaTaules(taules.graus, p.sensible), millor = null, tots = [];
@@ -235,8 +239,29 @@
     var centre = new Int16Array(T), acord = new Int16Array(T), s = millor.fi;
     for (var t = T - 1; t >= 0; t--) { centre[t] = Math.floor(s / 24); acord[t] = s % 24; if (t) s = millor.back[t * 576 + s]; }
     var pr = p.confiança === false ? null : probabilitats(L, K, T, TA, p, millor.n, millor.fase), seg = new Float32Array(T), pCentre = new Float64Array(24);
-    if (pr) for (t = 0; t < T; t++) { seg[t] = pr.acords[t * 24 + acord[t]]; for (i = 0; i < 24; i++) pCentre[i] += pr.centres[t * 24 + i] / T; }
+    if (pr) { for (t = 0; t < T; t++) for (i = 0; i < 24; i++) pCentre[i] += pr.centres[t * 24 + i] / T; dubta(X, T, sola, pr.acords, acord, centre, millor.n, millor.fase, function (b0, b1, tr, d) { for (t = b0; t < b1; t++) seg[t] = 1 - d; }); }
     return { centre: centre, acord: acord, seguretat: seg, pCentre: pCentre, probabilitats: pr, compas: millor.n, fase: millor.fase, punts: millor.punts, greus: g, hipotesis: tots };
+  }
+
+  // Probabilitat que un tros (el mateix acord dins d'un compàs) sigui un error. Regressió logística sobre 10 trets, ajustada amb cançons
+  // que la xarxa no havia vist (tools/entrenament/dubtes.js). Troba força més errors que la probabilitat del Viterbi sola, que es refia
+  // massa de la gramàtica: allà on la veu i el baix es contradiuen, posa el I i n'està segura.
+  var PES_DUBTE = [-0.361, -0.582, 0.107, -0.749, -0.421, -0.303, 0.4, 0.331, 0.383, -0.263, 0.293];
+  function dubta(X, T, L, P, acord, centre, n, fase, fes) {
+    var B = new Float64Array(12), A = new Float64Array(24), b0 = 0, i, b, k, m, m2, p, d, e, x, a, tr, s;
+    function talla(v) { return Math.max(-5, Math.min(5, v)); }
+    for (i = 1; i <= T; i++) {
+      if (i < T && acord[i] === acord[b0] && (i + fase) % n) continue;
+      a = acord[b0]; d = i - b0; B.fill(0); A.fill(0); p = 0;
+      for (b = b0; b < i; b++) { p += P[b * 24 + a] / d; for (k = 0; k < 24; k++) A[k] += L[b * 24 + k] / d; x = 1e-6; for (k = 0; k < 12; k++) x = Math.max(x, X[b * 24 + 12 + k]); for (k = 0; k < 12; k++) B[k] += X[b * 24 + 12 + k] / x / d; }
+      e = 0; for (k = 1; k < 12; k++) if (B[k] > B[e]) e = k;                      // la nota més forta dels greus
+      m = m2 = -99; for (k = 0; k < 24; k++) if (k !== a) { m = Math.max(m, A[k]); if (k % 12 === e) m2 = Math.max(m2, A[k]); }
+      x = B[e] || 1;
+      tr = [Math.log((p + 0.02) / (1.02 - p)), talla(A[a] - m), talla(A[a] - m2), B[a % 12] / x, B[(a + (a < 12 ? 4 : 3)) % 12] / x, B[(a + 7) % 12] / x,
+        a % 12 === centre[b0] % 12 ? 1 : 0, Math.min(d, 8) / 4, (b0 + fase) % n ? 1 : 0, e === a % 12 ? 1 : 0];
+      s = PES_DUBTE[10]; for (k = 0; k < 10; k++) s += PES_DUBTE[k] * tr[k];
+      fes(b0, i, tr, 1 / (1 + Math.exp(-s))); b0 = i;
+    }
   }
 
   // Nota del baix d'un acord que sona de b0 a b1: 0 (la fonamental), 3 o 5. El llindar és baix a posta: troba 6 inversions de cada 10
@@ -251,7 +276,7 @@
     return Math.exp(Math.max(q[1], q[2]) - m) / z < LLINDAR_BAIX ? 0 : q[1] > q[2] ? 3 : 5;
   }
 
-  var API = { proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
+  var API = { dubta: dubta, fiabilitatGreus: fiabilitatGreus, barreja: barreja, proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else (arrel.HARMONIA = arrel.HARMONIA || {}).descodifica = API;
 })(typeof self !== 'undefined' ? self : this);

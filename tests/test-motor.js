@@ -4,6 +4,9 @@ const CASOS = [
   ['bucle I V vi IV', { centre: 'Do major', graus: 'I V vi IV' }, 95, 95],
   ['desafinada 35 centèsimes', { centre: 'La♭ major', graus: 'I vi IV V', bpm: 122, desafina: 35 }, 95, 95],
   ['menor amb la sensible', { centre: 'La menor', graus: 'i VI III V', bpm: 88 }, 95, 95],
+  ['menor, dues cadències amb la sensible', { centre: 'Mi menor', graus: 'i iv i V', bpm: 110 }, 95, 95],
+  // una dominant secundària cap al vi no ha de fer creure que la cançó és menor
+  ['major amb V/vi a cada volta', { centre: 'Sol major', graus: 'I V vi IV I V/vi vi V', bpm: 96 }, 95, 95],
   // sense la sensible, el centre és ambigu de debò (Mi menor o Sol major): només es demanen els acords
   ['menor sense la sensible', { centre: 'Mi menor', graus: 'i VI III VII', bpm: 96 }, 95, 0],
   ['ii V I amb dos acords per compàs', { centre: 'Fa major', graus: 'I | vi | ii V | I', bpm: 84 }, 85, 95],

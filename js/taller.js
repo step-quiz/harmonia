@@ -38,7 +38,22 @@
   }
   function analitza(g, opcions, progres) { return demana({ ordre: 'analitza', mostres: g.mostres, freq: g.freq, opcions: opcions }, progres); }
   function repeteix(opcions) { return demana({ ordre: 'repeteix', opcions: opcions }); }
-  function corba(g, real, progres) { return demana({ ordre: 'corba', mostres: g.mostres, freq: g.freq, real: real }, progres); }
+  // La corba de durades triga (fins a un minut en un mòbil): va en un fil propi, perquè no faci esperar l'anàlisi de la cançó següent
+  function corba(g, real, progres) {
+    return new Promise(function (si, no) {
+      if (sense) return no(new Error('sense fil')); var w = new Worker('js/worker.js');
+      w.onmessage = function (e) { var d = e.data; if (d.llest) return; if (d.progres !== undefined) { if (progres) progres(d.progres); return; } w.terminate(); if (d.error) no(new Error(d.error)); else si(d.resultat); };
+      w.onerror = function () { w.terminate(); no(new Error('fil')); };
+      w.postMessage({ id: 1, ordre: 'corba', mostres: g.mostres, freq: g.freq, real: real });
+    });
+  }
+  // El baix que se sent de b0 a b1 si l'acord és a: 0, 3 o 5. Quan l'usuari canvia un acord, el baix es torna a proposar i no es perd
+  var cromaVell = null, X = null;
+  function baix(p, r, b0, b1, a) {
+    if (!r || !r.croma || a < 0 || a > 23 || !H.analisi || !H.descodifica || r.acord.length !== p.acord.length || r.temps[0] !== p.temps[0]) return 0;
+    if (cromaVell !== r.croma) { cromaVell = r.croma; X = H.analisi.desempaqueta(r.croma).X; }
+    return H.descodifica.proposaBaix(X, b0, b1, a, H.taules.baix);
+  }
 
   // ── D'on surt l'àudio ────────────────────────────────────
   // op: { max, bo (segons recomanats), te(gravacio), text }
@@ -145,7 +160,7 @@
   var MATISOS = ['7', 'maj7', 'sus4', 'add9'];
   function fitxa(a, k, matis, baix) { return crea('<button type="button" class="fitxa g' + (a < 0 ? 0 : G.numero(a, k)) + '"><b>' + (a < 0 ? '—' : G.nomGrau(a, k)) + '</b><small>' + (a < 0 ? 'cap acord' : net(G.nomAcord(a, k, matis, baix))) + '</small></button>'); }
 
-  // Corregir o matisar un compàs. op: { peça, compas, canvia(b0, b1), escolta(t0, t1) }
+  // Corregir o matisar un compàs. op: { peça, compas, canvia(b0, b1), escolta(t0, t1), baix(b0, b1, acord) }
   function full(op) {
     var p = op.peça, c = op.compas, k = p.centre[c.b0], n = c.b1 - c.b0, tria = [], i; for (i = 0; i < n; i++) tria.push(true);
     var d = obreFull('<div class="full" role="dialog" aria-label="Corregeix el compàs"><div class="cap"><strong>' + (c.num ? 'Compàs ' + c.num : 'Abans del compàs 1') + '</strong><button type="button" class="enllac" data-q="escolta">Escolta\'l</button><button type="button" class="enllac" data-q="tanca">Fet</button></div><div class="temps-tria" role="group" aria-label="Temps que canvien"></div><div class="paleta"></div>' +
@@ -154,11 +169,17 @@
     function primer() { return c.b0 + tria.indexOf(true); }
     function cada(f) { for (var i = 0; i < n; i++) if (tria[i]) { f(c.b0 + i); if (p.seguretat) p.seguretat[c.b0 + i] = 1; } op.canvia(c.b0, c.b1); pinta(); }
     function sona() { var b = primer(); H.so.toca(p.acord[b], p.matis[b], p.baix[b]); }
+    // Posa l'acord a als temps triats. Si ja sonava en algun temps del compàs, en conserva el baix; si no, el que hi sent el motor
+    function posaAcord(a) {
+      var z = 0, i, j; for (i = c.b0; i < c.b1; i++) if (p.acord[i] === a && p.baix[i]) z = p.baix[i];
+      if (!z) { i = primer(); j = i; while (j < c.b1 && tria[j - c.b0]) j++; z = op.baix ? op.baix(i, j, a) : 0; }
+      cada(function (b) { p.acord[b] = a; p.matis[b] = ''; p.baix[b] = z; }); sona();
+    }
     function pinta() {
       var b = primer(), a0 = p.acord[b]; tt.innerHTML = '<span>Temps</span>'; pal.innerHTML = ''; mat.innerHTML = '';
       tria.forEach(function (v, i) { var x = crea('<button type="button" aria-pressed="' + v + '">' + ((c.b0 + i + p.fase) % p.compas + 1) + '</button>'); x.addEventListener('click', function () { tria[i] = !tria[i]; if (tria.indexOf(true) < 0) tria[i] = true; pinta(); }); tt.appendChild(x); });
       var A = G.paleta(k); if (a0 >= 0 && A.indexOf(a0) < 0) A.push(a0); A.push(-1);
-      A.forEach(function (a) { var x = fitxa(a, k); if (a === a0) x.classList.add('triada'); x.addEventListener('click', function () { cada(function (b) { p.acord[b] = a; p.matis[b] = ''; p.baix[b] = 0; }); sona(); }); pal.appendChild(x); });
+      A.forEach(function (a) { var x = fitxa(a, k); if (a === a0) x.classList.add('triada'); x.addEventListener('click', function () { posaAcord(a); }); pal.appendChild(x); });
       if (a0 >= 0) {
         MATISOS.forEach(function (m) { var v = p.matis[b] === m, x = crea('<button type="button" aria-pressed="' + v + '">' + m + '</button>'); x.addEventListener('click', function () { cada(function (b) { p.matis[b] = v ? '' : m; }); sona(); }); mat.appendChild(x); });
         [3, 5].forEach(function (z) { var v = p.baix[b] === z, x = crea('<button type="button" aria-pressed="' + v + '">baix ' + G.nomAcord(a0, k, '', z).split('/')[1] + '</button>'); x.addEventListener('click', function () { cada(function (b) { p.baix[b] = v ? 0 : z; }); sona(); }); mat.appendChild(x); });
@@ -178,25 +199,26 @@
     function vec(t) { var v = new Float64Array(24), s = 0, m = 0, i, b; for (b = t.b0; b < t.b1; b++) for (i = 0; i < 12; i++) { var x = B.indexOf(cr[b * 12 + i]); v[2 * i] += x >> 3; v[2 * i + 1] += x & 7; } for (i = 0; i < 24; i++) m += v[i] / 24; for (i = 0; i < 24; i++) { v[i] -= m; s += v[i] * v[i]; } s = Math.sqrt(s) || 1; for (i = 0; i < 24; i++) v[i] /= s; return v; }
     var U = [];
     H.graella.compassos(p).forEach(function (c) { H.graella.trossos(p, c).forEach(function (t) { if (!H.graella.dubtos(p, t)) return; var u = U[U.length - 1]; if (u && u.b1 === t.b0 && u.a === t.a) { u.b1 = t.b1; u.c1 = c; } else { t.c = c; U.push(t); } }); });
-    U.forEach(function (t) { t.v = vec(t);
-      for (var i = 0; i < T.length; i++) { var u = T[i][0], s = 0; if (u.a !== t.a || u.b1 - u.b0 !== t.b1 - t.b0 || p.centre[u.b0] !== p.centre[t.b0]) continue; for (var j = 0; j < 24; j++) s += u.v[j] * t.v[j]; if (s > 0.8) { T[i].push(t); return; } }
+    // Sonen igual si s'assemblen i, a més, la nota més forta del baix és la mateixa: amb la mateixa veu i un altre baix, l'acord és un altre
+    U.forEach(function (t) { t.v = vec(t); t.greu = 12; for (var q = 13; q < 24; q++) if (t.v[q] > t.v[t.greu]) t.greu = q;
+      for (var i = 0; i < T.length; i++) { var u = T[i][0], s = 0; if (u.a !== t.a || u.greu !== t.greu || u.b1 - u.b0 !== t.b1 - t.b0 || p.centre[u.b0] !== p.centre[t.b0]) continue; for (var j = 0; j < 24; j++) s += u.v[j] * t.v[j]; if (s > 0.8) { T[i].push(t); return; } }
       T.push([t]); });
     return T;
   }
   // Alternatives d'un tros: la proposta i les tres més probables
   function opcions(p, r, t) { var v = {}; for (var b = t.b0; b < t.b1; b++) (r.altres && r.altres[b] || []).forEach(function (q) { v[q[0]] = (v[q[0]] || 0) + q[1]; }); return [t.a].concat(Object.keys(v).map(Number).filter(function (a) { return a !== t.a; }).sort(function (a, b) { return v[b] - v[a]; }).slice(0, 3)); }
 
-  // op: { peça, resultat, grups, canvia(b0, b1), escolta(t0, t1, mena), corregeix(compas), acaba() }
+  // op: { peça, resultat, grups, canvia(b0, b1), escolta(t0, t1, mena), corregeix(compas), baix(b0, b1, acord), acaba() }
   function revisa(op) {
     var p = op.peça, G0 = op.grups, i = 0;
     function mostra() {
       if (i >= G0.length) { var v = document.querySelector('.full'); if (v) v.tanca(); return op.acaba(); }
       var g = G0[i], t = g[0], c = t.c, k = p.centre[t.b0], n = p.compas, sencer = t.b1 - t.b0 === c.b1 - c.b0, triat = p.acord[t.b0], altres = g.slice(1).map(function (u) { return u.c.num; }).filter(function (x, j, L) { return L.indexOf(x) === j && x !== c.num; });
-      var d = obreFull('<div class="full" role="dialog" aria-label="Revisa els dubtes"><div class="cap"><strong>' + (t.c1 ? 'Compassos ' + c.num + ' i ' + t.c1.num : 'Compàs ' + (c.num || 1) + (sencer ? '' : ', temps ' + ((t.b0 + p.fase) % n + 1) + (t.b1 - t.b0 > 1 ? '–' + ((t.b1 - 1 + p.fase) % n + 1) : ''))) + '</strong><span class="ajuda">Dubte ' + (i + 1) + ' de ' + G0.length + '</span><button type="button" class="enllac" data-q="tanca">Tanca</button></div><p>Quin acord hi sents?</p><div class="paleta"></div>' +
+      var d = obreFull('<div class="full" role="dialog" aria-label="Revisa els dubtes"><div class="cap"><strong>' + (t.c1 ? 'Compassos ' + c.num + ' i ' + t.c1.num : 'Compàs ' + (c.num || 1) + (sencer ? '' : ', temps ' + ((t.b0 + p.fase) % n + 1) + (t.b1 - t.b0 > 1 ? '–' + ((t.b1 - 1 + p.fase) % n + 1) : ''))) + '</strong><span class="ajuda">Dubte ' + (i + 1) + ' de ' + G0.length + '</span><button type="button" class="enllac" data-q="tanca">Tanca</button></div><p>Quin acord hi sents?' + (op.resultat.greus >= 0.5 ? ' La nota més forta del baix és ' + G.nomAcord(t.greu - 12, k) + '.' : '') + '</p><div class="paleta"></div>' +
         (altres.length ? '<p class="ajuda">' + (altres.length === 1 ? 'El compàs ' + altres[0] + ' sona igual' : 'Els compassos ' + altres.slice(0, -1).join(', ') + ' i ' + altres[altres.length - 1] + ' sonen igual') + ': la teva resposta també hi valdrà.</p>' : '') + '<div class="fila"><button type="button" class="gros" data-q="be">Confirma i segueix</button><button type="button" data-q="torna">Torna-ho a sentir</button><button type="button" class="enllac" data-q="altre">És un altre acord</button></div></div>');
       var pal = d.querySelector('.paleta'), a0 = p.temps[Math.max(0, c.b0 - n)], a1 = p.temps[t.b1];
       opcions(p, op.resultat, t).forEach(function (a) { var x = a === triat ? fitxa(a, k, p.matis[t.b0], p.baix[t.b0]) : fitxa(a, k); if (a === triat) x.classList.add('triada'); x.addEventListener('click', function () { triat = a; pal.querySelectorAll('.fitxa').forEach(function (y) { y.classList.toggle('triada', y === x); }); posa(false); op.escolta(p.temps[t.b0], a1, 'tot'); }); pal.appendChild(x); });
-      function posa(ferm) { g.forEach(function (u) { for (var b = u.b0; b < u.b1; b++) { if (p.acord[b] !== triat) { p.acord[b] = triat; p.matis[b] = ''; p.baix[b] = 0; } if (ferm) p.seguretat[b] = 1; } }); op.canvia(t.b0, t.b1); d.mostra(c.num); }
+      function posa(ferm) { g.forEach(function (u) { var z = p.acord[u.b0] === triat ? 0 : op.baix(u.b0, u.b1, triat); for (var b = u.b0; b < u.b1; b++) { if (p.acord[b] !== triat) { p.acord[b] = triat; p.matis[b] = ''; p.baix[b] = z; } if (ferm) p.seguretat[b] = 1; } }); op.canvia(t.b0, t.b1); d.mostra(c.num); }
       d.querySelector('[data-q=be]').addEventListener('click', function () { posa(true); i++; mostra(); }); d.querySelector('[data-q=torna]').addEventListener('click', function () { op.escolta(a0, a1, 'canço'); });
       d.querySelector('[data-q=tanca]').addEventListener('click', function () { d.tanca(); op.acaba(); }); d.querySelector('[data-q=altre]').addEventListener('click', function () { d.tanca(); var f = op.corregeix(c); f.enTancar = function () { g.forEach(function (u, j) { if (j && !p.seguretat.slice(u.b0, u.b1).some(function (x) { return x === 1; })) for (var b = 0; b < u.b1 - u.b0; b++) { p.acord[u.b0 + b] = p.acord[t.b0 + b]; p.matis[u.b0 + b] = p.matis[t.b0 + b]; p.baix[u.b0 + b] = p.baix[t.b0 + b]; p.seguretat[u.b0 + b] = 1; } }); for (var b = t.b0; b < t.b1; b++) p.seguretat[b] = 1; op.canvia(t.b0, t.b1); i++; mostra(); }; });
       d.mostra(c.num); op.escolta(a0, a1, 'canço');
@@ -206,10 +228,10 @@
 
   // ── Ajustos del compàs ───────────────────────────────────
   // fes(que): 'abans' | 'despres' | 'doble' | 'meitat' | 'compas'
-  function ajustos(compas, fes) {
-    var d = crea('<div class="ajustos"><p class="ajuda">Si no quadren, canvia el que calgui:</p><div><span>El compàs comença un temps</span><button type="button" data-q="abans">abans</button><button type="button" data-q="despres">després</button></div><div><span>El tempo és</span><button type="button" data-q="doble">el doble</button><button type="button" data-q="meitat">la meitat</button></div><div><span>El compàs és de</span><button type="button" data-q="compas">' + (compas === 4 ? 3 : 4) + ' temps</button></div></div>');
+  function ajustos(compas, ppm, fes) {
+    var d = crea('<div class="ajustos"><p class="ajuda">Si no quadren, canvia el que calgui:</p><div><span>El compàs comença un temps</span><button type="button" data-q="abans">abans</button><button type="button" data-q="despres">després</button></div><div><span>El tempo és</span><button type="button" data-q="doble">el doble' + (ppm ? ' (' + Math.round(2 * ppm) + ')' : '') + '</button><button type="button" data-q="meitat">la meitat' + (ppm ? ' (' + Math.round(ppm / 2) + ')' : '') + '</button></div><div><span>El compàs és de</span><button type="button" data-q="compas">' + (compas === 4 ? 3 : 4) + ' temps</button></div></div>');
     d.addEventListener('click', function (e) { var q = e.target.getAttribute && e.target.getAttribute('data-q'); if (q) fes(q); }); return d;
   }
 
-  H.taller = { crea: crea, obreFull: obreFull, net: net, fila: fila, hiEs: hiEs, font: font, analitza: analitza, repeteix: repeteix, corba: corba, reproductor: reproductor, acompanya: acompanya, full: full, dubtes: dubtes, revisa: revisa, ajustos: ajustos };
+  H.taller = { baix: baix, motorAqui: motorAqui, crea: crea, obreFull: obreFull, net: net, fila: fila, hiEs: hiEs, font: font, analitza: analitza, repeteix: repeteix, corba: corba, reproductor: reproductor, acompanya: acompanya, full: full, dubtes: dubtes, revisa: revisa, ajustos: ajustos };
 })(window.HARMONIA = window.HARMONIA || {});
