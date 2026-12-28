@@ -31,6 +31,17 @@ The private artifact is not updated any more (assistant's proposal, told to him 
 
 Tried for «Hello» and dropped: training the chord network with false bass notes and very uneven gains, to imitate a phone speaker (six variants, ±0.3 points everywhere, Fa m no better); using the share of doubts to detect a wrong tempo (it does not tell right from wrong grids); always offering the relative key when the centre is doubtful (+1 point at 30 s, nothing at 60 s).
 
+## RWC Popular, 100 songs (2026-12-28): engine unchanged
+
+Plan in `PLA-RWC100.md`. .8 on 0-120 s of studio audio, chords: 50 even songs (development) 79.0 %, 43 odd ones (test) 81.1 %. Centre right 14/22 and 17/24 (18 in both if the user answers the question well); tempo 48/50 and 43/43. By bass (development): root 82.6 %, 3rd 69.3 %, 5th 46.3 %, other 22.8 %; ignoring the bass gives 84.9 % and 71.7 % for 3rd and 5th, but 70.7 % for roots.
+
+Tried, none shipped:
+- Pedal detector (same strongest bass note in 70 % of +-10 beats while the treble changes: treble only). Development 79.0 -> 80.0 %, test 81.1 -> 81.1 %, identical in every figure (not explained: check that it fires there), Rocket Man 91 -> 87.8 %.
+- Network trained with inverted basses in 15 % of the samples: development 79.7 %, Billboard centre -0.9. With the detector, 80.1 %. Not run on the test songs.
+- Fixed weight of the bass (0.3 to 0.8): no gain.
+
+The odd songs have now been used once as a test: do not tune on them.
+
 ## Never checked
 
 - [ ] The page's own microphone on a real phone: only simulated. Files recorded with another app do work.
