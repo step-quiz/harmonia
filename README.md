@@ -2,7 +2,7 @@
 
 Finds the harmony of a pop song from a 30–60 s recording: tonal centre, chord of every beat as a scale degree, and harmonic rhythm. Static HTML + CSS + JavaScript, no build, no server, no libraries. Audio never leaves the device. Published at <https://harmonia.step-quiz.net>.
 
-> Written for an AI assistant that starts cold. Order: `CLAUDE.md` (rules) → this file (map, engine, formats) → `TODO.md` (closed decisions, next steps). Everything the user sees is in Catalan.
+> Written for an AI assistant that starts cold, after `CLAUDE.md`. It describes the current state only. History and failed ideas: `changes.md`. Everything the user sees is in Catalan.
 
 ## Modes
 
@@ -13,7 +13,7 @@ Finds the harmony of a pop song from a 30–60 s recording: tonal centre, chord 
 | `?learn=1` | Same proposal; the owner confirms, corrects or refines it, and copies a JSON with every song. `js/learn.js` is not even requested in the other modes | Built |
 | `?secondvoice=1` | Orientation, combinable with the others: second voices for amateur singers. The default orientation is amateur pianists | Not built |
 
-`<html data-mode="learn|solution">` fixes the mode without a query string; `data-sense="youtube baixa"` hides what the host cannot run. Both existed for a private test copy published as an artifact; it stopped at version .5 (2026-12-27) and is not updated any more: the site is the only copy.
+`<html data-mode="learn|solution">` fixes the mode without a query string; `data-sense="youtube baixa"` hides what the host cannot run. Both served a private test copy (`tools/copia-prova.js`) that is no longer maintained.
 
 ## Map
 
@@ -27,7 +27,7 @@ js/taller.js          Its parts: audio sources, worker calls, player, sheet to c
 js/graella.js         The chord chart: 4 bars per row, cursor, differences
 js/colors.js          Degree colours: default palette, editable legend, on/off
 js/so.js              Microphone, file decoding, WAV, chord and click synthesis, mix
-js/youtube.js         IFrame player and URL parsing
+js/youtube.js         IFrame player, URL parsing, title and artist of a video
 js/magatzem.js        localStorage lists and IndexedDB recordings
 js/worker.js          Runs the engine off the main thread; if the browser refuses it, taller.js runs it in the page
 js/motor/             The engine. No browser APIs: the same files run in Node
@@ -40,7 +40,7 @@ js/motor/             The engine. No browser APIs: the same files run in Node
   json.js               learn JSON: write and read
 corpus/               learn JSON files sent by the owner (chroma and answers, never audio)
 tools/avalua-corpus.js  Accuracy of the current engine on the corpus, and useful duration
-tools/copia-prova.js  Built the private test copy (artifact). Not in use since 2026-12-27.6
+tools/copia-prova.js  Not in use (private test copy)
 tools/entrenament/    Training and evaluation with the McGill Billboard
 tests/                node tests/run-all.js
 ```
@@ -61,15 +61,16 @@ The owner's rule: **the site proposes everything first; he confirms, corrects or
 
 1. Mono, 11,025 Hz. STFT 4096/1024 (372 ms, hop 93 ms). 3 bands per semitone, MIDI 21–104. Global tuning from the phase of the 3-band pattern.
 2. Each band minus the local mean (±6 semitones), over the local deviation plus a noise floor. NNLS per frame against 84 notes with 20 partials (0.7^h). Two 12-bin chromas: treble and bass. Same scheme as Mauch & Dixon's NNLS chroma (ISMIR 2010), written from scratch.
-3. Beats: 36-band flux and autocorrelation give up to five tempos (`ritme.prepara`); Ellis-style dynamic programming tracks each of them (`pulsacions`). Below 95 bpm it tracks the subdivision and keeps every other beat, because at slow tempos the tracker slips to the off-beat (`graelles`; onsets choose the half). Chroma averaged per beat.
-   **Choice of tempo** (`triaTempo`): a syncopated piano makes 4/3 of the tempo look as good as the tempo. Harmony votes between families that are not octaves of each other (`encaix`: with the right grid chords change on the downbeat and no beat holds two chords); inside a family (68 or 137) only onsets decide, and the user has «la meitat» and «el doble». On 480 synthetic recordings, unrelated tempos went from 19 to 3. Since .7 onsets weigh 8 and not 12, and a candidate needs 40 % of the best onset support and not 60 %: no change on 620 synthetic recordings, and more room for harmony, which in «Hello» preferred the right tempo by 2.5–6 points and was not heard.
-4. Emission: a small network over the square-rooted, L2-normalised chroma (24 inputs, 32 ReLU units, 2 outputs: major and minor), applied from each of the 12 roots; softmax over the 24 triads. The linear model it replaced could not say «if the bass is clear, do not trust the sung note» and wrote I wherever the voice sang the 3rd of the key. Run again without bass and blended when the bass cannot be trusted (`fiabilitatGreus`, small speakers).
+3. Beats: 36-band flux and autocorrelation give up to five tempos (`ritme.prepara`); Ellis-style dynamic programming tracks each of them (`pulsacions`). Chroma averaged per beat.
+   - **Beat or off-beat** (`graelles`, `triaGraella`): below 95 bpm it tracks the subdivision and keeps every other beat, because the tracker slips to the off-beat. Harmony plus 12 × log of the onset strength choose the half. With loud off-beat strumming both halves are close.
+   - **Choice of tempo** (`triaTempo`): syncopation makes 4/3 of the tempo look as good as the tempo. Harmony votes between families that are not octaves of each other (`encaix`: with the right grid chords change on the downbeat and no beat holds two chords), plus 8 × log of the onset support; a candidate needs 40 % of the best support. Inside a family (68 or 137) only onsets decide, and the user has «la meitat» and «el doble».
+4. Emission: a small network over the square-rooted, L2-normalised chroma (24 inputs, 32 ReLU units, 2 outputs: major and minor), applied from each of the 12 roots; softmax over the 24 triads. Run again without bass and blended when the bass cannot be trusted (`fiabilitatGreus`, small speakers).
 5. Beats that look alike during ±4 beats share evidence (`plega`): pop repeats its loop, the voice does not.
 6. Viterbi over 24 centres × 24 triads. Score = chord evidence + `kappa`·centre evidence + degree prior and transitions inside the centre + chance of a change at that position of the bar + fixed cost of modulating. Run once per hypothesis of metre (3 or 4) and phase: the best path decides where the bar starts.
 7. Extra cues for major against relative minor: the first chord (`pesInici`; hence "start recording at the start of a verse or a chorus") and the leading tone (`sensible`, a reward for V→i in minor).
 8. Forward–backward on the winning hypothesis gives the alternatives of each beat. The confidence of a chunk (same chord inside a bar) is 1 − P(error), a logistic regression on ten features (`dubta`): that posterior, the margin of the raw sound evidence, how the strongest bass note fits the chord, position, length. Calibrated on songs the network had not seen; below 0.6 it is a doubt («?»). It marks 13 % of the chunks and catches 39 % of the errors; the posterior alone, marking as many, catches 33 %, because it is sure of itself exactly where grammar overrules sound.
-9. **Probability of the centre** (`dubtaCentre`): conditional logit over the 24 centres (`PES_CENTRE`: four figures of the Viterbi, two of mode, share of time of each degree), fitted on songs the network had not seen (`tools/entrenament/centre.js`). It never changes the proposal: it says when to ask, and between which ones (`dubteCentre` in the result; `motor.pregunta` in the JSON). It asks when P < 0.65, or when the centre is major and the 4-bar groups start on vi (and none on I) or on V (and V hardly ever goes to I): those are La m–Fa–Do–Sol and Sol–Fa–Do. If starting the bar half a bar later scores almost the same (less than 10 apart), the groups are also read from there (.8): on Billboard it asks 0.5 points more often and never helps, but two chords per bar, as in «Hello», need it. The Viterbi posterior was no use for this: 0.95 meant 7 right out of 10.
-10. Bass of each chord inside a bar: root, 3rd or 5th, a 3-class logistic regression on the same chroma (`proposaBaix`). On unseen Billboard songs it finds 56 % of the inversions and 74 % of its proposals are right. Neighbouring chords and the degree were tried as features: +2 points, not worth it.
+9. **Probability of the centre** (`dubtaCentre`): conditional logit over the 24 centres (`PES_CENTRE`: four figures of the Viterbi, two of mode, share of time of each degree), fitted on songs the network had not seen (`tools/entrenament/centre.js`). It never changes the proposal: it says when to ask, and between which ones (`dubteCentre` in the result; `motor.pregunta` in the JSON). It asks when P < 0.65, or when the centre is major and the 4-bar groups start on vi (and none on I) or on V (and V hardly ever goes to I): those are La m–Fa–Do–Sol and Sol–Fa–Do. If starting the bar half a bar later scores almost the same (less than 10 apart), the groups are also read from there. Do not use the Viterbi posterior for this: 0.95 means 7 right out of 10.
+10. Bass of each chord inside a bar: root, 3rd or 5th, a 3-class logistic regression on the same chroma (`proposaBaix`). On unseen Billboard songs it finds 56 % of the inversions and 74 % of its proposals are right.
 
 Codes: chord 0–11 major, 12–23 minor, 24–35 diminished (typed by the user only), −1 none; centre 0–11 major, 12–23 minor; root = code % 12, Do = 0; bass 0 (root), 3, 5 or 7. The engine only hears triads: sevenths and other nuances are the user's. Minor degrees carry no flats: i, III, iv, v/V, VI, VII. `V/x` is printed only when the chord does resolve a fifth down.
 
@@ -87,7 +88,11 @@ Half of the McGill Billboard (445 real songs, 1958–1991) never seen in trainin
 | 60 | 84.4 % | 80.8 % | 70.5 % |
 | 90 | 84.4 % | 81.2 % | 70.7 % |
 
-With automatic beats (another tracker's) chords drop by about 3 points. On realistic synthetic pop played through a decent speaker and a phone microphone: chords 91 %; through a phone's own speaker: 80 %. On «Elefants» played through a simulated small speaker: 89 → 83 %; clipping costs nothing until the peaks are cut 3 dB above the average level (78 %), 73 % at worst. Real recordings: three. The first two, checked bar by bar against published charts and the notes of the recording. «Elefants» (Oques Grasses, 92 s): chords 85 % with version .3, 88 % with .4. «Rocket Man» (Elton John, 115 s through a phone): 88 % and a wrong tempo (92) with .4; 91 % at 137 and 94 % at 68 with .5. Centre right in both. «Hello» (Adele, 101 s, YouTube through the phone's own speaker at full volume, .6): tempo 102.9 for 79, La♭ major with P = 0.9 for Fa minor, chords 66 %; with the right grid, 75 %, but only 12 of 30 beats of Fa m (the same song through an external speaker, recorded with another app: tempo 79, chords 95 %, bars half a bar late, centre La♭ major with P = 0.7; .8 asks «La♭ major o Fa menor?»): the bass is missing and a foreign La fills it from the moment the voice enters. Version .3 did not mark its worst mistakes as doubtful, so nobody questioned them: that is why the doubts were rebuilt.
+With automatic beats (another tracker's) chords drop by about 3 points.
+
+**RWC Popular**, 93 studio recordings with the engine's own beats, first 120 s, .9: chords 79 % (50 songs) and 81 % (43 songs), tempo right in 91 of 93 (octaves count as right), centre in 31 of 46. By the bass of the chord, on the 50 development songs: root 83 %, 3rd 69 %, 5th 46 %.
+
+**Through a loudspeaker and a microphone**: four songs, six recordings, in `corpus/`; figures with `node tools/avalua-corpus.js`. An external speaker and a separate recorder app give 88–95 % of the chords; the page's own recording, 75 % (one song); the phone's own speaker, 63 % (one song).
 
 The centre has a ceiling: loops such as La m–Fa–Do–Sol are heard as major or as minor by different people, and the chords alone do not settle it.
 
@@ -101,9 +106,9 @@ The centre has a ceiling: loops such as La m–Fa–Do–Sol are heard as major 
 | Mixolydian (♭VII ≥ 10 %, V < 12 %) | 48 | 52.1 % | 43.8 % | 64.6 % |
 | All | 884 | 79.6 % | 21.5 % | 86.1 % |
 
-Natural minor is taken for its relative major, and Mixolydian for the major key a 4th up. The owner chose (2026-12-27) to be asked rather than to lean towards minor, which gave +10 points in minor and −3 in major.
+Natural minor is taken for its relative major, and Mixolydian for the major key a 4th up. The owner prefers to be asked rather than to lean towards minor.
 
-**Against other methods**, whole songs, MIREX weighted score (exact 1, fifth 0.5, relative 0.3, parallel 0.2): this engine 87.0; Krumhansl–Kessler profiles with Pearson correlation on the same chroma 81.8 at best (4–6 points below at every length, and worth nothing as an extra feature); Korzeniowski and Widmer's CNN (ISMIR 2018) reports 85.1 on its own Billboard split, from audio, so the last figure is only a reference.
+**Against other methods**, whole songs, MIREX weighted score (exact 1, fifth 0.5, relative 0.3, parallel 0.2): this engine 87.0; Krumhansl–Kessler profiles with Pearson correlation on the same chroma 81.8 at best (4–6 points below at every length, and worth nothing as an extra feature); Korzeniowski and Widmer's CNN (ISMIR 2018) reports 85.1 on another split, from audio: only a reference.
 
 ## Data formats
 
@@ -125,5 +130,7 @@ Title and artist come from `https://www.youtube.com/oembed` (no key; it answers 
 A page cannot read the sound of an embedded video. The site plays it and listens through the microphone, and stores the second where the excerpt starts. YouTube's rules: the player must be visible, at least 200 × 200 px, with nothing on top; no downloading or separating audio; the `Referer` header must be sent (hence the `referrer` meta).
 
 ## Sources
+
+Where real songs for tests come from, and what must never be committed: `corpus/README.md`.
 
 McGill Billboard: J. A. Burgoyne, J. Wild, I. Fujinaga, «An Expert Ground Truth Set for Audio Chord Recognition and Music Analysis», ISMIR 2011 (CC0). Its authors ask to be cited: keep the credit in the footer. Joint key and chord model: Pauwels and Martens; Mauch and Dixon (2010). Beat tracking: Ellis (2007).

@@ -30,20 +30,25 @@ repositori, si n'hi ha més avall, manen sobre aquestes quan diuen una altra cos
 
 ## Aquest repositori
 
-**Harmonia**: finds the tonal centre and the chord of every beat in a short recording of a pop song, in the browser. Read, in this order:
+**Harmonia**: finds the tonal centre and the chord of every beat in a short recording of a pop song, in the browser.
 
-- [`README.md`](README.md): map, modes, engine, data formats, tests.
-- [`TODO.md`](TODO.md): decisions the owner has closed, next steps, what nobody has checked yet.
-- [`corpus/README.md`](corpus/README.md): what to do when the owner sends the JSON of `?learn=1`. This is how the engine improves.
-- [`tools/entrenament/README.md`](tools/entrenament/README.md): only to retrain the weights.
+Always read [`README.md`](README.md) (map, engine, formats: how it is now) and [`TODO.md`](TODO.md) (closed decisions, what is open). Read the others only when the task needs them:
+
+| File | Read it when |
+|---|---|
+| [`corpus/README.md`](corpus/README.md) | The owner sends the JSON of `?learn=1` or a recording, or you need real songs to test the engine |
+| [`changes.md`](changes.md) | You are about to change the engine: figures of every version, and the ideas already tried and dropped |
+| [`tools/entrenament/README.md`](tools/entrenament/README.md) | You retrain or recalibrate weights |
 
 Rules of this repository:
 
 - **One step at a time, with the owner deciding.** He asked for "step by step and always human in the loop": finish the current step of `TODO.md`, show it, and wait.
 - He knows music, mathematics and algorithms: explain neither harmony nor Viterbi to him. He asks for opinions and expects a reasoned one.
 - Never commit audio, nor any data copied from Hooktheory/TheoryTab (its terms forbid copying it and using it to train or evaluate models).
-- Any change that alters results: bump `VERSIO` in `js/motor/analisi.js`, run the tests and `node tools/avalua-corpus.js`, and give him the numbers before and after. If a change helps one song and hurts the average, do not ship it.
+- Any change that alters results: bump `VERSIO` in `js/motor/analisi.js`, run the tests and `node tools/avalua-corpus.js`, and give him the numbers before and after. Add the version to `changes.md`. If a change helps one song and hurts the average, do not ship it.
 - Texts that users read follow the skill `estil-textos-mates` (second person singular, no generic masculine, no exam vocabulary). He reviews them.
 - No variable or function may be called `claude` (owner's rule for every page). The site is the only copy: do not publish it as an artifact again unless he asks.
+
+- **Documentation, one place for each fact.** `README.md`: how it is now, no history. `TODO.md`: decisions and open points; delete a point when it is closed. `changes.md`: versions, measurements, failed ideas. No new `.md` for a plan or a handoff: put it in `TODO.md` and delete it when done.
 
 Tests, from the root (no dependencies): `node tests/run-all.js`

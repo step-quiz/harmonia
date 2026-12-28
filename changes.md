@@ -1,6 +1,6 @@
-# Harmonia: engine changes
+# Harmonia: engine history
 
-Every version of the engine (`js/motor/`), newest first. `VERSIO` in `js/motor/analisi.js` is the source of truth; the prefix `2026-12-27` is the day all of them were built. Site changes are listed only where they shipped with an engine version. How the engine works: `README.md`. What is still open: `TODO.md`.
+History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9: 2026-12-28). Site changes only where they shipped with an engine version.
 
 ## Same recordings, every version
 
@@ -23,21 +23,29 @@ Bold: wrong tempo (4/3 of the real one). 137 for «Rocket Man» is twice the 68 
 
 Three songs are few, and .4 to .8 were developed while looking at them. The Billboard figures below are the independent check.
 
-## .9 (2026-12-28)
-
-- `analisi.js`, `triaGraella`: onset weight 8 → 12, as before .7. It only matters below 95 bpm, to choose between the beat and the off-beat. «The Lazy Song» through the page: beats no longer half a beat early, chords 65.8 % → 75.5 %; same song from a recorder app: 91.7 % in both. RWC development 79.0 % and test 81.1 %: identical.
-- Site: title and artist are filled from the YouTube link.
-
 ## Held-out Billboard songs
 
 445 real songs not used for training, one random excerpt each, annotated beats (so tempo errors do not show here). Chords / centre (tonic only) / both.
 
-| Seconds | .1 and .3 | .4 to .8 |
+| Seconds | .1 and .3 | .4 to .9 |
 |---|---|---|
 | 10 | 79.4 / 63.2 / 53.2 | 80.1 / 65.5 / 54.9 |
 | 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 |
 | 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 |
 | 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 |
+
+## .9 (2428c29)
+
+Reason: «The Lazy Song» (`corpus/2026-12-28.json`), one song and one external speaker, recorded twice. In the page's recording the beats were half a beat early, because the off-beat strumming is louder than the beat, and every F# was split.
+
+| | page's recording | recorder app |
+|---|---|---|
+| .8 in the page, as he got it | 60.3 % | not run |
+| .8 repeated here | 65.8 % | 91.7 % |
+| .9 | 75.5 % | 91.7 % |
+
+- `analisi.js`, `triaGraella`: onset weight 8 → 12. It only matters below 95 bpm. RWC: development and test figures identical; the right half is chosen in 15 of 15 slow development songs with any weight from 8 to 16, and in fewer below 8.
+- Site: title and artist are filled from the YouTube link.
 
 ## .8 (commit fcf1506)
 
@@ -51,7 +59,7 @@ Reason: «Hello» through an external speaker. Tempo and chords right, but bars 
 
 Reason: «Hello» through the phone's own speaker at full volume: tempo 103 for 79, and the JSON had no data to find out why.
 
-- `analisi.js`, `triaTempo`: onset weight 12 → 8; minimum onset support of a candidate 60 % → 40 % of the best. **No measured effect**: same result on 620 synthetic recordings and on the three recordings above. Kept because it gives harmony more say.
+- `analisi.js`, `triaTempo`: onset weight 12 → 8; minimum onset support of a candidate 60 % → 40 % of the best. **No measured effect**: same result on 620 synthetic recordings and on the three recordings above. Kept because it gives harmony more say: in this song it preferred the right tempo by 2.5–6 points and was not heard.
 - `analisi.js`: `detalla` / `desdetalla`. The learn JSON carries the chroma of every frame and the onset curve (`detall`, about 240 characters per second), enough to repeat the whole analysis, tempo included, without the audio.
 - `senyal.js`: `saturat`, share of clipped samples, stored in `so.saturat`.
 - Site: asks for half volume instead of full; warns about clipped or unclear sound; bars are reviewed before the centre; a song saved without review is marked as such and is not used to measure anything.
@@ -100,9 +108,26 @@ Working version between .1 and .3: nuances and bass in the pieces.
 
 First engine: NNLS chroma (treble and bass), autocorrelation tempo and dynamic-programming beats, linear chord model, joint Viterbi over 24 centres × 24 triads with metre and phase, shared evidence between repetitions, tables trained on the McGill Billboard.
 
-## Known limits in .8
+## Tried and dropped
 
-- The centre is still proposed wrong in natural minor and Mixolydian about half of the time. .6 and .8 ask; they do not hear better.
-- Tempo octave (137 for 68) is left to the user.
-- Triads only: Do11 and sus chords come out as ii or II.
-- Speech or noise before the music gets chords instead of «cap acord».
+What concerns training is in `tools/entrenament/README.md`.
+
+**With 100 RWC songs, on .8** (development 79.0 %, test 81.1 %), against wrong chords over a foreign bass:
+
+- Pedal detector (same strongest bass note in 70 % of +-10 beats while the treble changes: treble only). Development 79.0 -> 80.0 %, test 81.1 -> 81.1 %, identical in every figure (not explained: check that it fires there), Rocket Man 91 -> 87.8 %.
+- Network trained with inverted basses in 15 % of the samples: development 79.7 %, Billboard centre -0.9. With the detector, 80.1 %. Not run on the test songs.
+- Fixed weight of the bass (0.3 to 0.8): no gain.
+
+By song, the ten first RWC songs gained little from .1 to .8 (80.1 → 81.0 % of the chords): the progress on the owner's songs is mostly tempo.
+
+**For «Hello» through the phone's own speaker** (.6: tempo 103 for 79, chords 66 %; with the right grid 75 %, but only 12 of 30 beats of Fa m, because the bass is missing and a foreign La fills it from the moment the voice enters):
+
+- Training the chord network with false bass notes and very uneven gains, to imitate the speaker: six variants, ±0.3 points everywhere, Fa m no better.
+- The share of doubts as a detector of a wrong tempo: it does not tell right from wrong grids.
+- Always offering the relative key when the centre is doubtful: +1 point at 30 s, nothing at 60 s.
+
+**Others:** leaning towards minor (+10 points in minor, −3 in major; the owner chose to be asked); neighbouring chords and degree as features for the bass (+2 points, not worth it).
+
+## Simulations
+
+Realistic synthetic pop through a decent speaker and a phone microphone: chords 91 %; through a phone's own speaker, 80 %. «Elefants» through a simulated small speaker: 89 → 83 %. Clipping costs nothing until the peaks are cut 3 dB above the average level (78 %); 73 % at worst.

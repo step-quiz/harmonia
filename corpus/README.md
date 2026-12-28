@@ -11,3 +11,13 @@ When he sends one:
 3. Look at `revisio` first: «acceptat» means that he saved it without checking, so that answer is weak evidence; «canviat» in `compassos` means that the bars of `motor.primer` were wrong. `motor.pregunta` lists the centres that the engine offered besides its own, or null if it was sure. Read his `notes`. Sort the errors before touching anything: wrong bars or tempo (`ritme.js`), relative major/minor or fifth (`kappa`, `pesInici`, `sensible`, degree tables), third of the chord or root (chord weights), missed short chords (`canvi4`).
 4. Change one thing, re-run, keep it only if the average goes up and `node tests/run-all.js` passes. Few songs: prefer parameters with a musical reading over refitting weights, and check that the Billboard figures do not drop (`tools/entrenament/README.md`).
 5. Report before and after, per song. If `senyal.js` changed (or `ritme.js`, for songs without `detall`), the stored data is no longer what the engine hears: ask him to press «Torna a analitzar-les totes» and to copy a new JSON.
+
+## RWC Popular: 100 songs for tests, not in the repository
+
+Audio: `RWC-P.zip`, zenodo.org/records/18656623. Annotations: `git clone --depth 1 https://github.com/rwc-music/rwc-annotations` (the owner approved the read-only clone). CC BY-NC 4.0. **Never commit** the audio, the annotations or anything computed from them song by song. If RWC data is ever going to train shipped weights, tell the owner first (credit, non-commercial).
+
+- The owner has `rwc100.json.gz`: `{ "RWC_P001": detall, … }`, first 120 s, made with `A.detalla(A.prepara(x, 22050))`. Ask him to attach it. The whole analysis: `A.analitza(A.desdetalla(d))`, `A = require('./js/motor/analisi.js')`.
+- In `01_annotations_preprocessed/`: `chords/RWC-P/RWC_P###.csv` (`t_start;t_end;chord`, labels like `F:maj/3`, `N`), `beats/RWC-P/` (`t;beat`), `MIDI_aligned/RWC-P/*.mid`. The only key is the MIDI event `FF 59 02 sf mi` (`sf` signed sharps, `mi` 1 = minor); `(0,0)` is often a default: use it only if the chords agree.
+- Scoring: `maj`, `7`, `9`, `11`, `13`, `6` → major; `min*` → minor; the rest is ignored; drop the bass after `/`. Compare every 50 ms. The script that was used is not in the repository.
+- Even songs = development. Odd songs = test: 009, 011, 033, 055, 061, 091 and 097 were seen before, so the test has 43. It has been run twice (pedal detector, .9). Never tune on them. 034 has bars of 5 and 6 beats: ignore its tempo.
+- Expected with .9: 79.0 % and 81.1 % of the chords. If you get something else, your scoring differs.
