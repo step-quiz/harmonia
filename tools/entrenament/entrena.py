@@ -7,6 +7,8 @@
 #   python3 tools/entrenament/entrena.py /tmp/billboard --meitat   # entrena amb la meitat i exporta l'altra per avaluar
 #   node tools/entrenament/avalua.js /tmp/harmonia-meitat          # encert amb cançons que no ha vist
 #   node tools/entrenament/dubtes.js /tmp/harmonia-meitat          # torna a ajustar els pesos dels dubtes (PES_DUBTE)
+#   python3 tools/entrenament/entrena.py /tmp/billboard --altra    # a l'inrevés, a /tmp/harmonia-altra: juntes, les 890 sense haver-les vist
+#   python3 tools/entrenament/parts.py /tmp/billboard              # les parts de la cançó (js/motor/taules-parts.js); vegeu aquell fitxer
 #
 # Què surt de les dades i què està escrit a mà: vegeu «previ», més avall, i tools/entrenament/README.md.
 import csv, glob, json, os, re, sys
@@ -183,8 +185,8 @@ def arrodoneix(x, d):
     return (np.round(np.asarray(x, float), d) + 0.0).tolist()
 def main():
     S = carrega(sys.argv[1]); print(len(S), 'cançons')
-    if '--meitat' in sys.argv:
-        T = pesos(S[::2]); T['baix'] = pesosBaix(S[::2]); provaBaix(T['baix'], S[1::2]); T['graus'] = graus(S[::2]); d = '/tmp/harmonia-meitat'; os.makedirs(d, exist_ok=True); P = S[1::2]; off = 0; M = []
+    if '--meitat' in sys.argv or '--altra' in sys.argv:                   # entrena amb una meitat i exporta l'altra
+        k = 1 if '--altra' in sys.argv else 0; E, P = S[k::2], S[1 - k::2]; T = pesos(E); T['baix'] = pesosBaix(E); provaBaix(T['baix'], P); T['graus'] = graus(E); d = '/tmp/harmonia-' + ('altra' if k else 'meitat'); os.makedirs(d, exist_ok=True); off = 0; M = []
         json.dump(arrodoneix(T, 2), open(d + '/taules.json', 'w'))
         for s in P: M.append(dict(titol=s['titol'], artista=s['artista'], id=s['id'], off=off, b=s['b'])); off += len(s['b'])
         np.concatenate([s['X'] for s in P]).tofile(d + '/croma.f32'); json.dump(M, open(d + '/cancons.json', 'w')); print('exportades', len(P), 'cançons a', d); return

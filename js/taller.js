@@ -20,7 +20,7 @@
   // Si el navegador no deixa obrir el fil, l'anàlisi es fa a la mateixa pàgina: s'encalla uns segons, però funciona.
   // Quan fa 10 s que no té feina, el fil es tanca: és l'única manera segura de tornar la memòria al mòbil.
   var fil = null, viu = false, sense = false, pendents = {}, num = 0, son = null;
-  function motorAqui() { return ['ritme', 'descodifica', 'taules', 'analisi'].reduce(function (cua, n) { return cua.then(function () { return new Promise(function (si, no) { if (H[n]) return si(); var s = document.createElement('script'); s.src = 'js/motor/' + n + '.js'; s.onload = si; s.onerror = no; document.head.appendChild(s); }); }); }, Promise.resolve()); }
+  function motorAqui() { return ['ritme', 'descodifica', 'taules', 'taules-parts', 'parts', 'analisi'].reduce(function (cua, n) { return cua.then(function () { return new Promise(function (si, no) { if (H[n === 'taules-parts' ? 'taulesParts' : n]) return si(); var s = document.createElement('script'); s.src = 'js/motor/' + n + '.js'; s.onload = si; s.onerror = no; document.head.appendChild(s); }); }); }, Promise.resolve()); }
   function aqui(p) { motorAqui().then(function () { setTimeout(function () { try { p.si(H.analisi.aten(p.m, p.progres)); } catch (e) { p.no(e); } }, 30); }).catch(p.no); }
   function tanca() { clearTimeout(son); if (fil) fil.terminate(); fil = null; viu = false; }
   function rendeix() { sense = true; tanca(); for (var k in pendents) aqui(pendents[k]); pendents = {}; }
@@ -40,8 +40,11 @@
   }
   // El detall de l'últim àudio analitzat, per al JSON del mode learn (motor/analisi.js, «detalla»)
   function detall() { return demana({ ordre: 'detall' }); }
-  function analitza(g, opcions, progres) { return demana({ ordre: 'analitza', mostres: g.mostres, freq: g.freq, opcions: opcions }, progres); }
+  // trigat: els segons que ha durat l'anàlisi en aquest aparell, per al JSON
+  function analitza(g, opcions, progres) { var t = performance.now(); return demana({ ordre: 'analitza', mostres: g.mostres, freq: g.freq, opcions: opcions }, progres).then(function (r) { r.trigat = Math.round((performance.now() - t) / 100) / 10; return r; }); }
   function repeteix(opcions) { return demana({ ordre: 'repeteix', opcions: opcions }); }
+  // Escriu a el com va l'anàlisi. Una cançó sencera pot trigar mig minut en un mòbil
+  function progres(el) { el.innerHTML = '<p class="ajuda" role="status">Analitzant…</p>'; var p = el.firstChild; return function (x) { p.textContent = 'Analitzant… ' + Math.round(100 * x) + ' %'; }; }
   // El baix que se sent de b0 a b1 si l'acord és a: 0, 3 o 5. Quan l'usuari canvia un acord, el baix es torna a proposar i no es perd
   var cromaVell = null, X = null;
   function baix(p, r, b0, b1, a) {
@@ -81,14 +84,14 @@
         if (!p.isConnected) return x.tanca();
         m = viu = x; x.tallat = function () { atura(x.segons() > 0); }; comença.quan(function () {
           x.comença(); fi.disabled = false;
-          rel = setInterval(function () { var n = x.segons(); t.textContent = Y.rellotge(n); a.textContent = n < op.bo ? 'Continua gravant fins a ' + Y.rellotge(op.bo) + ', si pots.' : 'Ja n\'hi ha prou. Pots aturar quan vulguis.'; if (comença.mostra) comença.mostra(n); if (n >= op.max) atura(true); }, 200);
+          rel = setInterval(function () { var n = x.segons(); t.textContent = Y.rellotge(n); a.textContent = n < op.bo ? 'Continua gravant, com a mínim, fins a ' + Y.rellotge(op.bo) + '.' : 'Pots aturar quan vulguis. Si graves fins al final, veuràs totes les parts de la cançó.'; if (comença.mostra) comença.mostra(n); if (n >= op.max) atura(true); }, 200);
         }, a);
       }).catch(function (e) { p.remove(); errorMicro(e); });
     }
 
     s.querySelector('[data-q=micro]').addEventListener('click', function () { feina.innerHTML = ''; panell({ quan: function (ja) { ja(); }, fi: function (g) { g.origen = 'micro'; lliura(g); } }); });
     s.querySelector('input[type=file]').addEventListener('change', function () {
-      var f = this.files[0]; this.value = ''; if (!f) return; feina.innerHTML = '<p class="ajuda">Llegint el fitxer…</p>';
+      var f = this.files[0]; this.value = ''; if (!f) return; feina.innerHTML = '<p class="ajuda" role="status">Llegint el fitxer…</p>';
       H.so.fitxer(f, op.max).then(function (g) { g.origen = 'fitxer'; g.nom = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(); lliura(g); }).catch(function () { avis('Aquest fitxer no es pot llegir. Prova-ho amb un MP3, un M4A o un WAV.'); });
     });
     s.querySelector('[data-q=youtube]').addEventListener('click', function () {
@@ -100,6 +103,7 @@
         feina.innerHTML = ''; feina.appendChild(caixa); var ja = caixa.querySelector('[data-q=ja]'), enTocar = null;
         Y.posa(caixa.querySelector('.video'), v.id, ini, function (que, codi) {
           if (que === 'toca' && enTocar) { var c = enTocar; enTocar = null; c(); }
+          if (que === 'final' && viu && viu.tallat) viu.tallat();                    // s'ha acabat la cançó
           if (que === 'error') { if (viu) viu.tanca(); avis(codi === 101 || codi === 150 ? 'Aquest vídeo no es deixa incrustar. Prova\'n un altre de la mateixa cançó.' : 'YouTube no ha pogut obrir aquest vídeo.'); }
         }).then(function (vid) {
           ja.disabled = false;
@@ -136,7 +140,7 @@
       refes: function () { var sona = !au.paused && feta; feta = null; if (sona) { sencera(); toca(); } },
       // Un tros curt, barrejat a l'instant: no espera la mescla sencera. final: un acord que sona sol després del tros
       tros: function (t0, t1, mena, final) { posa(H.so.munta(op.gravacio, op.peça(), mena || sel.value, Math.max(0, t0), t1, final), Math.max(0, t0)); fi = t1; feta = null; lloc = Math.max(0, t0); toca(); },
-      desDe: function (t, mena) { if (mena) sel.value = mena; lloc = t; feta = null; sencera(); toca(); },
+      desDe: function (t, mena) { if (mena) sel.value = mena; lloc = t; if (feta && feta === sel.value) au.currentTime = t; else { feta = null; sencera(); } toca(); },
       ara: function () { return zero + au.currentTime; }, sona: function () { return !au.paused; },
       tria: function (m) { sel.value = m; }, atura: function () { au.pause(); }, el: d,
       treu: function () { au.pause(); if (url) URL.revokeObjectURL(url); d.remove(); }
@@ -198,11 +202,12 @@
 
   // ── Revisió dels dubtes, un per un ───────────────────────
   // Un dubte és un tros (el mateix acord dins d'un compàs) amb poca seguretat. Els que sonen igual es pregunten una sola vegada.
-  function dubtes(p, r) {
+  // amaga(b), opcional: els que comencen a la pulsació b no s'han de preguntar
+  function dubtes(p, r, amaga) {
     var T = [], cr = r.croma, B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
     function vec(t) { var v = new Float64Array(24), s = 0, m = 0, i, b; for (b = t.b0; b < t.b1; b++) for (i = 0; i < 12; i++) { var x = B.indexOf(cr[b * 12 + i]); v[2 * i] += x >> 3; v[2 * i + 1] += x & 7; } for (i = 0; i < 24; i++) m += v[i] / 24; for (i = 0; i < 24; i++) { v[i] -= m; s += v[i] * v[i]; } s = Math.sqrt(s) || 1; for (i = 0; i < 24; i++) v[i] /= s; return v; }
     var U = [];
-    H.graella.compassos(p).forEach(function (c) { H.graella.trossos(p, c).forEach(function (t) { if (!H.graella.dubtos(p, t)) return; var u = U[U.length - 1]; if (u && u.b1 === t.b0 && u.a === t.a) { u.b1 = t.b1; u.c1 = c; } else { t.c = c; U.push(t); } }); });
+    H.graella.compassos(p).forEach(function (c) { H.graella.trossos(p, c).forEach(function (t) { if (!H.graella.dubtos(p, t) || amaga && amaga(t.b0)) return; var u = U[U.length - 1]; if (u && u.b1 === t.b0 && u.a === t.a) { u.b1 = t.b1; u.c1 = c; } else { t.c = c; U.push(t); } }); });
     // Sonen igual si s'assemblen i, a més, la nota més forta del baix és la mateixa: amb la mateixa veu i un altre baix, l'acord és un altre
     U.forEach(function (t) { t.v = vec(t); t.greu = 12; for (var q = 13; q < 24; q++) if (t.v[q] > t.v[t.greu]) t.greu = q;
       for (var i = 0; i < T.length; i++) { var u = T[i][0], s = 0; if (u.a !== t.a || u.greu !== t.greu || u.b1 - u.b0 !== t.b1 - t.b0 || p.centre[u.b0] !== p.centre[t.b0]) continue; for (var j = 0; j < 24; j++) s += u.v[j] * t.v[j]; if (s > 0.8) { T[i].push(t); return; } }
@@ -241,5 +246,5 @@
     d.addEventListener('click', function (e) { var q = e.target.getAttribute && e.target.getAttribute('data-q'); if (q) fes(q); }); return d;
   }
 
-  H.taller = { baix: baix, motorAqui: motorAqui, crea: crea, obreFull: obreFull, net: net, fila: fila, hiEs: hiEs, font: font, analitza: analitza, detall: detall, repeteix: repeteix, reproductor: reproductor, acompanya: acompanya, full: full, dubtes: dubtes, revisa: revisa, ajustos: ajustos };
+  H.taller = { baix: baix, motorAqui: motorAqui, crea: crea, obreFull: obreFull, net: net, fila: fila, hiEs: hiEs, font: font, analitza: analitza, progres: progres, detall: detall, repeteix: repeteix, reproductor: reproductor, acompanya: acompanya, full: full, dubtes: dubtes, revisa: revisa, ajustos: ajustos };
 })(window.HARMONIA = window.HARMONIA || {});

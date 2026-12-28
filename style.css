@@ -98,11 +98,24 @@ label > .curt { display: block; }
 .tros b i { font: 600 .6em var(--lletra); vertical-align: super; margin-left: .1em; }
 .tros b sup { font-size: .58em; line-height: 0; vertical-align: .55em; }
 .tros small { font-size: .74rem; line-height: 1.3; white-space: nowrap; }
-.tros.curt b { font-size: clamp(.95rem, 4.2vw, 1.45rem); } .tros.curt small { font-size: .62rem; letter-spacing: -.01em; } .tros.un small { display: none; }
+.tros.curt b { font-size: clamp(.95rem, 4.2vw, 1.45rem); } .tros.curt small { font-size: .62rem; letter-spacing: -.01em; } .tros.un small { display: none; } .tros.un b { font-size: clamp(.8rem, 3.5vw, 1.3rem); letter-spacing: -.02em; }
 .tros em { font: 600 .8rem/1.2 var(--romans); color: var(--error); background: #fff; margin: .15rem auto 0; padding: 0 .3rem; }
 .canvi { position: absolute; left: 0; top: -.95rem; font-size: .72rem; line-height: 1.2; font-weight: 650; white-space: nowrap; }
 .compas.ara .tros { box-shadow: inset 0 -5px 0 var(--tinta); }
 .cursor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--error); pointer-events: none; z-index: 2; }
+
+/* La cançó per parts: el mapa (l'amplada és la durada) i cada part una sola vegada */
+.mapa { margin: 1rem 0 .5rem; } .mapa > div { display: flex; border-left: 1.5px solid var(--tinta); margin-bottom: .4rem; }
+.mapa button { position: relative; min-width: 0; padding: 0; border-left: 0; border-radius: 0; font-weight: 600; font-size: .95rem; }
+.mapa .igual { background: var(--suau); text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 2px; }
+.mapa .ara, .mapa .ara:hover { background: var(--tinta); color: #fff; }
+.part { margin: 1.4rem 0; }
+.cap-part { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .7rem; } .cap-part .ajuda { flex: 1; }
+.nom-part { border: 0; padding: .2rem 0; font-size: 1.1rem; font-weight: 600; gap: .5rem; } .nom-part span { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: .25em; }
+.nom-part b { min-width: 1.9rem; padding: .1rem .35rem; border: 1.5px solid var(--tinta); font-size: .95rem; }
+.part .graella { margin-top: .5rem; margin-bottom: .3rem; }
+.nota-part { margin: .2rem 0; color: var(--tinta); }
+.junts-part { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; } .junts-part select { margin-top: .2rem; }
 .ajustos { margin: .6rem 0 0; }
 .ajustos div { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin: .3rem 0; }
 .ajustos span { color: var(--gris); font-size: .9rem; min-width: 12.5rem; }

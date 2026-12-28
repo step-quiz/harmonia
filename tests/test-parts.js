@@ -1,0 +1,45 @@
+// Les parts de la cançó: que el motor les trobi, i que la pàgina les pugui canviar. node tests/test-parts.js
+const A = require('../js/motor/analisi.js'), J = require('../js/motor/json.js'), G = require('../js/motor/graus.js'), P = require('../js/motor/parts.js'), { canço } = require('./sintetitza.js'); let mal = 0;
+function prova(nom, be, diu) { if (!be) mal++; console.log((be ? 'bé   ' : 'MAL  ') + nom + (diu ? ': ' + diu : '')); }
+const V = 'I IV vi V', C = 'IV V iii vi', B = 'ii V iii vi ii II V V';
+
+// Intro, estrofa, tornada, estrofa, tornada, pont i tornada, amb sis segons de silenci al davant i vuit al darrere
+{
+  const mapa = [[4, 'I'], [8, V], [8, C], [8, V], [8, C], [8, B], [8, C]], bpm = 112, bar = 240 / bpm, c = canço({ graus: mapa.map(([n, g]) => ['Do major', g, n]), bpm, segons: 52 * bar, soroll: 0.05, abans: 6, llavor: 5 });
+  const x = new Float32Array(c.mostres.length + 8 * c.freq); x.set(c.mostres); let v = 7; for (let i = c.mostres.length; i < x.length; i++) { v = (v * 16807) % 2147483647; x[i] = 0.004 * (v / 2147483647 - 0.5); }
+  const r = A.analitza(A.prepara(x, c.freq)), z = A.puntua(r, c.real), Q = r.parts.trossos, on = Q.map(t => (r.temps[t[0]] - 6) / bar), noms = Q.map(t => r.parts.noms[t[2]]), bons = [0, 4, 12, 20, 28, 36, 44];
+  prova('silencis de les puntes', Math.abs(r.temps[0] - 6) < 1 && Math.abs(r.temps[r.temps.length - 1] - 6 - 52 * bar) < 1.5, `música de ${r.temps[0].toFixed(1)} a ${r.temps[r.temps.length - 1].toFixed(1)} s, de ${(x.length / c.freq).toFixed(1)}`);
+  prova('acords de la cançó sencera', z.acords > 93, z.acords + ' %');
+  prova('on comença cada part', on.length === 7 && on.every((u, i) => Math.abs(u - bons[i]) < 0.3), on.map(u => u.toFixed(1)).join(' '));
+  prova('quines són la mateixa', Q.length === 7 && Q[1][2] === Q[3][2] && Q[2][2] === Q[4][2] && Q[2][2] === Q[6][2] && new Set(Q.map(t => t[2])).size === 4, Q.map(t => 'ABCDEF'[t[2]]).join(' ') + ' (' + noms.join(', ') + ')');
+  prova('les parts cobreixen tota la peça', Q[0][0] === 0 && Q[Q.length - 1][1] === r.acord.length && Q.every((t, i) => !i || t[0] === Q[i - 1][1]));
+  const p = { temps: r.temps, acord: r.acord, centre: r.centre, compas: r.compas, fase: r.fase, parts: r.parts }, o = JSON.parse(JSON.stringify(J.escriu({ id: 'x', durada: r.durada, resultat: r, peça: p }))), w = J.llegeix(o);
+  prova('anada i tornada pel JSON', JSON.stringify(w.real.parts.trossos.map(t => [t[0], t[1], w.real.parts.noms[t[2]]])) === JSON.stringify(Q.map(t => [t[0], t[1], r.parts.noms[t[2]]])), JSON.stringify(o.real.parts[1]));
+}
+// L'última tornada, un to més amunt
+{
+  const c = canço({ graus: [['Do major', V, 8], ['Do major', C, 8], ['Do major', V, 8], ['Do major', C, 8], ['Re major', C, 8]], bpm: 104, segons: 40 * 240 / 104, llavor: 2 }), r = A.analitza(A.prepara(c.mostres, c.freq)), Q = r.parts.trossos, u = Q[Q.length - 1];
+  prova('la tornada en un altre to és la mateixa part', Q.length === 5 && u[2] === Q[1][2] && u[3] === 2, Q.map(t => r.parts.noms[t[2]] + (t[3] ? ' +' + t[3] : '')).join(', '));
+}
+// Un acord mal sentit en una de tres vegades: manen les altres, si el so d'aquella no s'estima més el seu
+{
+  const L = 48, acord = [], X = new Float32Array(L * 24), L1 = new Float64Array(L * 24).fill(-6); for (let b = 0; b < L; b++) { acord.push([0, 5, 9 + 12, 7][Math.floor(b / 4) % 4]); L1[b * 24 + acord[b]] = -0.1; } acord[20] = 2; L1[20 * 24 + 2] = -3; L1[20 * 24 + acord[4]] = -1; acord[40] = 4; L1[40 * 24 + 4] = -0.1; L1[40 * 24 + acord[8]] = -9;
+  const T = [0, 16, 32].map(b => ({ b0: b, b1: b + 16, l: 0, to: 0 })), r = P.iguala(T, { acord, seguretat: acord.map(() => 0.9), P: L1 });
+  prova('iguala les vegades d\'una part', r.acord[20] === 5 && r.acord[40] === 4 && JSON.stringify(r.clares) === '[[40,41]]', G.nomGrau(2, 0) + ' → ' + G.nomGrau(r.acord[20], 0) + ', i ' + G.nomGrau(4, 0) + ' es queda');
+}
+// La pàgina (js/estructura.js), sense navegador: canviar, partir, ajuntar i batejar
+{
+  global.window = { HARMONIA: { graus: G, taller: {} } }; require('../js/graella.js'); require('../js/estructura.js'); const H = window.HARMONIA, E = H.estructura;
+  const nova = () => { const t = [], a = [], F = [[16, 'I'], [32, 'IV'], [32, 'V'], [32, 'IV'], [32, 'V'], [32, 'V']]; F.forEach(([n, g]) => { for (let i = 0; i < n; i++) a.push(g === 'I' ? 0 : [g === 'IV' ? 5 : 7, 0, 21, 2][Math.floor(i / 8)]); }); a.forEach((x, i) => t.push(i / 2)); t.push(a.length / 2);
+    for (let i = 144; i < 176; i++) a[i] = P.puja(a[i], 2); return { temps: t, acord: a, centre: a.map((x, i) => i < 144 ? 0 : 2), matis: a.map(() => ''), baix: a.map(() => 0), compas: 4, fase: 0, parts: { trossos: [[0, 16, 0, 0], [16, 48, 1, 0], [48, 80, 2, 0], [80, 112, 1, 0], [112, 144, 2, 0], [144, 176, 2, 2]], noms: ['Intro', 'Estrofa', 'Tornada'], clares: [] } }; };
+  const mapa = p => p.parts.trossos.map(t => p.parts.noms[t[2]] + ':' + (t[1] - t[0]) / 4).join(' ');
+  let p = nova(); p.acord[50] = 4; E.propaga(p, 50, 51); prova('el que es canvia val per a totes les vegades', p.acord[114] === 4 && p.acord[146] === 6 && p.acord[82] === 5, 'un to més amunt, ' + G.nomAcord(p.acord[146], 2));
+  p = nova(); E.parteix(p, 1, 16); prova('partir una part', mapa(p) === 'Intro:4 Estrofa:4 Part nova:4 Tornada:8 Estrofa:4 Part nova:4 Tornada:8 Tornada:8', mapa(p));
+  E.ajunta(p, 1); prova('tornar-la a ajuntar', mapa(p) === mapa(nova()), mapa(p));
+  p = nova(); E.ajunta(p, 1); prova('ajuntar-la amb la següent només on hi va', mapa(p) === 'Intro:4 Estrofa:16 Estrofa:16 Tornada:8', mapa(p));
+  p = nova(); E.posaNom(p, 0, 'Tornada'); prova('dues parts no es diuen igual', p.parts.noms[0] === 'Tornada B', p.parts.noms.join(', '));
+  p = nova(); E.fusiona(p, 0, 1); prova('dir que dues són la mateixa', mapa(p) === 'Estrofa:4 Estrofa:8 Tornada:8 Estrofa:8 Tornada:8 Tornada:8' && p.parts.noms.length === 2, mapa(p));
+  p = nova(); p.fase = 1; E.quadra(p); prova('moure els compassos mou les parts', p.parts.trossos.every((t, i) => !i || t[0] % 4 === 3) && p.parts.trossos[5][1] === 176, p.parts.trossos.map(t => t[0]).join(' '));
+  p = nova(); p.acord[88] = 2; E.marca(p, 88, 92); const x = E.lletres(p), N = x.map(y => E.notes(p, H.graella.compassos(p), y)); prova('les diferències, amb paraules', N[1].join() === 'La 2a vegada, el compàs 7 és II I.' && N[2].join() === 'La 3a vegada, tot sona un to més amunt.', N.flat().join(' '));
+}
+console.log(mal ? mal + ' casos malament' : 'Parts: tots els casos correctes'); process.exit(mal ? 1 : 0);

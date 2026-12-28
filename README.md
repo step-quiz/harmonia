@@ -1,6 +1,6 @@
 # Harmonia
 
-Finds the harmony of a pop song from a 30–60 s recording: tonal centre, chord of every beat as a scale degree, and harmonic rhythm. Static HTML + CSS + JavaScript, no build, no server, no libraries. Audio never leaves the device. Published at <https://harmonia.step-quiz.net>.
+Finds the harmony of a pop song from a recording: tonal centre, chord of every beat as a scale degree, harmonic rhythm and, if the whole song is recorded, its parts (verse, chorus, bridge…), each one shown once. For the chords alone, 30–60 s are enough. Static HTML + CSS + JavaScript, no build, no server, no libraries. Audio never leaves the device. Published at <https://harmonia.step-quiz.net>.
 
 > Written for an AI assistant that starts cold, after `CLAUDE.md`. It describes the current state only. History and failed ideas: `changes.md`. Everything the user sees is in Catalan.
 
@@ -10,7 +10,7 @@ Finds the harmony of a pop song from a 30–60 s recording: tonal centre, chord 
 |---|---|---|
 | (none) | Quiz with the songs of the bank | Not built. The page says so and links to `?solution=1` |
 | `?solution=1` | The site proposes the harmony of a recording and the user corrects it. Saved in that browser only | Built |
-| `?learn=1` | Same proposal; the owner confirms, corrects or refines it, and copies a JSON with every song. `js/learn.js` is not even requested in the other modes | Built |
+| `?learn=1` | Same proposal; the owner confirms, corrects or refines it, and downloads a JSON with every song. `js/learn.js` is not even requested in the other modes | Built |
 | `?secondvoice=1` | Orientation, combinable with the others: second voices for amateur singers. The default orientation is amateur pianists | Not built |
 
 `<html data-mode="learn|solution">` fixes the mode without a query string; `data-sense="youtube baixa"` hides what the host cannot run. Both served a private test copy (`tools/copia-prova.js`) that is no longer maintained.
@@ -22,24 +22,27 @@ index.html            Shell; js/app.js draws everything inside <main>
 style.css             All styles. Neutral on purpose: colour only means harmony
 js/app.js             Mode routing, landing page, ?solution=1
 js/learn.js           ?learn=1
-js/editor.js          Shared by both: the whole proposal at once (centre, bars, chords) and its review
+js/editor.js          Shared by both: the whole proposal at once (centre, bars, parts, chords) and its review
+js/estructura.js      The song by parts: map, each part once, differences in words, renaming, cutting and joining parts
 js/taller.js          Its parts: audio sources, worker calls, player, sheet to correct a bar, one-by-one doubts, bar adjustments
 js/graella.js         The chord chart: 4 bars per row, cursor, differences
 js/colors.js          Degree colours: default palette, editable legend, on/off
 js/so.js              Microphone and recorder, file decoding, sound colour, WAV, chord and click synthesis, mix
 js/youtube.js         IFrame player, URL parsing, title and artist of a video
 js/magatzem.js        localStorage lists and IndexedDB recordings
-js/worker.js          Runs the engine off the main thread; if the browser refuses it, taller.js runs it in the page
+js/worker.js          Runs the engine off the main thread and closes after 10 s without work; if the browser refuses it, taller.js runs it in the page
 js/motor/             The engine. No browser APIs: the same files run in Node
   senyal.js             resampling, FFT, log spectrum, tuning, whitening, NNLS, chroma
   ritme.js              onset curve, tempo, beat tracking
   descodifica.js        joint Viterbi over (centre, chord); PER_DEFECTE holds every parameter
   taules.js             GENERATED weights and degree tables (tools/entrenament/entrena.py)
-  analisi.js            whole pipeline, scoring, duration curve, chroma packing, VERSIO
+  parts.js              the parts of the song: where they start, which ones repeat, a name, and the same chords in every repeat
+  taules-parts.js       GENERATED trees and name weights for parts.js (tools/entrenament/parts.py)
+  analisi.js            whole pipeline, silence at both ends, scoring, chroma packing, VERSIO
   graus.js              note, chord and degree names, nuances and bass; parser of what the user types
   json.js               learn JSON: write and read
 corpus/               learn JSON files sent by the owner (chroma and answers, never audio)
-tools/avalua-corpus.js  Accuracy of the current engine on the corpus, and useful duration
+tools/avalua-corpus.js  Accuracy of the current engine on the corpus; with flags, parts and useful duration
 tools/copia-prova.js  Not in use (private test copy)
 tools/entrenament/    Training and evaluation with the McGill Billboard
 tests/                node tests/run-all.js
@@ -49,10 +52,10 @@ tests/                node tests/run-all.js
 
 The owner's rule: **the site proposes everything first; he confirms, corrects or refines. He never starts from an empty chart.**
 
-1. Audio arrives (file, microphone or video) → analysis → `editor.js` draws the chart, with three facts on top that can be tapped: bars, centre, number of doubts. Under them, advice to record again when the microphone clipped (`senyal.saturat` ≥ 8 % of the samples) or when more than 35 % of the beats are doubtful.
+1. Audio arrives (file, microphone or video) → analysis → `editor.js` draws the chart, with three facts on top that can be tapped: bars, centre, number of doubts. With two parts or more, the chart is the map of the song plus each part once (`estructura.js`); a button shows the whole song bar by bar. Under them, advice to record again when the microphone clipped (`senyal.saturat` ≥ 8 % of the samples) or when more than 35 % of the beats are doubtful.
 2. «Repassa la proposta» asks only what is still open, one sheet each, bars first, because the centre and the chords depend on them: centre (plays 8 s that end on a tonic chord, then the chord alone; another centre asks the same question again; when the engine doubts, `fullTriaCentre` asks «Do major o La menor?» instead of proposing one, and the fact on top shows the question too), bars (plays the click; if they are wrong, the user taps the first beat of a few bars with a finger, or picks another tempo), doubts one by one with the engine's alternatives. Doubts that sound alike (correlation of their chroma > 0.8, same chord, same length and same strongest bass note) are asked once.
-3. Any bar can be tapped: beats, chord, nuance (7, maj7, sus4, 11, add9; «Si♭/Do» is read as Do11), bass (3rd or 5th), free text («V7/ii», «Fa♯ m7»), change of centre from there on. A new chord gets its bass proposed again (`T.baix`), so re-picking a chord for the whole bar does not lose an inversion.
-4. Other bars or tempo: the engine runs again with `op` (options of `analitza`: `ppm`, `meitat`, `compassos`, `fase`, or `uns`, the tapped instants). Moving the bar line after corrections only moves it; changing metre or tempo after corrections warns first.
+3. Any bar can be tapped: beats, chord, nuance (7, maj7, sus4, 11, add9; «Si♭/Do» is read as Do11), bass (3rd or 5th), free text («V7/ii», «Fa♯ m7»), change of centre from there on. A new chord gets its bass proposed again (`T.baix`), so re-picking a chord for the whole bar does not lose an inversion. In the view by parts the change goes to every repeat (`propaga`, transposed if the repeat is in another key); in the whole-song view, only to that bar, which becomes a difference worth telling (`marca`). Tapping the name of a part opens the sheet to rename it, cut it, join it with the next one, or say that it is the same as another. Tapping the map plays the song from there.
+4. Other bars or tempo: the engine runs again with `op` (options of `analitza`: `ppm`, `meitat`, `compassos`, `fase` with `t0`, the beat it refers to, or `uns`, the tapped instants), and the parts are searched again. Moving the bar line after corrections only moves it; changing metre or tempo after corrections warns first.
 5. Learn mode only: the song is saved as a draft at once, with its audio. «Confirma-ho i desa» scores the engine against the answer. Only confirmed songs go into the JSON. A song saved as it came out is «sense repassar» (`E.repassada`): no accuracy on show, and a later «Torna a analitzar-les totes» replaces it with the new proposal, because its answer was only the old one.
 
 `primer` keeps metre, tempo and centre of the first proposal, and `revisio` what he did with it: without them, a song whose bars he had to fix would look like a success.
@@ -68,11 +71,13 @@ The owner's rule: **the site proposes everything first; he confirms, corrects or
 
 ## What it leaves behind
 
-The page does no work once the proposal is on screen. Measured in Chrome on a computer with a 2-minute recording: about 60 MB while recording, 210 MB at the peak of the analysis, 75 MB 20 s later, 0 s of CPU afterwards. What makes it so, and must stay so: the microphone, the audio contexts and the YouTube player are closed at the end of the recording (`tanca`, `vid.treu`); the decoded sound is returned at once (`allibera`); the engine's thread closes after 10 s without work (`tanca` in `taller.js`), because a live worker keeps its memory. Typing in learn mode saves after a pause, since each save rewrites the whole list. The length curve is not computed on the phone: it cost five times the analysis (`node tools/avalua-corpus.js --durades`, from `detall`).
+The page does no work once the proposal is on screen. Measured in Chrome on a computer with a 2-minute recording: about 60 MB while recording, 210 MB at the peak of the analysis (285 MB with 4 minutes), 75 MB 20 s later, 0 s of CPU afterwards. What makes it so, and must stay so: the microphone, the audio contexts and the YouTube player are closed at the end of the recording (`tanca`, `vid.treu`); the decoded sound is returned at once (`allibera`); the engine's thread closes after 10 s without work (`tanca` in `taller.js`), because a live worker keeps its memory. Typing in learn mode saves after a pause, since each save rewrites the whole list. The length curve is not computed on the phone: it cost five times the analysis (`node tools/avalua-corpus.js --durades`, from `detall`).
 
 The JSON is long (30 kB per song). Offer the download before the copy: with a text like that on the clipboard, Android keyboards may take seconds to appear.
 
 ## Engine
+
+At most the first 8 minutes (`DURADA_MAX`). A 4-minute song takes 2–3 s on a computer; `motor.trigat` in the JSON says how long on his phone.
 
 1. Mono, 11,025 Hz. STFT 4096/1024 (372 ms, hop 93 ms). 3 bands per semitone, MIDI 21–104. Global tuning from the phase of the 3-band pattern.
 2. Each band minus the local mean (±6 semitones), over the local deviation plus a noise floor. NNLS per frame against 84 notes with 20 partials (0.7^h). Two 12-bin chromas: treble and bass. Same scheme as Mauch & Dixon's NNLS chroma (ISMIR 2010), written from scratch.
@@ -85,7 +90,15 @@ The JSON is long (30 kB per song). Offer the download before the copy: with a te
 7. Extra cues for major against relative minor: the first chord (`pesInici`; hence "start recording at the start of a verse or a chorus") and the leading tone (`sensible`, a reward for V→i in minor).
 8. Forward–backward on the winning hypothesis gives the alternatives of each beat. The confidence of a chunk (same chord inside a bar) is 1 − P(error), a logistic regression on ten features (`dubta`): that posterior, the margin of the raw sound evidence, how the strongest bass note fits the chord, position, length. Calibrated on songs the network had not seen; below 0.6 it is a doubt («?»). It marks 13 % of the chunks and catches 39 % of the errors; the posterior alone, marking as many, catches 33 %, because it is sure of itself exactly where grammar overrules sound.
 9. **Probability of the centre** (`dubtaCentre`): conditional logit over the 24 centres (`PES_CENTRE`: four figures of the Viterbi, two of mode, share of time of each degree), fitted on songs the network had not seen (`tools/entrenament/centre.js`). It never changes the proposal: it says when to ask, and between which ones (`dubteCentre` in the result; `motor.pregunta` in the JSON). It asks when P < 0.65, or when the centre is major and the 4-bar groups start on vi (and none on I) or on V (and V hardly ever goes to I): those are La m–Fa–Do–Sol and Sol–Fa–Do. If starting the bar half a bar later scores almost the same (less than 10 apart), the groups are also read from there. Do not use the Viterbi posterior for this: 0.95 means 7 right out of 10.
-10. Bass of each chord inside a bar: root, 3rd or 5th, a 3-class logistic regression on the same chroma (`proposaBaix`). On unseen Billboard songs it finds 56 % of the inversions and 74 % of its proposals are right.
+10. **Silence at both ends** (`musica`): with only room noise the whitened chroma falls 8 dB or more under the level of the song; inside music it never fell 7 (five whole songs). Beats outside are dropped, so `temps[0]` is where the music starts.
+11. **Parts** (`parts.js`), when there are 8 bars or more:
+    - *Pairs of bars:* log-likelihood ratio that two bars are the same place of the same part, from equal chords, similar chord posteriors and correlation of treble and bass chroma (logistic, 5 numbers). If the engine hears another tonic up to 3 semitones away, it is also compared transposed.
+    - *Cuts:* 60 small trees say how likely a part starts at each bar: how the 4 or 8 bars before look like the ones after, whether from here on the song follows another place that did not match before, and the degrees around.
+    - *Search:* beam search over partitions. Each segment is a new part or one more time of an earlier one; it earns the ratios along the diagonal and the cut, and pays for unusual lengths (8, 16, 4 and 12 bars are the cheap ones), new parts and different lengths.
+    - A 16-bar block whose halves differ is split: verse and chorus that always come together. One or two loose bars at an end go with their neighbour. An intro that only comes back at the end is the ending.
+    - *Names:* a guess (logistic over place, length, count, neighbours). The page writes them in Catalan and labels the map with the owner's letters: I, V, P, C, B, S, O.
+    - *Chords:* each beat of a part takes the chord heard most times, unless the sound of that time prefers its own. A difference is told to the user only if the sound prefers it by 5 nats (`clares`).
+12. Bass of each chord inside a bar: root, 3rd or 5th, a 3-class logistic regression on the same chroma (`proposaBaix`). On unseen Billboard songs it finds 56 % of the inversions and 74 % of its proposals are right.
 
 Codes: chord 0–11 major, 12–23 minor, 24–35 diminished (typed by the user only), −1 none; centre 0–11 major, 12–23 minor; root = code % 12, Do = 0; bass 0 (root), 3, 5 or 7. The engine only hears triads: sevenths and other nuances are the user's. Minor degrees carry no flats: i, III, iv, v/V, VI, VII. `V/x` is printed only when the chord does resolve a fifth down.
 
@@ -105,9 +118,11 @@ Half of the McGill Billboard (445 real songs, 1958–1991) never seen in trainin
 
 With automatic beats (another tracker's) chords drop by about 3 points.
 
+**Parts**, 890 whole Billboard songs, annotated bars, weights fitted without the song: 60 % of the cuts at the exact bar and 65 % within one (F-measure); pairs of bars rightly put together or apart, 74 %; names, 66 % of the time. The chart to learn goes from 96 bars to 32 (medians) and its chords, unfolded, are as right as bar by bar (82.1 and 82.0 %). `node tools/entrenament/parts.js avalua`.
+
 **RWC Popular**, 93 studio recordings with the engine's own beats, first 120 s, .9: chords 79 % (50 songs) and 81 % (43 songs), tempo right in 91 of 93 (octaves count as right), centre in 31 of 46. By the bass of the chord, on the 50 development songs: root 83 %, 3rd 69 %, 5th 46 %.
 
-**Through a loudspeaker and a microphone**: four songs, seven recordings, in `corpus/`; figures with `node tools/avalua-corpus.js`. An external speaker gives 88–94 % of the chords, with a separate recorder app or with the page's own recorder (90 %, one song); the recorder used until 2026-12-28 gave 75 % of that song. The phone's own speaker, 63 % (one song).
+**Through a loudspeaker and a microphone**: nine songs, twelve recordings, in `corpus/`; figures with `node tools/avalua-corpus.js --parts`. An external speaker gives 86–98 % of the chords, with a separate recorder app or with the page's own recorder (90 %, one song), except «I Want You Back» (65 %: a chord per beat, and the wrong tempo). The recorder used until 2026-12-28 gave 76 % of one song; the phone's own speaker, 63 % of another. By length of the chord, without that song: 94 % if it lasts a bar or more, 86 % two beats, 74 % one beat.
 
 The centre has a ceiling: loops such as La m–Fa–Do–Sol are heard as major or as minor by different people, and the chords alone do not settle it.
 
@@ -127,7 +142,7 @@ Natural minor is taken for its relative major, and Mixolydian for the major key 
 
 ## Data formats
 
-Piece (in memory and in `localStorage`): `{ temps: [L+1 s], acord: [L], centre: [L], matis: [L strings], baix: [L], seguretat: [L], compas: 3|4, fase }`; `matis` and `baix` are missing in pieces saved before 2026-12-27.2 (`H.editor.completa` adds them); `fase` is the position in the bar of beat 0. Learn JSON: header of `js/motor/json.js`. The result of the engine also carries `ppm` and `meitat` (to rebuild the same grid) and `tempos` (the other candidates). Chroma: 12 characters per beat, 3 bits per value (`empaqueta`); decoding from it gives the same accuracy. `detall` (learn JSON, since .7; `detalla`, `desdetalla` in `analisi.js`) is the chroma of every frame plus the onset curve, 240 characters per second: `analitza(desdetalla(d))` repeats the whole analysis, tempo included, without the audio, which cannot be rebuilt from it.
+Piece (in memory and in `localStorage`): `{ temps: [L+1 s], acord: [L], centre: [L], matis: [L strings], baix: [L], seguretat: [L], compas: 3|4, fase, parts }`; `matis` and `baix` are missing in pieces saved before 2026-12-27.2 (`H.editor.completa` adds them); `parts` is null, or missing before 2026-12-28.10, or `{ trossos: [[b0, b1, letter, semitones]…], noms: [name of each letter], clares: [[b0, b1]…] }`, in beats, covering the whole piece: the chords of the piece are always complete, and the view by parts only hides repeats; `fase` is the position in the bar of beat 0. Learn JSON: header of `js/motor/json.js`. The result of the engine also carries `ppm` and `meitat` (to rebuild the same grid) and `tempos` (the other candidates). Chroma: 12 characters per beat, 3 bits per value (`empaqueta`); decoding from it gives the same accuracy. `detall` (learn JSON, since .7; `detalla`, `desdetalla` in `analisi.js`) is the chroma of every frame plus the onset curve, 240 characters per second: `analitza(desdetalla(d))` repeats the whole analysis, tempo included, without the audio, which cannot be rebuilt from it.
 
 | Browser key | Contents |
 |---|---|

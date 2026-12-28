@@ -1,7 +1,8 @@
 // ════════════════════════════════════════════════════════
 // js/editor.js — La proposta del motor, i l'usuari que la confirma, la corregeix o la matisa
 //
-// El fan servir ?solution=1 i ?learn=1. El primer que es veu és la proposta sencera: centre, compassos i la graella d'acords.
+// El fan servir ?solution=1 i ?learn=1. El primer que es veu és la proposta: centre, compassos i els acords. Si la cançó té parts (js/estructura.js),
+// cada una s'ensenya un sol cop, i el que s'hi canvia val per a totes les vegades que surt; un botó ensenya la cançó sencera, compàs a compàs.
 // «Repassa la proposta» fa tres preguntes en fulls, i a cadascuna s'hi pot entrar també tocant la seva dada:
 //   centre      sona un tros de cançó i l'acord de repòs; és aquest, o se'n proven d'altres de la mateixa manera
 //   compassos   sonen amb la pulsació; si no quadren, l'usuari els marca amb el dit o els ajusta
@@ -17,7 +18,7 @@
   'use strict';
   var G = H.graus, T = H.taller;
 
-  function proposta(r) { var L = r.acord.length, m = []; for (var i = 0; i < L; i++) m.push(''); return { temps: r.temps.slice(), acord: r.acord.slice(), centre: r.centre.slice(), matis: m, baix: (r.baix || m.map(function () { return 0; })).slice(), seguretat: r.seguretat.slice(), compas: r.compas, fase: r.fase }; }
+  function proposta(r) { var L = r.acord.length, m = []; for (var i = 0; i < L; i++) m.push(''); return { temps: r.temps.slice(), acord: r.acord.slice(), centre: r.centre.slice(), matis: m, baix: (r.baix || m.map(function () { return 0; })).slice(), seguretat: r.seguretat.slice(), compas: r.compas, fase: r.fase, parts: H.estructura.copia(r.parts) }; }
   function centrePrincipal(p) { var v = {}, m = p.centre[0]; p.centre.forEach(function (k) { v[k] = (v[k] || 0) + 1; if (v[k] > v[m]) m = k; }); return m; }
   // Per la compatibilitat amb peces desades abans que hi hagués matisos
   function completa(p) { ['matis', 'baix'].forEach(function (c) { if (!p[c]) p[c] = p.acord.map(function () { return c === 'baix' ? 0 : ''; }); }); return p; }
@@ -25,9 +26,9 @@
   function altresCentres(k, r) { var rel = k < 12 ? (k + 9) % 12 + 12 : (k - 9) % 12, L = [rel]; (r ? r.centres : []).forEach(function (c) { if (c[0] !== k && L.indexOf(c[0]) < 0) L.push(c[0]); }); return L.slice(0, 3); }
 
   function obre(el, c, op) {
-    var g = op.gravacio, r = c.resultat, gr = null, so = null; c.peça = completa(c.peça || proposta(r)); c.op = c.op || {}; c.revisio = c.revisio || revisioNova();
+    var g = op.gravacio, r = c.resultat, gr = null, so = null, sencera = false; c.peça = completa(c.peça || proposta(r)); c.op = c.op || {}; c.revisio = c.revisio || revisioNova();
     var p = c.peça, k0 = centrePrincipal(p); if (!c.primer && r) c.primer = { versio: r.versio, bpm: r.bpm, compas: r.compas, fase: r.fase, centre: centrePrincipal(r), tempos: r.ppm ? [r.ppm].concat(r.tempos || []) : null }; if (c.revisio.dubtes === null) c.revisio.dubtes = quants();
-    el.innerHTML = '<section class="resultat"><div class="dades3"></div><div class="fila repas"></div><p class="avis consell" hidden></p><div class="gra"></div><p class="ajuda">Toca un compàs per corregir-lo o matisar-lo.</p><div class="lle"></div><div class="extra"></div></section>';
+    el.innerHTML = '<section class="resultat"><div class="dades3"></div><div class="fila repas"></div><p class="avis consell" hidden></p><div class="gra"></div><p class="ajuda" data-q="com"></p><p class="vista"></p><div class="lle"></div><div class="extra"></div></section>';
     function $(s) { return el.querySelector(s); }
     var sec = el.firstChild;
 
@@ -35,7 +36,8 @@
     T.motorAqui().catch(function () { /* sense el motor, l'acord nou queda amb la fonamental al baix */ });
     function baix(b0, b1, a) { return T.baix(p, r, b0, b1, a); }
     // Els dubtes que es poden preguntar: calen les alternatives del motor i l'àudio per sentir-los
-    function grups() { return g && r && r.altres ? T.dubtes(p, r) : []; }
+    function perParts() { return !sencera && H.estructura.te(p); }
+    function grups() { return g && r && r.altres ? T.dubtes(p, r, perParts() ? function (b) { return H.estructura.repetida(p, b); } : null) : []; }
     function quants() { return grups().length; }
     function boto(text, fes, classe) { var b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (classe) b.className = classe; b.addEventListener('click', fes); return b; }
     function dada(titol, valor, fet, fes) { var b = boto('', fes, 'dada' + (fet ? ' feta' : '')); b.innerHTML = '<small>' + titol + '</small><strong>' + T.net(valor) + '</strong>'; return b; }
@@ -113,13 +115,19 @@
       f.appendChild(fi); f.appendChild(boto('Torna a començar', comença)); comença();
     }
     function fullAcords() {
-      T.revisa({ peça: p, resultat: r, grups: grups(), canvia: toca, baix: baix, escolta: function (a, b, m) { so.tros(a, b, m); }, corregeix: corregeix, acaba: function () { var n = quants(); c.revisio.revisats = Math.max(0, c.revisio.dubtes - n); so.atura(); desa(); pintaPassos(); if (!n && c.revisio.centre && c.revisio.compassos) acabat(); } });
+      T.revisa({ peça: p, resultat: r, grups: grups(), canvia: tocaPart, baix: baix, escolta: function (a, b, m) { so.tros(a, b, m); }, corregeix: corregeix, acaba: function () { var n = quants(); c.revisio.revisats = Math.max(0, c.revisio.dubtes - n); so.atura(); desa(); pintaPassos(); if (!n && c.revisio.centre && c.revisio.compassos) acabat(); } });
     }
     function toca() { c.revisio.tocada = true; canvia(); }
-    function corregeix(co) { return T.full({ peça: p, compas: co, canvia: toca, baix: baix, escolta: function (a, b) { so.tros(a, b, g ? 'tot' : 'acords'); } }); }
+    // Quan cada part es veu un sol cop, el que s'hi canvia es canvia a totes les vegades que surt
+    function tocaPart(b0, b1) { if (perParts()) H.estructura.propaga(p, b0, b1); else H.estructura.marca(p, b0, b1); toca(); }
+    function corregeix(co) { return T.full({ peça: p, compas: co, canvia: tocaPart, baix: baix, escolta: function (a, b) { so.tros(a, b, g ? 'tot' : 'acords'); } }); }
     function pinta() {
       H.colors.llegenda($('.lle'), H.graella.grausDe(p));
-      gr = H.graella.pinta($('.gra'), p, { compara: op.compara && op.compara(c), toca: corregeix, segueix: T.acompanya });
+      var o = { compara: op.compara && op.compara(c), toca: corregeix, segueix: T.acompanya }, te = H.estructura.te(p), v = $('.vista'); v.innerHTML = '';
+      if (perParts()) { o.salta = function (t) { so.desDe(t); }; o.escolta = function (a, b) { so.tros(a, b); }; o.edita = function (l) { H.estructura.full(p, l, function () { c.revisio.parts = true; canvia(); }); }; }
+      gr = perParts() ? H.estructura.pinta($('.gra'), p, o) : H.graella.pinta($('.gra'), p, o);
+      $('[data-q=com]').textContent = perParts() ? 'Toca un compàs per corregir-lo: canviarà a totes les vegades que surt la part. Toca el nom d\'una part per canviar-lo, o per partir-la o ajuntar-la amb una altra.' : 'Toca un compàs per corregir-lo o matisar-lo.' + (te ? ' Aquí només canvia aquell compàs.' : '');
+      if (te) v.appendChild(boto(sencera ? 'Mostra cada part una sola vegada' : 'Mostra la cançó sencera', function () { sencera = !sencera; pinta(); pintaPassos(); $('.gra').scrollIntoView({ block: 'start' }); }));
     }
     function desa() { op.desa(c); }
     function canvia() { k0 = centrePrincipal(p); pinta(); pintaPassos(); if (so) so.refes(); desa(); }
@@ -127,10 +135,10 @@
     var avisat = null;
     function ajusta(que, avis, fet) {
       var mou = que === 'abans' || que === 'despres' || que === 'mig', f = (p.fase + (que === 'abans' ? 1 : que === 'mig' ? 2 : p.compas - 1)) % p.compas;
-      if (mou && c.revisio.tocada) { p.fase = f; canvia(); return fet(); }
+      if (mou && c.revisio.tocada) { p.fase = f; H.estructura.quadra(p); canvia(); return fet(); }
       if (c.revisio.tocada && avisat !== que) { avisat = que; avis.textContent = 'Es tornarà a fer la proposta i es perdran les teves correccions. Torna a prémer el botó si és el que vols.'; return; }
       avisat = null; var vell = c.op, nou = vell.uns ? { uns: vell.uns } : { ppm: r.ppm || r.bpm }; if (!vell.uns && r.meitat !== undefined) nou.meitat = r.meitat;
-      if (mou) { nou.compassos = [p.compas]; nou.fase = f; } else if (que === 'compas') nou.compassos = [p.compas === 4 ? 3 : 4]; else { nou = { ppm: que }; if (p.compas === 3) nou.compassos = [3]; }
+      if (mou) { nou.compassos = [p.compas]; nou.fase = f; nou.t0 = p.temps[0]; } else if (que === 'compas') nou.compassos = [p.compas === 4 ? 3 : 4]; else { nou = { ppm: que }; if (p.compas === 3) nou.compassos = [3]; }
       c.op = nou;
       so.atura(); avis.textContent = 'Refent la proposta…'; torna(fet);
     }

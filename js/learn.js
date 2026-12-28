@@ -25,13 +25,13 @@
 
   H.learn = function () {
     var P = H.app.principal, ed = null, oberta = null; H.app.rotul.textContent = 'Mode learn';
-    P.innerHTML = '<h1>Resol una cançó</h1><p>Tria una gravació i el web et farà una proposta sencera: el centre, els compassos i els acords. Tu la confirmes, la corregeixes o la matises. Si dura uns 90 segons, també servirà per mesurar quina durada cal.</p><div id="font"></div><div id="feina"></div><div id="llista"></div>';
+    P.innerHTML = '<h1>Resol una cançó</h1><p>Tria una gravació i el web et farà una proposta: el centre, els compassos, les parts i els acords. Tu la confirmes, la corregeixes o la matises. Si pot ser, grava la cançó sencera: les parts només surten si es repeteixen.</p><div id="font"></div><div id="feina"></div><div id="llista"></div>';
     var feina = document.getElementById('feina'), lli = document.getElementById('llista');
-    T.font(document.getElementById('font'), { max: 120, bo: 90, te: nova }); pintaLlista();
+    T.font(document.getElementById('font'), { max: 480, bo: 90, te: nova }); pintaLlista();
 
     function nova(g) {
-      if (ed) ed.treu(); ed = null; feina.innerHTML = '<p class="ajuda" role="status">Analitzant…</p>';
-      T.analitza(g, {}).then(function (r) {
+      if (ed) ed.treu(); ed = null;
+      T.analitza(g, {}, T.progres(feina)).then(function (r) {
         var c = { id: Date.now().toString(36), titol: g.nom || '', artista: '', notes: '', quan: new Date().toISOString(), origen: g.origen, so: g.ajustos || null, video: g.video || null, durada: r.durada, resultat: r, estat: 'esborrany' };
         obre(c, g); desa(c, g); return T.detall().then(function (d) { c.detall = d; desa(c, null); }).catch(function () { /* el JSON anirà sense detall */ });
       }).catch(function () { feina.innerHTML = '<p class="avis" role="alert">L\'anàlisi ha fallat. Torna-ho a provar amb una altra gravació.</p>'; });

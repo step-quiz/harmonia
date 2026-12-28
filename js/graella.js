@@ -30,10 +30,10 @@
   function net(x) { return String(x).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function dubtos(p, t) { if (!p.seguretat) return false; var m = 0; for (var b = t.b0; b < t.b1; b++) m += p.seguretat[b] / (t.b1 - t.b0); return m < 0.6; }
 
-  // Pinta la peça dins d'el. op.buida: sense acords · op.toca(compas): en tocar un compàs · op.compara: { acord, centre } del motor per pulsació; els que no coincideixen surten a sota, anomenats des del centre d'aquesta peça
+  // Pinta la peça dins d'el. op.des, op.fins: només els compassos d'entre aquestes dues pulsacions · op.buida: sense acords · op.toca(compas): en tocar un compàs · op.compara: { acord, centre } del motor per pulsació; els que no coincideixen surten a sota, anomenats des del centre d'aquesta peça
   function pinta(el, p, op) {
     op = op || {}; el.innerHTML = ''; el.classList.add('graella');
-    var C = compassos(p), caixes = [];
+    var C = compassos(p).filter(function (c) { return op.des === undefined || c.b0 >= op.des && c.b1 <= op.fins; }), caixes = [];
     C.forEach(function (c) {
       var d = document.createElement(op.toca ? 'button' : 'div'); if (op.toca) d.type = 'button';
       d.className = 'compas' + (c.num === 0 ? ' anacrusi' : ''); d.style.setProperty('--n', p.compas);

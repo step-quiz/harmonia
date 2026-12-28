@@ -9,11 +9,11 @@
 // ════════════════════════════════════════════════════════
 (function (arrel) {
   'use strict';
-  var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), taules: require('./taules.js') } : arrel.HARMONIA;
+  var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), parts: require('./parts.js'), taules: require('./taules.js') } : arrel.HARMONIA;
 
   // Canvia-la cada vegada que canviï el resultat: el mode learn compara versions
-  var VERSIO = '2026-12-28.9';
-  var DURADA_MAX = 120, DURADA_MIN = 8;
+  var VERSIO = '2026-12-28.10';
+  var DURADA_MAX = 480, DURADA_MIN = 8;
 
   function prepara(mostres, freq, avisa) {
     var x = H.senyal.remostreja(mostres.length > DURADA_MAX * freq ? mostres.subarray(0, DURADA_MAX * freq) : mostres, freq, H.senyal.FS), i, s = 0;
@@ -26,11 +26,31 @@
 
   function cromaPerPulsacio(p, t) { var L = t.length - 1, X = new Float32Array(L * 24), i; for (i = 0; i < L; i++) H.senyal.mitjana(p.croma, t[i], t[i + 1], X, i * 24); return X; }
 
+  // El tros amb música, en segons. Quan només hi ha el soroll de l'habitació, el croma queda 8 dB o més per sota del de la cançó; dins de la
+  // música, en les cinc cançons senceres que es van mirar, no en baixava de 7. Un silenci de menys de cinc segons encara és cançó
+  function musica(cr) {
+    var n = cr.n, w = Math.max(1, Math.round(0.5 / cr.dt)), S = new Float64Array(n + 1), v = [], i, k, m, a, b, t, forat = 5 / cr.dt, bo = null, ini = -1, fi = 0;
+    for (i = 0; i < n; i++) { m = 0; for (k = i * 12; k < i * 12 + 12; k++) m = Math.max(m, cr.A[k], cr.G[k]); S[i + 1] = S[i] + m; }
+    for (i = 0; i < n; i++) { a = Math.max(0, i - w); b = Math.min(n, i + w + 1); v.push((S[b] - S[a]) / (b - a)); }
+    t = 0.42 * v.slice().sort(function (x, y) { return x - y; })[Math.floor(0.9 * n)];
+    for (i = 0; i <= n; i++) {
+      if (i < n && v[i] >= t) { if (ini < 0) ini = i; fi = i + 1; }
+      else if (ini >= 0 && (i === n || i - fi >= forat)) { if (!bo || fi - ini > bo[1] - bo[0]) bo = [ini, fi]; ini = -1; }
+    }
+    return bo && (bo[1] - bo[0]) * cr.dt >= DURADA_MIN ? [bo[0] * cr.dt, bo[1] * cr.dt] : [0, n * cr.dt];
+  }
+  // Les pulsacions que hi cauen. tret: quantes se n'han llençat al davant
+  function talla(p, t) {
+    var m = p.musica || (p.musica = musica(p.croma)), b = t.length - 1, d = (t[b] - t[0]) / b / 2, a = 0;
+    while (a < b && t[a] < m[0] - d) a++; while (b > a && t[b] > m[1] + d) b--;
+    return b - a < 8 ? { t: t, tret: 0 } : { t: t.slice(a, b + 1), tret: a };
+  }
+
   // Graelles de pulsacions possibles a un tempo. Si és lent, el seguidor pot relliscar cap a contratemps: se segueix la subdivisió
   // i s'agafa una pulsació de cada dues; quina de les dues meitats és la bona ho diuen després els atacs i l'harmonia, o l'usuari.
   function graelles(p, ppm, marques) {
-    if (ppm >= 95) return [{ t: H.ritme.pulsacions(p.atacs, ppm, marques), meitat: 0 }];
-    var t = H.ritme.pulsacions(p.atacs, 2 * ppm, marques); return [0, 1].map(function (m) { return { t: t.filter(function (v, i) { return i % 2 === m; }), meitat: m }; });
+    var t = H.ritme.pulsacions(p.atacs, ppm >= 95 ? ppm : 2 * ppm, marques);
+    return (ppm >= 95 ? [t] : [0, 1].map(function (m) { return t.filter(function (v, i) { return i % 2 === m; }); })).map(function (x, m) { var g = talla(p, x); g.meitat = m; return g; });
   }
   // La graella bona, amb el croma i l'encaix amb l'harmonia. Els atacs hi pesen molt: a contratemps són més fluixos (encerta el 94 %; l'harmonia sola, el 67 %)
   function triaGraella(p, G, compassos) {
@@ -65,26 +85,30 @@
     return bo;
   }
 
-  // opcions (el que ha dit l'usuari): compassos ([4] o [3]) · fase (posició al compàs de la primera pulsació)
+  // opcions (el que ha dit l'usuari): compassos ([4] o [3]) · fase (posició al compàs de la pulsació que cau a t0; sense t0, de la primera de la gravació)
   //   ppm (el tempo) i, si és lent, meitat (0 o 1; vegeu «graelles») · uns (instants del primer temps d'uns quants compassos, marcats amb el dit)
   //   factorTempo: d'abans que hi hagués ppm
   function analitza(p, opcions) {
-    var op = opcions || {}, o = {}, i, k, g, G, X, L, t, altres = [], marca = op.uns ? H.ritme.compasMarcat(op.uns) : null, ppm = op.ppm, n;
-    if (op.compassos) o.compassos = op.compassos; if (op.fase !== undefined) o.fase = op.fase;
+    var op = opcions || {}, o = {}, i, k, g, G, X, L, t, altres = [], marca = op.uns ? H.ritme.compasMarcat(op.uns) : null, ppm = op.ppm, n = (op.compassos || [4])[0];
+    if (op.compassos) o.compassos = op.compassos;
     if (marca) {
-      n = (op.compassos || [4])[0]; ppm = 60 * n / marca.durada; o.compassos = [n]; var M = []; for (i = 0; i <= marca.fins * n; i++) M.push(marca.origen + i * marca.durada / n);
-      var tard = H.ritme.retard(p.atacs, M), avança = function (v) { return v - tard; }, e = encaixaTocs(graelles(p, ppm, M.map(avança)), op.uns.map(avança), n); g = e.g; if (o.fase === undefined) o.fase = e.fase;
+      ppm = 60 * n / marca.durada; o.compassos = [n]; var M = []; for (i = 0; i <= marca.fins * n; i++) M.push(marca.origen + i * marca.durada / n);
+      var tard = H.ritme.retard(p.atacs, M), avança = function (v) { return v - tard; }, e = encaixaTocs(graelles(p, ppm, M.map(avança)), op.uns.map(avança), n); g = e.g; o.fase = e.fase;
     } else if (!ppm && !op.factorTempo) {
       var C = triaTempo(p); ppm = C[0].ppm; g = C[0].g || triaGraella(p, graelles(p, ppm)); altres = C.slice(1, 3).map(function (c) { return Math.round(c.ppm * 10) / 10; });
     } else {
       if (!ppm) ppm = p.atacs.candidats[0].ppm * op.factorTempo;
       G = graelles(p, ppm); g = op.meitat !== undefined && G[op.meitat] ? G[op.meitat] : G.length > 1 ? triaGraella(p, G, op.compassos) : G[0];
     }
-    t = g.t; X = g.X || null;
-    L = t.length - 1; if (!X) X = cromaPerPulsacio(p, t);
-    var r = H.descodifica.descodifica(X, L, H.taules, o), C2 = [], baix = [], acords = [], b0 = 0;
+    t = g.t; X = g.X || null; L = t.length - 1;
+    if (op.fase !== undefined) { k = op.fase + (op.t0 === undefined ? g.tret : -Math.round((op.t0 - t[0]) * L / (t[L] - t[0]))); o.fase = ((k % n) + n) % n; }
+    if (!X) X = cromaPerPulsacio(p, t);
+    var r = H.descodifica.descodifica(X, L, H.taules, o), C2 = [], baix = [], acords = [], b0 = 0, XB = X;
+    // les parts: què es repeteix. Els acords d'una part són els mateixos cada vegada, i el baix es busca en la mitjana de totes
+    var q = H.parts.troba({ L: L, acord: r.acord, centre: r.centre, seguretat: r.seguretat, X: X, P: H.descodifica.provaAcords(X, L, H.taules.xarxa, false), compas: r.compas, fase: r.fase });
+    if (q) { r.acord = q.acord; r.seguretat = q.seguretat; XB = H.parts.ajunta(q.trossos, X, r.acord); }
     // baix de cada tros (el mateix acord dins d'un compàs) i, a cada pulsació, els acords que hi podrien anar
-    for (i = 1; i <= L; i++) if (i === L || r.acord[i] !== r.acord[b0] || (i + r.fase) % r.compas === 0) { var v = H.descodifica.proposaBaix(X, b0, i, r.acord[b0], H.taules.baix); while (b0 < i) { baix.push(v); b0++; } }
+    for (i = 1; i <= L; i++) if (i === L || r.acord[i] !== r.acord[b0] || (i + r.fase) % r.compas === 0) { var v = H.descodifica.proposaBaix(XB, b0, i, r.acord[b0], H.taules.baix); while (b0 < i) { baix.push(v); b0++; } }
     for (i = 0; i < L; i++) { var P4 = []; for (k = 0; k < 24; k++) P4.push([k, r.probabilitats.acords[i * 24 + k]]); P4.sort(function (a, b) { return b[1] - a[1]; }); acords.push(P4.slice(0, 5).map(function (q) { return [q[0], Math.round(q[1] * 100) / 100]; })); }
     r.pCentre.forEach(function (v, k) { C2.push([k, v]); }); C2.sort(function (a, b) { return b[1] - a[1]; });
     return {
@@ -92,7 +116,8 @@
       temps: t.map(function (v) { return Math.round(v * 1000) / 1000; }), compas: r.compas, fase: r.fase,
       centre: Array.from(r.centre), acord: Array.from(r.acord), seguretat: Array.from(r.seguretat, function (v) { return Math.round(v * 100) / 100; }),
       baix: baix, altres: acords, ppm: Math.round(ppm * 100) / 100, meitat: g.meitat, tempos: altres,
-      centres: C2.slice(0, 4).map(function (c) { return [c[0], Math.round(c[1] * 100) / 100]; }), dubteCentre: r.dubteCentre, greus: Math.round(r.greus * 100) / 100, croma: empaqueta(X, L)
+      centres: C2.slice(0, 4).map(function (c) { return [c[0], Math.round(c[1] * 100) / 100]; }), dubteCentre: r.dubteCentre, greus: Math.round(r.greus * 100) / 100, croma: empaqueta(X, L),
+      parts: q ? { trossos: q.trossos.map(function (s) { return [s.b0, s.b1, s.l, s.to]; }), noms: q.noms, clares: q.clares } : null
     };
   }
 

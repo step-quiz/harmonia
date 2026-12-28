@@ -6,7 +6,10 @@
 //   graus    «I:4 V7/3:2 vi:4 IVadd9:4» — grau, matís, baix (/3, /5, /7) i quantes pulsacions dura; «—» vol dir que no hi ha acord
 //   centres  [[pulsació, «La menor»], …] — on comença cada centre
 //   revisio  què n'ha fet l'usuari de la proposta: centre i compassos, «confirmat», «canviat» o «acceptat» (l'ha desada sense mirar-s'ho);
-//            dubtes, quants n'hi havia; revisats, quants n'ha mirat un per un; tocada, si ha canviat algun acord
+//            dubtes, quants n'hi havia; revisats, quants n'ha mirat un per un; tocada, si ha canviat algun acord; parts, si ha canviat les parts
+//   parts    les parts de la cançó, per ordre: [nom, primera pulsació, l'última més una, semitons que ha pujat respecte de la primera vegada (si no és 0)].
+//            El mateix nom vol dir la mateixa part. Null si la gravació és massa curta. Des del 2026-12-28.10
+//   motor.trigat  segons que ha durat l'anàlisi en aquell aparell
 //   motor.primer  el compàs i el centre de la primera proposta, si després s'ha tornat a fer amb un altre compàs o tempo
 //   ajustos  el que ha dit l'usuari dels compassos (opcions d'analitza, a analisi.js): ppm, compassos, fase, uns…; null si res
 //   croma    el que ha sentit el motor, 12 caràcters per pulsació (analisi.js, empaqueta)
@@ -40,13 +43,16 @@
   function escriuTemps(t) { var d = [], a = Math.round(t[0] * 1000), i; for (i = 1; i < t.length; i++) { var b = Math.round(t[i] * 1000); d.push(b - a); a = b; } return { t0: Math.round(t[0] * 1000) / 1000, d: d.join(' ') }; }
   function llegeixTemps(o) { var a = Math.round(o.t0 * 1000), R = [a / 1000]; o.d.split(' ').forEach(function (x) { a += +x; R.push(a / 1000); }); return R; }
 
+  function escriuParts(p) { return p.parts ? p.parts.trossos.map(function (t) { var x = [p.parts.noms[t[2]], t[0], t[1]]; if (t[3]) x.push(t[3]); return x; }) : null; }
+  function llegeixParts(P) { if (!P) return null; var N = []; return { trossos: P.map(function (x) { if (N.indexOf(x[0]) < 0) N.push(x[0]); return [x[1], x[2], N.indexOf(x[0]), x[3] || 0]; }), noms: N, clares: [] }; }
+
   // canço: { id, titol, artista, notes, video, origen, so, durada, quan, peça (la resposta), resultat (el del motor), punts }
   function escriu(c) {
     var r = c.resultat, p = c.peça;
     return {
       id: c.id, titol: (c.titol || '').trim(), artista: (c.artista || '').trim(), notes: c.notes || '', video: c.video || null, revisio: c.revisio ? Object.assign({}, c.revisio, { centre: c.revisio.centre || 'acceptat', compassos: c.revisio.compassos || 'acceptat' }) : null, quan: c.quan, origen: c.origen, so: c.so || null, ajustos: c.op && Object.keys(c.op).length ? c.op : null, durada: Math.round(c.durada * 10) / 10,
-      temps: escriuTemps(p.temps), real: { compas: p.compas, fase: p.fase, centres: escriuCentres(p), graus: escriuGraus(p) },
-      motor: { versio: r.versio, bpm: r.bpm, compas: r.compas, fase: r.fase, afinacio: r.afinacio, greus: r.greus, volum: Math.round(r.volum * 1e4) / 1e4, centres: escriuCentres(r), dubte: r.centres.map(function (x) { return [G.nomCentre(x[0]), x[1]]; }), pregunta: r.dubteCentre && r.dubteCentre.length ? r.dubteCentre.map(G.nomCentre) : null, graus: escriuGraus(r), temps: iguals(r.temps, p.temps) ? null : escriuTemps(r.temps), primer: c.primer ? { versio: c.primer.versio, bpm: c.primer.bpm, compas: c.primer.compas, fase: c.primer.fase, centre: G.nomCentre(c.primer.centre) } : null },
+      temps: escriuTemps(p.temps), real: { compas: p.compas, fase: p.fase, centres: escriuCentres(p), graus: escriuGraus(p), parts: escriuParts(p) },
+      motor: { versio: r.versio, trigat: r.trigat || null, bpm: r.bpm, compas: r.compas, fase: r.fase, afinacio: r.afinacio, greus: r.greus, volum: Math.round(r.volum * 1e4) / 1e4, centres: escriuCentres(r), dubte: r.centres.map(function (x) { return [G.nomCentre(x[0]), x[1]]; }), pregunta: r.dubteCentre && r.dubteCentre.length ? r.dubteCentre.map(G.nomCentre) : null, graus: escriuGraus(r), parts: escriuParts(r), temps: iguals(r.temps, p.temps) ? null : escriuTemps(r.temps), primer: c.primer ? { versio: c.primer.versio, bpm: c.primer.bpm, compas: c.primer.compas, fase: c.primer.fase, centre: G.nomCentre(c.primer.centre) } : null },
       punts: c.punts || null, croma: r.croma, detall: c.detall || null
     };
   }
@@ -55,7 +61,7 @@
   // Del JSON a dades: { real: peça, motor: peça }
   function llegeix(o) {
     var t = llegeixTemps(o.temps), L = t.length - 1, a = llegeixGraus(o.real.graus, o.real.centres, L), tm = o.motor.temps ? llegeixTemps(o.motor.temps) : t, m = llegeixGraus(o.motor.graus, o.motor.centres, tm.length - 1);
-    return { real: { temps: t, acord: a.acord, centre: a.centre, matis: a.matis, baix: a.baix, compas: o.real.compas, fase: o.real.fase }, motor: { temps: tm, acord: m.acord, centre: m.centre, matis: m.matis, baix: m.baix, compas: o.motor.compas, fase: o.motor.fase } };
+    return { real: { temps: t, acord: a.acord, centre: a.centre, matis: a.matis, baix: a.baix, compas: o.real.compas, fase: o.real.fase, parts: llegeixParts(o.real.parts) }, motor: { temps: tm, acord: m.acord, centre: m.centre, matis: m.matis, baix: m.baix, compas: o.motor.compas, fase: o.motor.fase, parts: llegeixParts(o.motor.parts) } };
   }
 
   var API = { FORMAT: FORMAT, escriu: escriu, llegeix: llegeix, escriuGraus: escriuGraus, escriuCentres: escriuCentres };

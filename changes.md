@@ -1,6 +1,6 @@
 # Harmonia: engine history
 
-History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9: 2026-12-28). Site changes only where they shipped with an engine version.
+History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28). Site changes only where they shipped with an engine version.
 
 ## Same recordings, every version
 
@@ -15,9 +15,9 @@ Whole files, no user input, each published version run on the same audio. Chords
 | .6 | same | same | same | La♭ major (wrong) |
 | .7 | same | same | same | La♭ major (wrong) |
 | .8 | same | same | same | asks «La♭ major o Fa menor?» |
-| .9 | same* | same* | same* | same* |
+| .9, .10 | same* | same* | same* | same* |
 
-*.9 checked on the stored analysis (`detall` or beat chroma) of the corpus, not again on the audio.
+*Checked on the stored analysis (`detall` or beat chroma) of the corpus, not again on the audio.
 
 Bold: wrong tempo (4/3 of the real one). 137 for «Rocket Man» is twice the 68 of the chart: right family, wrong octave. The centre of «Elefants» (Re♭ major) and «Rocket Man» (Si♭ major) is right in all versions. «Hello» is in Fa minor.
 
@@ -33,6 +33,32 @@ Three songs are few, and .4 to .8 were developed while looking at them. The Bill
 | 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 |
 | 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 |
 | 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 |
+
+## .10: whole songs and their parts
+
+Reason: the owner's goal of 2026-12-28 (`TODO.md`, 2b). `parts.js` and `estructura.js` are new; `musica` drops the silence at both ends; up to 8 minutes instead of 2.
+
+| | .9 | .10 |
+|---|---|---|
+| Seven older recordings | 84.6 % | 84.7 % |
+| Five whole songs of the bench | 87.2 % | 87.7 % |
+| 890 Billboard songs, whole, annotated bars | 82.0 % | 82.1 % |
+
+RWC not run: the owner has the file.
+
+**The five songs** (speaker 15 cm from the phone, volume 40 %, recorder app, MP3 of 128 kbps). Same annotated beats, a chord network that had not seen the song: chroma of the disc 93.4 %, his recording 91.2 %, and the same songs are the hard ones. With the engine's own beats, 87.7 %: Will You Love Me Tomorrow 98, Unchained Melody 96, Dock of the Bay 93, Ain't No Sunshine 86, I Want You Back 65. So Billboard predicts which chords the engine knows, and only recordings show tempo errors.
+
+Two chords of McGill were wrong, and he decided them by ear: «Dock of the Bay», chorus, E:min(9) is E major; «I Want You Back», second chord of Fm – ? – Db – Ab, Ab:maj/3 is C minor (in the 14 times of the recording G is five times louder than Ab).
+
+Parts found: «Dock» and «Will You», every cut and name right; «Unchained», right with the tempo halved; «Ain't No Sunshine», right parts, two bars early; «I Want You Back», no.
+
+What decided the design, on Billboard:
+
+- Two sections with the same letter have identical chords in 56 % of the pairs, and different lengths in 36 %. Verse and chorus share their chords in 13 % of the songs.
+- Cut cue: with a linear model, 55 % of the cuts; with trees, 61 %.
+- Transposed repeats: in the 12 % of songs that change key, pairs 67 → 78 %.
+- **Averaging the repeats does not improve the chords.** Even with the annotated repeats, only +0.6 points; averaging all the sections with the same letter, −2.4. Adding up the evidence of the repeats found and decoding again: 81.9 → 81.3 % at best. `plega` already shares evidence between beats that look alike anywhere in the song.
+- Forcing every repeat to be identical costs a point on his recordings; the vote with the right to disagree, nothing.
 
 ## Recorder of the page, 2026-12-28 (engine .9, unchanged)
 

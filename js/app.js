@@ -19,11 +19,11 @@
 
   // ── ?solution=1 ──────────────────────────────────────────
   function solucio() {
-    P.innerHTML = '<h1>Quina harmonia té aquesta cançó?</h1><p>Grava\'n uns 45 segons, des que comença una estrofa o una tornada. El web et proposarà el centre tonal i el grau de cada compàs, i tu ho podràs corregir.</p><div id="font"></div><div id="resultat"></div><div id="llista"></div>';
+    P.innerHTML = '<h1>Quina harmonia té aquesta cançó?</h1><p>Grava la cançó sencera i el web et proposarà el centre tonal, les parts que té (estrofa, tornada, pont…) i els acords de cada una. Si només en vols uns acords, amb 45 segons n\'hi ha prou. Ho podràs corregir tot.</p><div id="font"></div><div id="resultat"></div><div id="llista"></div>';
     var res = document.getElementById('resultat'), lli = document.getElementById('llista'), ed = null;
-    T.font(document.getElementById('font'), { max: 90, bo: 45, te: function (g) {
-      if (ed) ed.treu(); ed = null; res.innerHTML = '<p class="ajuda" role="status">Analitzant…</p>';
-      T.analitza(g, {}).then(function (r) { obre({ id: Date.now().toString(36), titol: '', quan: new Date().toISOString(), resultat: r }, g); desa(actual); }).catch(function () { res.innerHTML = '<p class="avis" role="alert">L\'anàlisi ha fallat. Torna-ho a provar amb una altra gravació.</p>'; });
+    T.font(document.getElementById('font'), { max: 480, bo: 45, te: function (g) {
+      if (ed) ed.treu(); ed = null;
+      T.analitza(g, {}, T.progres(res)).then(function (r) { obre({ id: Date.now().toString(36), titol: '', quan: new Date().toISOString(), resultat: r }, g); desa(actual); }).catch(function () { res.innerHTML = '<p class="avis" role="alert">L\'anàlisi ha fallat. Torna-ho a provar amb una altra gravació.</p>'; });
     } });
     var actual = null;
     function desa(c) { var L = M.llista(CLAU).filter(function (x) { return x.id !== c.id; }); L.unshift({ id: c.id, titol: c.titol, quan: c.quan, peça: c.peça, revisio: c.revisio }); M.desaLlista(CLAU, L.slice(0, 60)); pintaLlista(); }
