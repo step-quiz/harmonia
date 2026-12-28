@@ -13,7 +13,7 @@
   var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), taules: require('./taules.js') } : arrel.HARMONIA;
 
   // Canvia-la cada vegada que canviï el resultat: el mode learn compara versions
-  var VERSIO = '2026-12-27.8';
+  var VERSIO = '2026-12-28.9';
   var DURADA_MAX = 120, DURADA_MIN = 8;
 
   function prepara(mostres, freq, avisa) {
@@ -38,7 +38,7 @@
     G.forEach(function (g) {
       var L = g.t.length - 1; g.encaix = g.punts = -1e9; if (L < 6) return; g.X = cromaPerPulsacio(p, g.t);
       (compassos || [4, 3]).forEach(function (n) { g.encaix = Math.max(g.encaix, H.descodifica.encaix(H.descodifica.descodifica(g.X, L, H.taules, { compassos: [n], confiança: false }), g.t)); });
-      g.punts = g.encaix + 8 * Math.log(H.ritme.forca(p.atacs, g.t) + 1e-6);
+      g.punts = g.encaix + 12 * Math.log(H.ritme.forca(p.atacs, g.t) + 1e-6);
     });
     return G.reduce(function (a, b) { return b.punts > a.punts ? b : a; });
   }

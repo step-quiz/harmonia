@@ -35,6 +35,7 @@
     function obre(c, g) {
       if (ed) ed.treu(); actual = c;
       ed = E.obre(res, c, { gravacio: g, desa: desa, extra: function (el) { el.innerHTML = '<label class="titol">Títol<input value="' + T.net(c.titol) + '" placeholder="' + T.net(nom(c)) + '"></label>'; el.querySelector('input').addEventListener('input', function () { c.titol = this.value; desa(c); }); } });
+      if (g && g.video && !c.titol) H.youtube.dades(g.video.id).then(function (d) { if (!d || c.titol) return; c.titol = d.titol + (d.artista ? ', ' + d.artista : ''); var x = actual === c && res.querySelector('.titol input'); if (x) x.value = c.titol; desa(c); });
     }
     pintaLlista();
   }

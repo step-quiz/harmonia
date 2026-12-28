@@ -50,5 +50,26 @@
     });
   }
 
-  H.youtube = { llegeix: llegeix, segons: segons, rellotge: rellotge, posa: posa };
+  // Títol del vídeo i nom del canal → { titol, artista }. «Bruno Mars - The Lazy Song (Official Music Video)» → The Lazy Song, Bruno Mars
+  var SOBRA = /\b(official|oficial|video|v[ií]deo|videoclip|clip|audio|[àá]udio|lyrics?|letra|lletra|visuali[sz]er|remaster(ed)?|remasteri[sz]ed|hd|hq|4k|m\/v|mv)\b/i;
+  function net(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  function pla(s) { return net(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''); }
+  function separa(titol, canal) {
+    var tema = / - Topic$/.test(canal || ''), c = net(canal).replace(/ - Topic$/, ''), t = net(String(titol || '').replace(/[(\[][^()\[\]]*[)\]]/g, function (x) { return SOBRA.test(x) ? ' ' : x; })), m, a;
+    if (/VEVO$/i.test(c)) c = c.replace(/\s*VEVO$/i, '').replace(/([a-zà-ÿ])([A-Z])/g, '$1 $2');
+    c = net(c.replace(/\s+(official|oficial)$/i, ''));
+    t = net(t.split(/\s+[|•]\s+/)[0]); t = net(t.replace(/\s+[-–—]\s+[^-–—]*$/, function (x) { return SOBRA.test(x) && (tema || /\s[-–—]\s/.test(t.slice(0, t.length - x.length))) ? '' : x; }));
+    if (tema) return { titol: t, artista: c };
+    m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(t); if (!m) return { titol: t.replace(/^["«“](.+)["»”]$/, '$1'), artista: c };
+    a = pla(m[2]) && pla(m[2]) === pla(c); return { titol: net(a ? m[1] : m[2]).replace(/^["«“](.+)["»”]$/, '$1'), artista: net(a ? m[2] : m[1]) };
+  }
+  // Demana a YouTube (oEmbed, sense clau) com es diu el vídeo. Si no es pot saber, torna null i els camps queden com estaven
+  var sabuts = {};
+  function dades(id) {
+    if (!id || !window.fetch) return Promise.resolve(null);
+    if (!sabuts[id]) sabuts[id] = window.fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id)).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (o) { return o.title ? separa(o.title, o.author_name) : null; }).catch(function () { delete sabuts[id]; return null; });
+    return sabuts[id];
+  }
+
+  H.youtube = { separa: separa, dades: dades, llegeix: llegeix, segons: segons, rellotge: rellotge, posa: posa };
 })(window.HARMONIA = window.HARMONIA || {});

@@ -42,9 +42,25 @@ Tried, none shipped:
 
 The odd songs have now been used once as a test: do not tune on them.
 
+## «The Lazy Song» (2026-12-28): two recordings, engine .9
+
+`corpus/2026-12-28.json`, same song and external speaker: through the page (YouTube + phone microphone) and with a separate recorder app. Charts: B F# E over and over (2+2+4 beats), twice B D# E, once C#m D#m E F#.
+
+| | page's recording | recorder app |
+|---|---|---|
+| .8 in the page, as he got it | 60.3 % | not run |
+| .8 repeated here | 65.8 % | 91.7 % |
+| .9 | 75.5 % | 91.7 % |
+
+- .8 put the beats half a beat early in the page's recording (off-beat strumming louder than the beat), so every F# was split. .9 gives the onsets their old weight back in `triaGraella` (8 -> 12). RWC: identical figures in development and test; right half in 15/15 slow development songs with 8 to 16, fewer below 8. The threshold for this song is 10.2, so the margin is small.
+- Still wrong in both: D# major read as G#m or F#, and some F# read as B (6 of 26 beats in the app's recording, nearly all in the page's). Idea, not tried: average the chroma over the repeats of the loop before deciding.
+- The page's own recording gives worse chords than the app's even on the right grid (fair comparison, both from `detall`: 75.5 % against 88.3 %; the rounding of `detall` costs the app's recording 3.4 points). Echo cancellation, noise suppression and gain were off. Cause unknown; one song only.
+- He had saved the proposal unreviewed, so the page showed 100 %.
+
 ## Never checked
 
 - [ ] The page's own microphone on a real phone: only simulated. Files recorded with another app do work.
+- [ ] Title and artist from oEmbed: CORS checked for the origin of the site with an external tester (2026-12-28); in the page, tested with a stand-in of the answer.
 - [ ] YouTube: only tested against a stand-in of its API. On iPhone, playing the video with the microphone open may lower or spoil its sound.
 - [ ] iPhone in general: recording, playback with the ring switch off, IndexedDB.
 

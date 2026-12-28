@@ -120,6 +120,8 @@ Safari deletes all of it after seven days without a visit: the JSON must be copi
 
 ## YouTube
 
+Title and artist come from `https://www.youtube.com/oembed` (no key; it answers CORS with the caller's origin). `separa()` in `js/youtube.js` splits «Artist - Title (Official Video)»; tests in `tests/test-youtube.js`. Only empty fields, or fields the site itself had filled (`c.auto`), are written.
+
 A page cannot read the sound of an embedded video. The site plays it and listens through the microphone, and stores the second where the excerpt starts. YouTube's rules: the player must be visible, at least 200 × 200 px, with nothing on top; no downloading or separating audio; the `Referer` header must be sent (hence the `referrer` meta).
 
 ## Sources

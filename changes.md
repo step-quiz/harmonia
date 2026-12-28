@@ -15,10 +15,18 @@ Whole files, no user input, each published version run on the same audio. Chords
 | .6 | same | same | same | La♭ major (wrong) |
 | .7 | same | same | same | La♭ major (wrong) |
 | .8 | same | same | same | asks «La♭ major o Fa menor?» |
+| .9 | same* | same* | same* | same* |
+
+*.9 checked on the stored analysis (`detall` or beat chroma) of the corpus, not again on the audio.
 
 Bold: wrong tempo (4/3 of the real one). 137 for «Rocket Man» is twice the 68 of the chart: right family, wrong octave. The centre of «Elefants» (Re♭ major) and «Rocket Man» (Si♭ major) is right in all versions. «Hello» is in Fa minor.
 
 Three songs are few, and .4 to .8 were developed while looking at them. The Billboard figures below are the independent check.
+
+## .9 (2026-12-28)
+
+- `analisi.js`, `triaGraella`: onset weight 8 → 12, as before .7. It only matters below 95 bpm, to choose between the beat and the off-beat. «The Lazy Song» through the page: beats no longer half a beat early, chords 65.8 % → 75.5 %; same song from a recorder app: 91.7 % in both. RWC development 79.0 % and test 81.1 %: identical.
+- Site: title and artist are filled from the YouTube link.
 
 ## Held-out Billboard songs
 

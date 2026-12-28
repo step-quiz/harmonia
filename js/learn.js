@@ -48,10 +48,20 @@
       el.innerHTML = '<details class="escriu"><summary>Vols escriure tu una progressió?</summary><form class="prog"><label>Progressió<input name="text" placeholder="I V vi IV" autocapitalize="off" autocorrect="off" spellcheck="false"></label><label>Des del compàs<input name="des" class="curt" type="number" min="1" value="1"></label><label>Fins al compàs<input name="fins" class="curt" type="number" min="1" placeholder="el final"></label><button type="submit">Reparteix-la</button></form><p class="ajuda">Cada acord ocupa un compàs. Si n\'hi ha dos en un compàs, separa els compassos amb barres: I | V | vi | IV V.</p><p class="missatge" role="status"></p></details>' +
         '<h2>Quina cançó és?</h2><div class="dades"><label>Títol<input data-c="titol"></label><label>Artista<input data-c="artista"></label><label>Enllaç de YouTube<input data-c="url" type="url"></label><label>El fragment comença a<input data-c="inici" class="curt" placeholder="0:45"></label><label class="ample">Vols dir-me res més d\'aquesta cançó?<textarea data-c="notes" rows="2"></textarea></label></div><div class="fila"><button type="button" class="gros" data-q="desa">Confirma-ho i desa</button></div><div class="compara"></div>';
       function $(s) { return el.querySelector(s); }
-      ['titol', 'artista', 'notes'].forEach(function (k) { $('[data-c=' + k + ']').value = c[k] || ''; $('[data-c=' + k + ']').addEventListener('input', function () { c[k] = this.value; desa(c, null); }); });
+      ['titol', 'artista', 'notes'].forEach(function (k) { $('[data-c=' + k + ']').value = c[k] || ''; $('[data-c=' + k + ']').addEventListener('input', function () { c[k] = this.value; if (c.auto) delete c.auto[k]; desa(c, null); }); });
       $('[data-c=url]').value = c.video ? c.video.url : ''; $('[data-c=inici]').value = c.video && c.video.inici ? H.youtube.rellotge(c.video.inici) : '';
       function video() { var url = $('[data-c=url]').value.trim(), v = H.youtube.llegeix(url), t = $('[data-c=inici]').value, ini = t ? H.youtube.segons(t) : v ? v.inici : 0, vell = c.video; c.video = v ? { url: url, id: v.id, inici: vell && vell.id === v.id && Math.round(vell.inici) === Math.round(ini) ? vell.inici : ini } : null; }
-      ['url', 'inici'].forEach(function (k) { $('[data-c=' + k + ']').addEventListener('input', function () { video(); desa(c, null); }); });
+      ['url', 'inici'].forEach(function (k) { $('[data-c=' + k + ']').addEventListener('input', function () { video(); desa(c, null); if (k === 'url') omple(); }); });
+      // Títol i artista surten del vídeo. No toca mai el que ha escrit la persona; si canvia l'enllaç, refà el que havia posat el web (c.auto)
+      function omple() {
+        var id = c.video && c.video.id; if (!id) return;
+        H.youtube.dades(id).then(function (d) {
+          if (!d || !c.video || c.video.id !== id) return; var fet = false; c.auto = c.auto || {};
+          ['titol', 'artista'].forEach(function (k) { if (d[k] && c[k] !== d[k] && (!String(c[k] || '').trim() || c.auto[k] === c[k])) { c[k] = c.auto[k] = d[k]; $('[data-c=' + k + ']').value = d[k]; fet = true; } });
+          if (fet) desa(c, null);
+        });
+      }
+      omple();
 
       $('form').addEventListener('submit', function (e) {
         e.preventDefault(); var p = ui.peça(), mis = $('.missatge'), C = H.graella.compassos(p), des = Math.max(1, +this.des.value || 1), fins = +this.fins.value || Infinity, i0 = 0; while (i0 < C.length && C[i0].num < des) i0++;
