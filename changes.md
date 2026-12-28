@@ -34,6 +34,15 @@ Three songs are few, and .4 to .8 were developed while looking at them. The Bill
 | 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 |
 | 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 |
 
+## Recorder of the page, 2026-12-28 (engine .9, unchanged)
+
+Reason: with the same song and the same Bluetooth speaker, the page gave 75.5 % of the chords and a recorder app 88.3 %. Compared through `detall`, one pair of recordings:
+
+- The page lost about 20 ms every 3–4 s from second 30 on, 0.3 s in all; the app lost nothing. It fits Chrome's code: the recorder was a Web Audio graph with a silent output, and after 30 s of silence the output becomes a software clock. Simulated on Billboard, a loss like that costs no chords, but it shifts the grid against the video. Not reproduced on a computer.
+- The page's sound had another colour, fixed during the whole song: pitch classes from −5 to +4.5 dB against the app's. That explains about two thirds of the errors on F#. Suspected cause: Chrome for Android opening the microphone of the Bluetooth speaker (call mode). Not confirmed: he has to record again.
+
+What changed: `README.md`, «Microphone». On a computer, with the audio output stalled 150 ms every 60 blocks, similarity with the original sound (correlation): old recorder 0.61–0.73, new one 0.98–0.99.
+
 ## .9 (2428c29)
 
 Reason: «The Lazy Song» (`corpus/2026-12-28.json`), one song and one external speaker, recorded twice. In the page's recording the beats were half a beat early, because the off-beat strumming is louder than the beat, and every F# was split.
@@ -125,6 +134,8 @@ By song, the ten first RWC songs gained little from .1 to .8 (80.1 → 81.0 % of
 - Training the chord network with false bass notes and very uneven gains, to imitate the speaker: six variants, ±0.3 points everywhere, Fa m no better.
 - The share of doubts as a detector of a wrong tempo: it does not tell right from wrong grids.
 - Always offering the relative key when the centre is doubtful: +1 point at 30 s, nothing at 60 s.
+
+**Against the colour of the recording:** 12 gains per song, estimated from a first pass, and a second pass with them. On Billboard songs with a random fixed gain of 3 dB per pitch class (cost: 2.2 points of chords, 4.8 of centre) it recovers about half; on the page's recording of «The Lazy Song», nothing.
 
 **Others:** leaning towards minor (+10 points in minor, −3 in major; the owner chose to be asked); neighbouring chords and degree as features for the bass (+2 points, not worth it).
 

@@ -5,9 +5,27 @@
 ## Steps
 
 - [ ] **1. Engine, `?solution=1`, `?learn=1`.** Built. Done when 10–15 songs are in `corpus/` and the accuracy on them is known. Now: 4 songs, 6 recordings.
-- [ ] **2. Improve the engine with the corpus.** In progress, one song at a time (`corpus/README.md`). The learn mode must also tell the shortest useful recording and the best length.
+- [ ] **2. Improve the engine with the corpus.** In progress: the bench of 20 songs (below). Other songs, one at a time (`corpus/README.md`). The learn mode must also tell the shortest useful recording and the best length.
 - [ ] **3. Bank of songs and quiz** (default mode, for amateur pianists). Bank = verified learn songs turned into one JSON. Needs the exact alignment between the chart and the video: `video.inici` is within a few tenths of a second; plan a «tap on the first beat» tool.
 - [ ] **4. `?secondvoice=1`** for amateur singers. Non-obvious voices (common tones, pedal, chromatic line, ostinato) are shortest paths over chord tones with a different cost for each kind. Thirds, sixths and motif repetition need the melody: proposal, not yet decided, that the singer sings it alone into the microphone (monophonic pitch tracking), kept in the browser and never published.
+
+## Bench of 20 songs
+
+Approved by the owner on 2026-12-28. Twenty pop, rock and soul songs recorded once by him through his Bluetooth speaker, so that every version of the engine is tested on the same real sound. The list, with links and lengths, is in his review page (private artifact «Harmonia: banc de proves amb 20 cançons»).
+
+Now: he records them with the recorder app and attaches them to the chat, five at a time. Next, for whoever receives them:
+
+1. `detalla` of each file; fit the chart to it; bars where two sources disagree, or that do not fit, go to a short list with their second, and he decides them by ear. They do not count until then.
+2. `tools/banc.js`: table of the engine per song and mean. Then the GitHub workflow: the 12 songs on every push to `main`, and on any branch from a button (`workflow_dispatch`). He pastes the file by hand.
+3. Five of the songs again, from the YouTube link with the new recorder.
+
+Rules:
+
+- **12 to work with, 8 closed.** Of the closed ones only the mean is looked at, once per version, just before publishing. Their answers and `detall` never enter the repository, which is public: he keeps the file and attaches it. Do not write here which ones they are.
+- **When a change ships:** the mean of the 12 rises, and neither Billboard nor RWC drops. If the rise is under 2 points, Billboard decides: with 20 songs, 1–2 points are noise (93 of RWC: 0.5–1; 442 of Billboard: under 0.5). If the mean of the 8 drops by more than 2 points, it does not ship.
+- **Twenty songs do not train a network.** They measure, tune the few parameters that have a musical reading, and show how his equipment colours the sound. Later: retrain on the usual songs coloured in the same way, after correcting the 10 of them whose annotation is a semitone off.
+- **Answers:** McGill Billboard (10 songs), the annotations of New York University (7; no licence stated: never commit their files, only the checked answer in degrees) and, for the 3 newest, voted tabs that agree.
+- **Recording:** speaker and phone always in the same place, half volume, the app he used for «The Lazy Song», no noise reduction or automatic gain, WAV or MP3 of 128 kbps or more, one file per song, the version of the list. He keeps the files. How much the place of the phone changes the sound is still open (point C2 of the review page).
 
 ## Closed decisions
 
@@ -31,9 +49,9 @@ Taken by the owner. Do not propose them again.
 
 Most useful first. Figures and failed attempts: `changes.md`.
 
-- [ ] **Weak chords in a loop.** «The Lazy Song» repeats B F# E and B D# E: many F# are read as B, and D# major as G#m. Idea proposed to the owner on 2026-12-28, waiting for his answer: average the chroma over the repeats of the loop before deciding, beyond the ±4 beats of `plega`.
+- [ ] **Weak chords in a loop.** «The Lazy Song» repeats B F# E and B D# E: many F# are read as B, and D# major as G#m. Idea proposed to the owner on 2026-12-28, waiting for his answer: average the chroma over the repeats of the loop before deciding, beyond the ±4 beats of `plega`. Tried apart: in the page's recording of that song F# still comes out as B; it can only help when the sound is good.
 - [ ] **Chords with the 3rd or the 5th in the bass** (69 % and 46 % right in RWC, against 83 % with the root). Without the bass they rise to 85 % and 72 %, but root-position chords fall to 71 %.
-- [ ] **The page's own recording is worse than a recorder app's**: same song and speaker, 75.5 % against 88.3 % of the chords (.9, both from `detall`). Echo cancellation, noise suppression and gain were off. The owner also heard the music sound strange when the page opened the microphone. Cause unknown: ask whether the speaker is Bluetooth (Android may switch it to call mode).
+- [ ] **The page's own recording was worse than a recorder app's**: same song and Bluetooth speaker, 75.5 % against 88.3 % of the chords. The recorder was rewritten on 2026-12-28 (`changes.md`) and has not been measured on his phone. First check: «The Lazy Song» again, from the same video. In the JSON, `so.microfon` must be «Speakerphone», `so.perdut` under about 100, and `so.espectre` must have sound above 8 kHz. The answer of that song is already in `corpus/2026-12-28.json`.
 - [ ] **Beat or off-beat**: right in .9 for that song by a small margin (onset weight 12; it needs 10.2).
 - [ ] **Centre in natural minor and Mixolydian**: right only half of the time (table in `README.md`). Few such songs in the corpora: it needs the owner's. Suggested next: «Royals» (Lorde).
 - [ ] Octave of the tempo: slow songs come out doubled (137 for 68). The user fixes it with one tap («la meitat»). Tried on the Billboard: beats per chord barely help to choose the level (77 % → 79 % right), and songs at 60–75 bpm would still be doubled. If his JSON files show it often (`motor.primer` against `real`), lower the prior of `ritme.js`.
@@ -47,6 +65,6 @@ Most useful first. Figures and failed attempts: `changes.md`.
 - [ ] Texts of the pages: drafts, not read by the owner yet.
 - [ ] Licence: no `LICENSE` or `LLICENCIA.md`. Ask whether it is the one of the other sites.
 - [ ] Ask the owner: in his reviewed JSON of «Hello» (external speaker; not in `corpus/`) he confirmed bars that seem half a bar late against the chart. The corpus keeps the chart's.
-- [ ] Never checked on a real phone: tapping the bars with a finger. Recording from the page works on his Android (two songs).
+- [ ] Never checked on a real phone: tapping the bars with a finger. Recording from the page worked on his Android (two songs) with the recorder used until 2026-12-28.
 - [ ] Title and artist from YouTube: the permission of the server is checked for the site's origin; in the page, only tested with a stand-in.
-- [ ] Never checked on iPhone: recording, playback with the ring switch off, IndexedDB, and the sound of the video while the microphone is open.
+- [ ] Never checked on iPhone: recording (which of the types of `MENES`, in `js/so.js`, passes the test there), playback with the ring switch off, IndexedDB, and the sound of the video while the microphone is open.

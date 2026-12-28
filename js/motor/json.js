@@ -11,7 +11,10 @@
 //   ajustos  el que ha dit l'usuari dels compassos (opcions d'analitza, a analisi.js): ppm, compassos, fase, uns…; null si res
 //   croma    el que ha sentit el motor, 12 caràcters per pulsació (analisi.js, empaqueta)
 //   detall   el mateix abans de triar el tempo, i la corba d'atacs (analisi.js, detalla): permet refer tota l'anàlisi sense l'àudio
-//   so       com ha arribat el so del micròfon: saturat, part de les mostres retallades (0–1), i els processaments del mòbil (false: desactivats)
+//   so       com ha arribat el so. saturat: part de les mostres retallades (0–1) · eco, soroll, guany: processaments del mòbil (false: desactivats) ·
+//            gravadora: la manera de gravar (js/so.js) · microfon: el que s'ha fet servir; microfons: tots els que hi havia · perdut: mil·lisegons
+//            que hi ha de menys, segons el rellotge · espectre: el nivell de 24 terços d'octava, de 50 Hz a 10 kHz, en dB per sota del més fort.
+//            D'un fitxer, només l'espectre. Fins al 2026-12-28, només saturat, eco, soroll, guany i freq
 // ════════════════════════════════════════════════════════
 (function (arrel) {
   'use strict';

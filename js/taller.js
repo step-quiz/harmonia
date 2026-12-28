@@ -71,17 +71,22 @@
       if (max < 0.004) return avis('Gairebé no se sent res. Acosta el mòbil a l\'altaveu, o apuja el volum, i torna-ho a provar.');
       feina.innerHTML = ''; tria.hidden = false; op.te(g);
     }
-    // Panell de gravació: temps, volum i botons
+    // Panell de gravació: temps, volum i botons. comença: { quan(ja, ajuda), mostra(segons), para(), fi(gravacio), cancela() }
     function panell(comença) {
       var p = crea('<div class="grava"><div class="temps" role="timer">0:00</div><div class="volum"><span></span></div><p class="ajuda"></p><div class="fila"><button type="button" class="gros" data-q="fi" disabled>Atura i analitza</button><button type="button" class="enllac" data-q="no">Cancel·la</button></div></div>');
       feina.appendChild(p); tria.hidden = true;
       var t = p.querySelector('.temps'), v = p.querySelector('.volum span'), a = p.querySelector('.ajuda'), fi = p.querySelector('[data-q=fi]'), rel = null, m = null;
       a.textContent = 'Obrint el micròfon…';
-      function atura(be) { clearInterval(rel); if (!m) return; var x = m; m = null; viu = null; if (be) { var g = x.atura(); p.remove(); comença.fi(g); } else { x.tanca(); if (comença.cancela) comença.cancela(); p.remove(); tria.hidden = false; } }
-      fi.addEventListener('click', function () { atura(true); }); p.querySelector('[data-q=no]').addEventListener('click', function () { if (m) atura(false); else { p.remove(); tria.hidden = false; } });
+      function atura(be) {
+        clearInterval(rel); if (!m) return; var x = m; m = null; viu = null;
+        if (!be) { x.tanca(); if (comença.cancela) comença.cancela(); p.remove(); tria.hidden = false; return; }
+        if (comença.para) comença.para(); a.textContent = 'Preparant la gravació…'; p.querySelector('.fila').remove();
+        x.atura().then(function (g) { p.remove(); comença.fi(g); }, function () { avis('No s\'ha pogut llegir la gravació. Torna-ho a provar, o tria un fitxer.'); });
+      }
+      fi.addEventListener('click', function () { atura(true); }); p.querySelector('[data-q=no]').addEventListener('click', function () { if (m) return atura(false); if (comença.cancela) comença.cancela(); p.remove(); tria.hidden = false; });
       H.so.micro(function (x) { v.style.width = Math.round(100 * Math.sqrt(x)) + '%'; }).then(function (x) {
         if (!p.isConnected) return x.tanca();
-        m = viu = x; comença.quan(function () {
+        m = viu = x; x.tallat = function () { atura(x.segons() > 0); }; comença.quan(function () {
           x.comença(); fi.disabled = false;
           rel = setInterval(function () { var n = x.segons(); t.textContent = Y.rellotge(n); a.textContent = n < op.bo ? 'Continua gravant fins a ' + Y.rellotge(op.bo) + ', si pots.' : 'Ja n\'hi ha prou. Pots aturar quan vulguis.'; if (comença.mostra) comença.mostra(n); if (n >= op.max) atura(true); }, 200);
         }, a);
@@ -110,8 +115,8 @@
             panell({
               quan: function (comença, ajuda) { enTocar = comença; vid.toca(ini); setTimeout(function () { if (enTocar) ajuda.textContent = 'Prem el botó de reproducció del vídeo.'; }, 1800); },
               // El rellotge del vídeo arriba amb retard: la mesura bona és de les més grans
-              mostra: function (n) { mides.push(vid.temps() - n); }, cancela: function () { vid.atura(); ja.hidden = false; },
-              fi: function (g) { vid.atura(); mides.sort(function (a, b) { return a - b; }); g.origen = 'youtube'; g.video = { url: url, id: v.id, inici: Math.round(100 * (mides.length ? mides[Math.floor(mides.length * 0.9)] : ini)) / 100 }; lliura(g); }
+              mostra: function (n) { mides.push(vid.temps() - n); }, cancela: function () { vid.atura(); ja.hidden = false; }, para: function () { vid.atura(); },
+              fi: function (g) { mides.sort(function (a, b) { return a - b; }); g.origen = 'youtube'; g.video = { url: url, id: v.id, inici: Math.round(100 * (mides.length ? mides[Math.floor(mides.length * 0.9)] : ini)) / 100 }; lliura(g); }
             });
           });
         }).catch(function () { avis('No s\'ha pogut connectar amb YouTube.'); });

@@ -26,7 +26,7 @@ js/editor.js          Shared by both: the whole proposal at once (centre, bars, 
 js/taller.js          Its parts: audio sources, worker calls, player, sheet to correct a bar, one-by-one doubts, bar adjustments
 js/graella.js         The chord chart: 4 bars per row, cursor, differences
 js/colors.js          Degree colours: default palette, editable legend, on/off
-js/so.js              Microphone, file decoding, WAV, chord and click synthesis, mix
+js/so.js              Microphone and recorder, file decoding, sound colour, WAV, chord and click synthesis, mix
 js/youtube.js         IFrame player, URL parsing, title and artist of a video
 js/magatzem.js        localStorage lists and IndexedDB recordings
 js/worker.js          Runs the engine off the main thread; if the browser refuses it, taller.js runs it in the page
@@ -56,6 +56,15 @@ The owner's rule: **the site proposes everything first; he confirms, corrects or
 5. Learn mode only: the song is saved as a draft at once, with its audio. «Confirma-ho i desa» scores the engine against the answer and queues the duration curve, which runs on a worker of its own and resumes by itself if the page was closed (`mesura` in `learn.js`). Only confirmed songs go into the JSON. A song saved as it came out is «sense repassar» (`E.repassada`): no duration curve, no accuracy on show, and a later «Torna a analitzar-les totes» replaces it with the new proposal, because its answer was only the old one.
 
 `primer` keeps metre, tempo and centre of the first proposal, and `revisio` what he did with it: without them, a song whose bars he had to fix would look like a success.
+
+## Microphone
+
+`micro()` in `js/so.js`, used by `panell()` in `js/taller.js`. It asks for raw sound: no echo cancellation, noise suppression or automatic gain.
+
+- **Which microphone** (`quinMicro`). When a Bluetooth device with a microphone is connected, Chrome for Android opens that one by default, even for raw sound, and a Bluetooth speaker then switches to call mode. The page asks by `deviceId` for «Speakerphone», Chrome's name for the phone's own microphone. Names are hidden until there is permission: the first time it opens the default one, reads the names, and opens the right one if it was another (1.5 s more). On a computer it only intervenes if the default is Bluetooth.
+- **How it records.** MediaRecorder, uncompressed (`audio/webm;codecs=pcm`); if not, Opus or AAC. It keeps the first type that passes a 0.3 s test of recording and decoding. Web Audio sample by sample (`ambMostres`) is the fallback only: the microphone fills a short queue that is emptied at the pace of the audio output, and blocks are lost when the output stalls. Besides, after 30 s of silent output Chrome swaps the device for a software clock (`SilentSinkSuspender`). The volume meter still uses Web Audio, apart from the recording.
+- The elapsed time comes from `performance.now()`, not from the samples received, so lost sound cannot shift `video.inici`. The screen is kept on.
+- `so` in the learn JSON says which microphone and recorder were used, how many ms are missing and the colour of the sound (header of `js/motor/json.js`). Nothing above 4 or 8 kHz in `so.espectre` means call mode.
 
 ## Engine
 
@@ -92,7 +101,7 @@ With automatic beats (another tracker's) chords drop by about 3 points.
 
 **RWC Popular**, 93 studio recordings with the engine's own beats, first 120 s, .9: chords 79 % (50 songs) and 81 % (43 songs), tempo right in 91 of 93 (octaves count as right), centre in 31 of 46. By the bass of the chord, on the 50 development songs: root 83 %, 3rd 69 %, 5th 46 %.
 
-**Through a loudspeaker and a microphone**: four songs, six recordings, in `corpus/`; figures with `node tools/avalua-corpus.js`. An external speaker and a separate recorder app give 88–95 % of the chords; the page's own recording, 75 % (one song); the phone's own speaker, 63 % (one song).
+**Through a loudspeaker and a microphone**: four songs, six recordings, in `corpus/`; figures with `node tools/avalua-corpus.js`. An external speaker and a separate recorder app give 88–95 % of the chords; the page's own recording, 75 % (one song, with the recorder used until 2026-12-28; the present one is not measured yet); the phone's own speaker, 63 % (one song).
 
 The centre has a ceiling: loops such as La m–Fa–Do–Sol are heard as major or as minor by different people, and the chords alone do not settle it.
 
