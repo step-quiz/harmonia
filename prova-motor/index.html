@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Prova de desplegament · Harmonia</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    main { padding-top: clamp(1rem, 6vh, 4rem); }
+    dl { margin: 1.6rem 0; border-top: 1px solid var(--linia); }
+    dl div { display: flex; flex-wrap: wrap; gap: .25rem 1rem; border-bottom: 1px solid var(--linia); padding: .9rem 0; }
+    dt { color: var(--gris); flex: 0 0 10rem; }
+    dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header class="dalt">
+    <a class="marca" href="../"><img src="../favicon.svg" width="26" height="26" alt="">Harmonia</a>
+    <span class="mode">Prova 001</span>
+  </header>
+  <main>
+    <h1>Prova de desplegament</h1>
+    <p>El navegador ha rebut la pàgina del ZIP 001.</p>
+    <noscript><p class="avis">Activa el JavaScript per comprovar el motor.</p></noscript>
+    <p id="avis" class="avis" hidden></p>
+    <dl aria-live="polite">
+      <div><dt>Domini</dt><dd id="domini">—</dd></div>
+      <div><dt>Versió del motor</dt><dd id="versio">—</dd></div>
+      <div><dt>Mòduls carregats</dt><dd id="moduls">—</dd></div>
+    </dl>
+    <nav class="fila" aria-label="Modes d’Harmonia" id="modes" hidden>
+      <a class="boto gros" href="../?solution=1">Analitza una cançó</a>
+      <a class="boto" href="../?learn=1">Obre el mode learn</a>
+    </nav>
+    <p class="ajuda">Aquesta prova comprova la càrrega dels fitxers del motor. No accedeix al micròfon ni a les gravacions.</p>
+  </main>
+  <script>
+    const host = location.hostname;
+    const produccio = host === 'harmonia.step-quiz.net';
+    document.getElementById('domini').textContent = host || 'Fitxer local';
+    if (produccio) {
+      const avis = document.getElementById('avis');
+      avis.textContent = 'Ets al web de producció. Obre la previsualització de la branca de proves a Cloudflare Pages.';
+      avis.hidden = false;
+    }
+  </script>
+  <script src="../js/motor/senyal.js"></script>
+  <script src="../js/motor/ritme.js"></script>
+  <script src="../js/motor/descodifica.js"></script>
+  <script src="../js/motor/taules.js"></script>
+  <script src="../js/motor/analisi.js"></script>
+  <script>
+    const motor = window.HARMONIA || {};
+    const noms = ['senyal', 'ritme', 'descodifica', 'taules', 'analisi'];
+    const falten = noms.filter(nom => !motor[nom]);
+    const versio = motor.analisi && motor.analisi.VERSIO;
+    document.getElementById('versio').textContent = versio || 'No disponible';
+    const resultat = document.getElementById('moduls');
+    resultat.textContent = (noms.length - falten.length) + ' de ' + noms.length;
+    if (falten.length) {
+      resultat.className = 'avis';
+      resultat.textContent += ' · Revisa ' + falten.join(', ');
+    }
+    document.getElementById('modes').hidden = produccio || !versio || falten.length > 0;
+  </script>
+</body>
+</html>
