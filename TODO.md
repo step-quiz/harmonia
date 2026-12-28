@@ -42,6 +42,10 @@ Tried, none shipped:
 
 The odd songs have now been used once as a test: do not tune on them.
 
+## Offline experiment 003 (2026-12-28) · engine unchanged
+
+See [paired results and replay](tools/greus/README.md). Local continuous bass weighting before pooling improved some inversion strata but reduced overall triad accuracy by 0.24 / 0.20 points at 30 / 60 s. A separate auxiliary inversion loss gave no reliable degree gain. Keep the 002 control. The next proposed check is a missed change on beat three of an otherwise confident four-beat chord, with the owner reviewing any suggested split. No approval to change the UI is implied.
+
 ## Never checked
 
 - [ ] The page's own microphone on a real phone: only simulated. Files recorded with another app do work.

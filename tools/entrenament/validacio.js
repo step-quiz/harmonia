@@ -7,7 +7,7 @@ const C = require('./centre.js'), U = require('./dubtes.js');
 const { dades, retall, croma, clau, empremta, verifica, verificaExportacio } = require('./dades.js');
 const { baixos, mesura } = require('../mesura.js');
 
-function* fragments({ M, T, X }, us, index, historic) {
+function* fragments({ M, T, X }, us, index, historic, decoder = D) {
   for (const s of M) {
     if (s.us !== us) continue;
     const ref = C.referencia(s.b);
@@ -19,7 +19,7 @@ function* fragments({ M, T, X }, us, index, historic) {
         continue;
       }
       const Y = croma(X, s, i0, i1);
-      const z = D.descodifica(Y, L, T, { confiança: !historic });
+      const z = decoder.descodifica(Y, L, T, { confiança: !historic });
       const mostra = { fila, b, z, Y, ref, baix: s.baix.slice(i0, i1) };
       if (!historic) {
         mostra.q = C.mostra(z, b, ref);
@@ -32,9 +32,9 @@ function* fragments({ M, T, X }, us, index, historic) {
   }
 }
 
-function calibra(data, index) {
+function calibra(data, index, decoder = D) {
   const centres = [], errors = [];
-  for (const { fila, q, trossos } of fragments(data, 'calibratge', index, false)) {
+  for (const { fila, q, trossos } of fragments(data, 'calibratge', index, false, decoder)) {
     if (fila.exclos || fila.i1 - fila.i0 < 16) continue;
     if (q.y !== null) centres.push(q);
     if (fila.seg === 60) errors.push(...trossos);
@@ -111,5 +111,5 @@ function executa(folder, nom = 'resultats.json') {
   fs.writeFileSync(desti, JSON.stringify(result) + '\n', { flag: 'wx' });
   return result;
 }
-module.exports = { pregunta, dubtes, executa };
+module.exports = { pregunta, dubtes, executa, fragments, calibra, puntua };
 if (require.main === module) executa(process.argv[2], process.argv[3]);
