@@ -47,6 +47,8 @@
   //    sortida s'encalla, la cua es desborda i es perd so; i Chrome, després de 30 s de sortida en silenci, la canvia per un rellotge de programa.
   function descodifica(b, freq) { var O = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new O(1, 1, freq); return new Promise(function (si, no) { var p = c.decodeAudioData(b, si, no); if (p && p.then) p.then(si, no); }); }
   function mono(a, n) { if (a.numberOfChannels === 1) return a.getChannelData(0).subarray(0, n); var x = new Float32Array(n), c, i, d; for (c = 0; c < a.numberOfChannels; c++) { d = a.getChannelData(c); for (i = 0; i < n; i++) x[i] += d[i] / a.numberOfChannels; } return x; }
+  // Dos minuts de so sense comprimir són 23 MB. Quan ja no calen es tornen de seguida, sense esperar que el navegador faci neteja
+  function allibera(x) { try { if (x.buffer.transfer) x.buffer.transfer(0); } catch (e) { /* ja ho farà el navegador */ } }
   function ambFitxer(f, mena) {
     var m = null, fi = null, p = f.getAudioTracks()[0], freq = p.getSettings && p.getSettings().sampleRate || 48000;
     return {
@@ -56,7 +58,7 @@
         fi = new Promise(function (si, no) { m.onstop = function () { si(new Blob(L, { type: mena })); }; m.onerror = function () { no(new Error('gravadora')); }; });
         m.ondataavailable = function (e) { if (e.data && e.data.size) L.push(e.data); }; m.start(1000);
       },
-      para: function () { if (m.state !== 'inactive') m.stop(); return fi.then(function (b) { return b.arrayBuffer(); }).then(function (b) { return descodifica(b, freq); }).then(function (a) { return { x: mono(a, a.length), freq: a.sampleRate }; }); }
+      para: function () { if (m.state !== 'inactive') m.stop(); var p = fi; m = fi = null; return p.then(function (b) { return b.arrayBuffer(); }).then(function (b) { return descodifica(b, freq); }).then(function (a) { return { x: mono(a, a.length), freq: a.sampleRate }; }); }
     };
   }
   // Sense comprimir, si es pot. Cada mena es prova amb un tros curt: hi ha navegadors que graven coses que després no saben llegir
@@ -124,8 +126,8 @@
           atura: function () {
             var t = r.segons(), p = g.para(); tanca();
             return p.then(function (s) {
-              var y = H.senyal.remostreja(s.x, s.freq, FREQ);
-              return { mostres: y, freq: FREQ, ajustos: { saturat: Math.round(1e4 * H.senyal.saturat(s.x)) / 1e4, eco: aj.echoCancellation, soroll: aj.noiseSuppression, guany: aj.autoGainControl, freq: s.freq, gravadora: g.nom, microfon: pista.label, microfons: o.noms, perdut: Math.round(1000 * (t - s.x.length / s.freq)), espectre: espectre(y) } };
+              var y = H.senyal.remostreja(s.x, s.freq, FREQ), n = s.x.length, sat = H.senyal.saturat(s.x); allibera(s.x);
+              return { mostres: y, freq: FREQ, ajustos: { saturat: Math.round(1e4 * sat) / 1e4, eco: aj.echoCancellation, soroll: aj.noiseSuppression, guany: aj.autoGainControl, freq: s.freq, gravadora: g.nom, microfon: pista.label, microfons: o.noms, perdut: Math.round(1000 * (t - n / s.freq)), espectre: espectre(y) } };
             });
           }
         };
@@ -139,7 +141,7 @@
     return f.arrayBuffer().then(function (b) {
       var C = window.AudioContext || window.webkitAudioContext, ctx = new C();
       return new Promise(function (si, no) { var p = ctx.decodeAudioData(b, si, no); if (p && p.then) p.then(si, no); }).then(function (a) {
-        var y = H.senyal.remostreja(mono(a, Math.min(a.length, Math.floor(max * a.sampleRate))), a.sampleRate, FREQ);
+        var x = mono(a, Math.min(a.length, Math.floor(max * a.sampleRate))), y = H.senyal.remostreja(x, a.sampleRate, FREQ); allibera(x);
         try { ctx.close(); } catch (e) { /* res */ }
         return { mostres: y, freq: FREQ, retallat: a.duration > max, ajustos: { espectre: espectre(y) } };
       });

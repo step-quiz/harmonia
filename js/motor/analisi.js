@@ -3,7 +3,6 @@
 //
 //   prepara(mostres, freqüència)      → tot el que surt de l'àudio: croma i pulsació
 //   analitza(preparat, opcions)       → el resultat que es pinta i es desa
-//   corba(mostres, freqüència, real)  → encert amb retalls de 10, 15, 20, 30, 45 i 60 s
 //   puntua(resultat, real)            → encert d'un resultat contra la resposta de l'usuari
 //   empaqueta / desempaqueta          → croma per pulsació en text curt, per al JSON
 //   detalla / desdetalla              → tot el que torna «prepara», en uns 250 caràcters per segon: permet repetir l'anàlisi sense l'àudio
@@ -149,34 +148,16 @@
     return { acords: p(a, n), fonamentals: p(f, n), centre: p(c, w), graus: p(g, n) };
   }
 
-  // Encert segons la durada: per a cada durada, fins a quatre retalls repartits per la gravació (el primer, des de l'inici)
-  function corba(mostres, freq, real, avisa) {
-    var dur = mostres.length / freq, D = [10, 15, 20, 30, 45, 60, 90].filter(function (d) { return d <= dur + 0.5; }), R = [];
-    D.forEach(function (d, i) {
-      var n = Math.min(4, 1 + Math.floor((dur - d) / Math.max(5, d / 2))), s = { segons: d, retalls: n, acords: 0, centre: 0, graus: 0, inici: null }, bons = 0;
-      for (var k = 0; k < n; k++) {
-        var t0 = n === 1 ? 0 : k * (dur - d) / (n - 1), y = mostres.subarray(Math.round(t0 * freq), Math.round((t0 + d) * freq)), z = puntua(analitza(prepara(y, freq)), real, t0);
-        if (z.acords === null) continue;
-        bons++; s.acords += z.acords; s.centre += z.centre; s.graus += z.graus; if (k === 0) s.inici = z;
-      }
-      if (!bons) return;
-      ['acords', 'centre', 'graus'].forEach(function (c) { s[c] = Math.round(10 * s[c] / bons) / 10; }); R.push(s);
-      if (avisa) avisa((i + 1) / D.length);
-    });
-    return R;
-  }
-
   // Una comanda de la pàgina. La fan servir js/worker.js i, si el navegador no deixa obrir un fil, js/taller.js
-  //   'analitza' (mostres, freq, opcions) · 'repeteix' (opcions; el mateix àudio) · 'corba' (mostres, freq, real) · 'detall' (el de l'últim àudio)
+  //   'analitza' (mostres, freq, opcions) · 'repeteix' (opcions; el mateix àudio) · 'detall' (el de l'últim àudio)
   var ultim = null;
   function aten(m, avisa) {
-    if (m.ordre === 'corba') return corba(m.mostres, m.freq, m.real, avisa);
     if (m.ordre === 'detall') return ultim && detalla(ultim);
     if (m.ordre === 'analitza') ultim = prepara(m.mostres, m.freq, avisa);
     return analitza(ultim, m.opcions);
   }
 
-  var API = { VERSIO: VERSIO, DURADA_MAX: DURADA_MAX, DURADA_MIN: DURADA_MIN, prepara: prepara, analitza: analitza, puntua: puntua, corba: corba, aten: aten, empaqueta: empaqueta, desempaqueta: desempaqueta, detalla: detalla, desdetalla: desdetalla };
+  var API = { VERSIO: VERSIO, DURADA_MAX: DURADA_MAX, DURADA_MIN: DURADA_MIN, prepara: prepara, analitza: analitza, puntua: puntua, aten: aten, empaqueta: empaqueta, desempaqueta: desempaqueta, detalla: detalla, desdetalla: desdetalla };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else arrel.HARMONIA.analisi = API;
 })(typeof self !== 'undefined' ? self : this);

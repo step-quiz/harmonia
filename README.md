@@ -53,7 +53,7 @@ The owner's rule: **the site proposes everything first; he confirms, corrects or
 2. «Repassa la proposta» asks only what is still open, one sheet each, bars first, because the centre and the chords depend on them: centre (plays 8 s that end on a tonic chord, then the chord alone; another centre asks the same question again; when the engine doubts, `fullTriaCentre` asks «Do major o La menor?» instead of proposing one, and the fact on top shows the question too), bars (plays the click; if they are wrong, the user taps the first beat of a few bars with a finger, or picks another tempo), doubts one by one with the engine's alternatives. Doubts that sound alike (correlation of their chroma > 0.8, same chord, same length and same strongest bass note) are asked once.
 3. Any bar can be tapped: beats, chord, nuance (7, maj7, sus4, 11, add9; «Si♭/Do» is read as Do11), bass (3rd or 5th), free text («V7/ii», «Fa♯ m7»), change of centre from there on. A new chord gets its bass proposed again (`T.baix`), so re-picking a chord for the whole bar does not lose an inversion.
 4. Other bars or tempo: the engine runs again with `op` (options of `analitza`: `ppm`, `meitat`, `compassos`, `fase`, or `uns`, the tapped instants). Moving the bar line after corrections only moves it; changing metre or tempo after corrections warns first.
-5. Learn mode only: the song is saved as a draft at once, with its audio. «Confirma-ho i desa» scores the engine against the answer and queues the duration curve, which runs on a worker of its own and resumes by itself if the page was closed (`mesura` in `learn.js`). Only confirmed songs go into the JSON. A song saved as it came out is «sense repassar» (`E.repassada`): no duration curve, no accuracy on show, and a later «Torna a analitzar-les totes» replaces it with the new proposal, because its answer was only the old one.
+5. Learn mode only: the song is saved as a draft at once, with its audio. «Confirma-ho i desa» scores the engine against the answer. Only confirmed songs go into the JSON. A song saved as it came out is «sense repassar» (`E.repassada`): no accuracy on show, and a later «Torna a analitzar-les totes» replaces it with the new proposal, because its answer was only the old one.
 
 `primer` keeps metre, tempo and centre of the first proposal, and `revisio` what he did with it: without them, a song whose bars he had to fix would look like a success.
 
@@ -61,10 +61,16 @@ The owner's rule: **the site proposes everything first; he confirms, corrects or
 
 `micro()` in `js/so.js`, used by `panell()` in `js/taller.js`. It asks for raw sound: no echo cancellation, noise suppression or automatic gain.
 
-- **Which microphone** (`quinMicro`). When a Bluetooth device with a microphone is connected, Chrome for Android opens that one by default, even for raw sound, and a Bluetooth speaker then switches to call mode. The page asks by `deviceId` for «Speakerphone», Chrome's name for the phone's own microphone. Names are hidden until there is permission: the first time it opens the default one, reads the names, and opens the right one if it was another (1.5 s more). On a computer it only intervenes if the default is Bluetooth.
+- **Which microphone** (`quinMicro`). When a Bluetooth device with a microphone is connected, Chrome for Android opens that one by default, even for raw sound, and a Bluetooth speaker then switches to call mode. The owner's speaker has no microphone: on his phone the list is «Predeterminat, Speakerphone, Headset earpiece», and the default one is right. The page asks by `deviceId` for «Speakerphone», Chrome's name for the phone's own microphone. Names are hidden until there is permission: the first time it opens the default one, reads the names, and opens the right one if it was another (1.5 s more). On a computer it only intervenes if the default is Bluetooth.
 - **How it records.** MediaRecorder, uncompressed (`audio/webm;codecs=pcm`); if not, Opus or AAC. It keeps the first type that passes a 0.3 s test of recording and decoding. Web Audio sample by sample (`ambMostres`) is the fallback only: the microphone fills a short queue that is emptied at the pace of the audio output, and blocks are lost when the output stalls. Besides, after 30 s of silent output Chrome swaps the device for a software clock (`SilentSinkSuspender`). The volume meter still uses Web Audio, apart from the recording.
 - The elapsed time comes from `performance.now()`, not from the samples received, so lost sound cannot shift `video.inici`. The screen is kept on.
 - `so` in the learn JSON says which microphone and recorder were used, how many ms are missing and the colour of the sound (header of `js/motor/json.js`). Nothing above 4 or 8 kHz in `so.espectre` means call mode.
+
+## What it leaves behind
+
+The page does no work once the proposal is on screen. Measured in Chrome on a computer with a 2-minute recording: about 60 MB while recording, 210 MB at the peak of the analysis, 75 MB 20 s later, 0 s of CPU afterwards. What makes it so, and must stay so: the microphone, the audio contexts and the YouTube player are closed at the end of the recording (`tanca`, `vid.treu`); the decoded sound is returned at once (`allibera`); the engine's thread closes after 10 s without work (`tanca` in `taller.js`), because a live worker keeps its memory. Typing in learn mode saves after a pause, since each save rewrites the whole list. The length curve is not computed on the phone: it cost five times the analysis (`node tools/avalua-corpus.js --durades`, from `detall`).
+
+The JSON is long (30 kB per song). Offer the download before the copy: with a text like that on the clipboard, Android keyboards may take seconds to appear.
 
 ## Engine
 
@@ -101,7 +107,7 @@ With automatic beats (another tracker's) chords drop by about 3 points.
 
 **RWC Popular**, 93 studio recordings with the engine's own beats, first 120 s, .9: chords 79 % (50 songs) and 81 % (43 songs), tempo right in 91 of 93 (octaves count as right), centre in 31 of 46. By the bass of the chord, on the 50 development songs: root 83 %, 3rd 69 %, 5th 46 %.
 
-**Through a loudspeaker and a microphone**: four songs, six recordings, in `corpus/`; figures with `node tools/avalua-corpus.js`. An external speaker and a separate recorder app give 88–95 % of the chords; the page's own recording, 75 % (one song, with the recorder used until 2026-12-28; the present one is not measured yet); the phone's own speaker, 63 % (one song).
+**Through a loudspeaker and a microphone**: four songs, seven recordings, in `corpus/`; figures with `node tools/avalua-corpus.js`. An external speaker gives 88–94 % of the chords, with a separate recorder app or with the page's own recorder (90 %, one song); the recorder used until 2026-12-28 gave 75 % of that song. The phone's own speaker, 63 % (one song).
 
 The centre has a ceiling: loops such as La m–Fa–Do–Sol are heard as major or as minor by different people, and the chords alone do not settle it.
 

@@ -40,14 +40,14 @@
   function escriuTemps(t) { var d = [], a = Math.round(t[0] * 1000), i; for (i = 1; i < t.length; i++) { var b = Math.round(t[i] * 1000); d.push(b - a); a = b; } return { t0: Math.round(t[0] * 1000) / 1000, d: d.join(' ') }; }
   function llegeixTemps(o) { var a = Math.round(o.t0 * 1000), R = [a / 1000]; o.d.split(' ').forEach(function (x) { a += +x; R.push(a / 1000); }); return R; }
 
-  // canço: { id, titol, artista, notes, video, origen, so, durada, quan, peça (la resposta), resultat (el del motor), punts, corba }
+  // canço: { id, titol, artista, notes, video, origen, so, durada, quan, peça (la resposta), resultat (el del motor), punts }
   function escriu(c) {
     var r = c.resultat, p = c.peça;
     return {
       id: c.id, titol: (c.titol || '').trim(), artista: (c.artista || '').trim(), notes: c.notes || '', video: c.video || null, revisio: c.revisio ? Object.assign({}, c.revisio, { centre: c.revisio.centre || 'acceptat', compassos: c.revisio.compassos || 'acceptat' }) : null, quan: c.quan, origen: c.origen, so: c.so || null, ajustos: c.op && Object.keys(c.op).length ? c.op : null, durada: Math.round(c.durada * 10) / 10,
       temps: escriuTemps(p.temps), real: { compas: p.compas, fase: p.fase, centres: escriuCentres(p), graus: escriuGraus(p) },
       motor: { versio: r.versio, bpm: r.bpm, compas: r.compas, fase: r.fase, afinacio: r.afinacio, greus: r.greus, volum: Math.round(r.volum * 1e4) / 1e4, centres: escriuCentres(r), dubte: r.centres.map(function (x) { return [G.nomCentre(x[0]), x[1]]; }), pregunta: r.dubteCentre && r.dubteCentre.length ? r.dubteCentre.map(G.nomCentre) : null, graus: escriuGraus(r), temps: iguals(r.temps, p.temps) ? null : escriuTemps(r.temps), primer: c.primer ? { versio: c.primer.versio, bpm: c.primer.bpm, compas: c.primer.compas, fase: c.primer.fase, centre: G.nomCentre(c.primer.centre) } : null },
-      punts: c.punts || null, corba: c.corba || null, croma: r.croma, detall: c.detall || null
+      punts: c.punts || null, croma: r.croma, detall: c.detall || null
     };
   }
   function iguals(a, b) { return a.length === b.length && a.every(function (x, i) { return Math.abs(x - b[i]) < 0.0015; }); }

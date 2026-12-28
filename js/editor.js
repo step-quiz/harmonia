@@ -138,8 +138,7 @@
       T.analitza(g, c.op).then(function (x) { var k = k0, fix = c.revisio.centre; r = c.resultat = x; p = c.peça = proposta(x); if (fix) p.centre = p.centre.map(function () { return k; }); c.revisio.dubtes = quants(); c.revisio.revisats = 0; c.revisio.tocada = false; c.revisio.compassos = null; c.punts = null; canvia(); consell(); fet(); }).catch(function () { pintaPassos(); });
     }
 
-    var mut = { mostres: new Float32Array(Math.ceil(p.temps[p.temps.length - 1] * H.so.FREQ)), freq: H.so.FREQ };
-    so = T.reproductor(sec, { gravacio: g || mut, peça: function () { return p; }, graella: function () { return gr; }, menes: g ? [['tot', 'La cançó i els acords'], ['canço', 'Només la cançó'], ['acords', 'Només els acords'], ['pols', 'La cançó i la pulsació']] : [['acords', 'Els acords']] });
+    so = T.reproductor(sec, { gravacio: g || { mostres: new Float32Array(Math.ceil(p.temps[p.temps.length - 1] * H.so.FREQ)), freq: H.so.FREQ }, peça: function () { return p; }, graella: function () { return gr; }, menes: g ? [['tot', 'La cançó i els acords'], ['canço', 'Només la cançó'], ['acords', 'Només els acords'], ['pols', 'La cançó i la pulsació']] : [['acords', 'Els acords']] });
     pinta(); pintaPassos(); consell(); if (op.extra) op.extra($('.extra'), c, { repinta: function () { pinta(); pintaPassos(); }, peça: function () { return p; }, canvia: toca, tria: function (m) { so.tria(m); } });
     el.scrollIntoView({ block: 'start' });
     return { treu: function () { so.treu(); var f = document.querySelector('.full'); if (f) f.tanca(); el.innerHTML = ''; } };

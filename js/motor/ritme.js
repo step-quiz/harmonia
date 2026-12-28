@@ -107,7 +107,7 @@
     return millor;
   }
 
-  var API = { prepara: prepara, pulsacions: pulsacions, forca: forca, retard: retard, compasMarcat: compasMarcat };
+  var API = { prepara: prepara, periodes: periodes, pulsacions: pulsacions, forca: forca, retard: retard, compasMarcat: compasMarcat };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else (arrel.HARMONIA = arrel.HARMONIA || {}).ritme = API;
 })(typeof self !== 'undefined' ? self : this);

@@ -33,7 +33,7 @@
     return m ? { id: m[1], inici: t ? segons(t[1]) : 0 } : null;
   }
 
-  // Posa el vídeo dins d'el. Torna una promesa amb { jugador, toca(s), atura(), temps() }. avisa(estat): 'toca' | 'pausa' | 'final' | 'error'
+  // Posa el vídeo dins d'el. Torna una promesa amb { jugador, toca(s), atura(), temps(), treu() }. avisa(estat): 'toca' | 'pausa' | 'final' | 'error'
   function posa(el, id, inici, avisa) {
     return carrega().then(function () {
       return new Promise(function (si) {
@@ -41,7 +41,7 @@
         var j = new window.YT.Player(d, {
           videoId: id, host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', playerVars: { start: Math.floor(inici), playsinline: 1, rel: 0 },
           events: {
-            onReady: function () { si({ jugador: j, toca: function (s) { j.seekTo(s, true); j.playVideo(); }, atura: function () { j.pauseVideo(); }, temps: function () { return j.getCurrentTime(); } }); },
+            onReady: function () { si({ jugador: j, toca: function (s) { j.seekTo(s, true); j.playVideo(); }, atura: function () { j.pauseVideo(); }, temps: function () { return j.getCurrentTime(); }, treu: function () { try { j.destroy(); } catch (e) { /* ja no hi era */ } } }); },
             onStateChange: function (e) { avisa(e.data === 1 ? 'toca' : e.data === 2 ? 'pausa' : e.data === 0 ? 'final' : ''); },
             onError: function (e) { avisa('error', e.data); }
           }

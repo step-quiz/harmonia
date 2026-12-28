@@ -18,21 +18,23 @@
 
   // ── Fil d'anàlisi ────────────────────────────────────────
   // Si el navegador no deixa obrir el fil, l'anàlisi es fa a la mateixa pàgina: s'encalla uns segons, però funciona.
-  var fil = null, viu = false, sense = false, pendents = {}, num = 0;
+  // Quan fa 10 s que no té feina, el fil es tanca: és l'única manera segura de tornar la memòria al mòbil.
+  var fil = null, viu = false, sense = false, pendents = {}, num = 0, son = null;
   function motorAqui() { return ['ritme', 'descodifica', 'taules', 'analisi'].reduce(function (cua, n) { return cua.then(function () { return new Promise(function (si, no) { if (H[n]) return si(); var s = document.createElement('script'); s.src = 'js/motor/' + n + '.js'; s.onload = si; s.onerror = no; document.head.appendChild(s); }); }); }, Promise.resolve()); }
   function aqui(p) { motorAqui().then(function () { setTimeout(function () { try { p.si(H.analisi.aten(p.m, p.progres)); } catch (e) { p.no(e); } }, 30); }).catch(p.no); }
-  function rendeix() { sense = true; fil = null; for (var k in pendents) aqui(pendents[k]); pendents = {}; }
+  function tanca() { clearTimeout(son); if (fil) fil.terminate(); fil = null; viu = false; }
+  function rendeix() { sense = true; tanca(); for (var k in pendents) aqui(pendents[k]); pendents = {}; }
   function demana(m, progres) {
     return new Promise(function (si, no) {
       var p = { si: si, no: no, progres: progres, m: m }; if (sense) return aqui(p);
-      m.id = ++num; pendents[m.id] = p;
+      m.id = ++num; pendents[m.id] = p; clearTimeout(son);
       try {
         if (!fil) {
-          fil = new Worker('js/worker.js'); setTimeout(function () { if (!viu && !sense) rendeix(); }, 6000);
-          fil.onmessage = function (e) { var d = e.data, q = pendents[d.id]; viu = true; if (!q) return; if (d.progres !== undefined) { if (q.progres) q.progres(d.progres); return; } delete pendents[d.id]; if (d.error) q.no(new Error(d.error)); else q.si(d.resultat); };
-          fil.onerror = function () { if (!viu) return rendeix(); for (var k in pendents) pendents[k].no(new Error('fil')); pendents = {}; fil = null; };
+          var f = fil = new Worker('js/worker.js'); setTimeout(function () { if (fil === f && !viu && !sense) rendeix(); }, 6000);
+          fil.onmessage = function (e) { var d = e.data, q = pendents[d.id]; viu = true; if (!q) return; if (d.progres !== undefined) { if (q.progres) q.progres(d.progres); return; } delete pendents[d.id]; clearTimeout(son); if (!Object.keys(pendents).length) son = setTimeout(tanca, 10000); if (d.error) q.no(new Error(d.error)); else q.si(d.resultat); };
+          fil.onerror = function () { if (!viu) return rendeix(); tanca(); for (var k in pendents) pendents[k].no(new Error('fil')); pendents = {}; };
         }
-        fil.postMessage(m);
+        if (m.mostres) { var y = m.mostres.slice(); fil.postMessage(Object.assign({}, m, { mostres: y }), [y.buffer]); } else fil.postMessage(m);
       } catch (e) { rendeix(); }
     });
   }
@@ -40,15 +42,6 @@
   function detall() { return demana({ ordre: 'detall' }); }
   function analitza(g, opcions, progres) { return demana({ ordre: 'analitza', mostres: g.mostres, freq: g.freq, opcions: opcions }, progres); }
   function repeteix(opcions) { return demana({ ordre: 'repeteix', opcions: opcions }); }
-  // La corba de durades triga (fins a un minut en un mòbil): va en un fil propi, perquè no faci esperar l'anàlisi de la cançó següent
-  function corba(g, real, progres) {
-    return new Promise(function (si, no) {
-      if (sense) return no(new Error('sense fil')); var w = new Worker('js/worker.js');
-      w.onmessage = function (e) { var d = e.data; if (d.llest) return; if (d.progres !== undefined) { if (progres) progres(d.progres); return; } w.terminate(); if (d.error) no(new Error(d.error)); else si(d.resultat); };
-      w.onerror = function () { w.terminate(); no(new Error('fil')); };
-      w.postMessage({ id: 1, ordre: 'corba', mostres: g.mostres, freq: g.freq, real: real });
-    });
-  }
   // El baix que se sent de b0 a b1 si l'acord és a: 0, 3 o 5. Quan l'usuari canvia un acord, el baix es torna a proposar i no es perd
   var cromaVell = null, X = null;
   function baix(p, r, b0, b1, a) {
@@ -116,7 +109,7 @@
               quan: function (comença, ajuda) { enTocar = comença; vid.toca(ini); setTimeout(function () { if (enTocar) ajuda.textContent = 'Prem el botó de reproducció del vídeo.'; }, 1800); },
               // El rellotge del vídeo arriba amb retard: la mesura bona és de les més grans
               mostra: function (n) { mides.push(vid.temps() - n); }, cancela: function () { vid.atura(); ja.hidden = false; }, para: function () { vid.atura(); },
-              fi: function (g) { mides.sort(function (a, b) { return a - b; }); g.origen = 'youtube'; g.video = { url: url, id: v.id, inici: Math.round(100 * (mides.length ? mides[Math.floor(mides.length * 0.9)] : ini)) / 100 }; lliura(g); }
+              fi: function (g) { vid.treu(); mides.sort(function (a, b) { return a - b; }); g.origen = 'youtube'; g.video = { url: url, id: v.id, inici: Math.round(100 * (mides.length ? mides[Math.floor(mides.length * 0.9)] : ini)) / 100 }; lliura(g); }
             });
           });
         }).catch(function () { avis('No s\'ha pogut connectar amb YouTube.'); });
@@ -248,5 +241,5 @@
     d.addEventListener('click', function (e) { var q = e.target.getAttribute && e.target.getAttribute('data-q'); if (q) fes(q); }); return d;
   }
 
-  H.taller = { baix: baix, motorAqui: motorAqui, crea: crea, obreFull: obreFull, net: net, fila: fila, hiEs: hiEs, font: font, analitza: analitza, detall: detall, repeteix: repeteix, corba: corba, reproductor: reproductor, acompanya: acompanya, full: full, dubtes: dubtes, revisa: revisa, ajustos: ajustos };
+  H.taller = { baix: baix, motorAqui: motorAqui, crea: crea, obreFull: obreFull, net: net, fila: fila, hiEs: hiEs, font: font, analitza: analitza, detall: detall, repeteix: repeteix, reproductor: reproductor, acompanya: acompanya, full: full, dubtes: dubtes, revisa: revisa, ajustos: ajustos };
 })(window.HARMONIA = window.HARMONIA || {});

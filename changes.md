@@ -39,9 +39,21 @@ Three songs are few, and .4 to .8 were developed while looking at them. The Bill
 Reason: with the same song and the same Bluetooth speaker, the page gave 75.5 % of the chords and a recorder app 88.3 %. Compared through `detall`, one pair of recordings:
 
 - The page lost about 20 ms every 3–4 s from second 30 on, 0.3 s in all; the app lost nothing. It fits Chrome's code: the recorder was a Web Audio graph with a silent output, and after 30 s of silence the output becomes a software clock. Simulated on Billboard, a loss like that costs no chords, but it shifts the grid against the video. Not reproduced on a computer.
-- The page's sound had another colour, fixed during the whole song: pitch classes from −5 to +4.5 dB against the app's. That explains about two thirds of the errors on F#. Suspected cause: Chrome for Android opening the microphone of the Bluetooth speaker (call mode). Not confirmed: he has to record again.
+- The page's sound had another colour, fixed during the whole song: pitch classes from −5 to +4.5 dB against the app's. That explains about two thirds of the errors on F#. It was not call mode: his Bluetooth speaker has no microphone (`so.microfons` in the next recording).
 
 What changed: `README.md`, «Microphone». On a computer, with the audio output stalled 150 ms every 60 blocks, similarity with the original sound (correlation): old recorder 0.61–0.73, new one 0.98–0.99.
+
+First recording on his phone (`corpus/2026-12-28-2.json`): same video and speaker, 2 minutes, 3 ms missing. Same 30 bars of the three recordings, .9:
+
+| | Chords | F# or D# heard in the second half of the bar |
+|---|---|---|
+| Page, old recorder | 75.1 % | 2 of 14 |
+| Recorder app | 90.0 % | 10 of 14 |
+| Page, new recorder | 90.9 % | 9 of 14 |
+
+One recording of each kind: how much is owed to the recorder and how much to where the phone was is not known. Its colour differs from the app's as much as the old one did (1–2 dB per pitch class), but in other notes.
+
+The three recordings together showed that the answer of that song had D# in the wrong bar: it is in bar 25, not 27 (G natural, its third, is 14–20 % of the treble chroma there and 2–8 % in 27). Corrected in `corpus/2026-12-28.json`: 88.3 % of the app becomes 90.0 %.
 
 ## .9 (2428c29)
 
