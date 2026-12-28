@@ -1,27 +1,55 @@
-// Ajusta PES_CENTRE (js/motor/descodifica.js): la probabilitat que el centre sigui cada un dels 24, amb cançons que la xarxa no ha vist.
-//   python3 tools/entrenament/entrena.py /tmp/billboard --meitat && node tools/entrenament/centre.js /tmp/harmonia-meitat
-// Escriu l'encert del centre amb la mètrica habitual (MIREX: exacte 1, quinta 0,5, relatiu 0,3, paral·lel 0,2), per menes de cançó;
-// què guanya de preguntar quan en dubta, amb validació creuada per cançons, i els pesos per enganxar-los.
-const fs = require('fs'), path = require('path'), D = require('../../js/motor/descodifica.js');
-const dir = process.argv[2], T = JSON.parse(fs.readFileSync(path.join(dir, 'taules.json'))), M = JSON.parse(fs.readFileSync(path.join(dir, 'cancons.json'))), buf = fs.readFileSync(path.join(dir, 'croma.f32')), X = new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4);
-const atzar = l => () => (l = (l * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, COST = 40, C = [];
-M.forEach((s, j) => {
-  const r = atzar(7919 * (parseInt(s.id) + 1)), b = s.b, fi = b[b.length - 1][0];
-  for (const seg of [30, 30, 60, 60]) {
-    const t0 = b[0][0] + 8 + r() * Math.max(0, fi - b[0][0] - seg - 16), i0 = Math.max(0, b.findIndex(x => x[0] >= t0)); let i1 = i0; while (i1 < b.length && b[i1][0] < b[i0][0] + seg) i1++;
-    const L = i1 - i0; if (L < 16) continue;
-    // referència: la tònica que dura més dins del tros, i el mode dels acords de tònica
-    const ton = new Array(12).fill(0); for (let i = i0; i < i1; i++) ton[b[i][4]] += b[i][1];
-    const t = ton.indexOf(Math.max(...ton)), g = new Array(24).fill(0); let tot = 0; for (const y of b) if (y[4] === t && y[5] < 24) { g[(y[5] % 12 - t + 12) % 12 + (y[5] < 12 ? 0 : 12)] += y[1]; tot += y[1]; }
-    if (!(g[0] + g[12])) continue;
-    const menor = g[12] > g[0], mena = menor ? (g[7] > 0.05 * tot ? 'menor amb sensible' : 'menor sense sensible') : g[10] >= 0.1 * tot && g[7] < 0.12 * tot ? 'mixolidi' : 'major';
-    const z = D.descodifica(X.subarray((s.off + i0) * 24, (s.off + i1) * 24), L, T, {}), h = new Array(24).fill(0); z.centre.forEach(k => h[k]++);
-    const e = h.indexOf(Math.max(...h)); C.push({ canço: j, seg, y: t + (menor ? 12 : 0), e, mena, F: z.tretsCentre, a: [D.comencaPer(e, z.acord, L, z.compas, z.fase)].filter(k => k >= 0) });
+'use strict';
+// Refit P(centre) only on calibration data. The grouped evaluation calls this as a module.
+const D = require('../../js/motor/descodifica.js');
+const { dadesCalibratge, retall, atzar, croma } = require('./dades.js');
+const COST = 40;
+
+function referencia(b) {
+  // Billboard annotates tonic, not mode. Recover a separate proxy for each tonic.
+  const g = Array.from({ length: 12 }, () => new Float64Array(24));
+  for (const [, dt, , , t, a] of b) {
+    if (t >= 0 && a >= 0 && a < 24) g[t][(a % 12 - t + 12) % 12 + (a < 12 ? 0 : 12)] += dt;
   }
-});
-const K = C[0].F[0].length;
+  return g.map((x, t) => {
+    if (!(x[0] + x[12])) return null;
+    const tot = x.reduce((a, b) => a + b, 0), menor = x[12] > x[0];
+    const mena = menor ? (x[7] > .05 * tot ? 'menor amb sensible' : 'menor sense sensible')
+      : x[10] >= .1 * tot && x[7] < .12 * tot ? 'mixolidi' : 'major';
+    return { y: t + (menor ? 12 : 0), mena };
+  });
+}
+
+// Mirror dubtaCentre, including the strictly smaller than 10 gap on the opposite 4/4 phase.
+function regla(z, e) {
+  const { acord, compas, fase, hipotesis, punts } = z;
+  let a = D.comencaPer(e, acord, acord.length, compas, fase);
+  const oposada = (fase + 2) % 4;
+  if (a < 0 && compas === 4 && hipotesis.some(([n, f, v]) => n === 4 && f === oposada && punts - v < 10)) {
+    a = D.comencaPer(e, acord, acord.length, compas, oposada);
+  }
+  return a < 0 ? [] : [a];
+}
+function alternatives(q, th = D.LLINDAR_CENTRE) {
+  const a = q.a.slice();
+  if (q.p[q.e] < th) {
+    let altre = -1;
+    q.p.forEach((v, k) => { if (k !== q.e && (altre < 0 || v > q.p[altre])) altre = k; });
+    if (!a.includes(altre)) a.push(altre);
+  }
+  return a;
+}
+function mostra(z, b, ref) {
+  const ton = new Float64Array(12), h = new Uint32Array(24);
+  for (const y of b) if (y[4] >= 0) ton[y[4]] += y[1];
+  z.centre.forEach(k => h[k]++);
+  const e = h.indexOf(Math.max(...h)), t = ton.indexOf(Math.max(...ton));
+  const real = ton[t] && ref[t] ? ref[t] : { y: null, mena: null };
+  return { ...real, e, F: z.tretsCentre, a: regla(z, e) };
+}
+
 // Logit condicional amb Newton: P(k) ∝ exp(w · trets de k). Els trets es tipifiquen; COST regularitza
 function ajusta(Q) {
+  const K = Q[0].F[0].length;
   const mu = new Array(K).fill(0), sd = new Array(K).fill(0), n = Q.length * 24; Q.forEach(q => q.F.forEach(f => f.forEach((v, i) => { mu[i] += v / n; }))); Q.forEach(q => q.F.forEach(f => f.forEach((v, i) => { sd[i] += (v - mu[i]) ** 2 / n; }))); for (let i = 0; i < K; i++) sd[i] = Math.sqrt(sd[i]) + 1e-6;
   const G0 = Q.map(q => q.F.map(f => f.map((v, i) => v / sd[i]))), cost = w => G0.reduce((s, G, j) => { const z = G.map(f => f.reduce((a, v, i) => a + v * w[i], 0)), m = Math.max(...z); return s - z[Q[j].y] + m + Math.log(z.reduce((a, v) => a + Math.exp(v - m), 0)); }, COST * w.reduce((a, v) => a + v * v, 0));
   let w = new Array(K).fill(0), f0 = cost(w);
@@ -44,17 +72,33 @@ function ajusta(Q) {
 }
 function prob(q, w) { const z = q.F.map(f => f.reduce((s, v, i) => s + v * w[i], 0)), m = Math.max(...z), p = z.map(v => Math.exp(v - m)), s = p.reduce((a, b) => a + b, 0); return p.map(v => v / s); }
 function nota(y, e) { if (y === e) return 1; const d = (e % 12 - y % 12 + 12) % 12, igual = (y < 12) === (e < 12); return igual ? (d === 5 || d === 7 ? 0.5 : 0) : d === 0 ? 0.2 : d === (y < 12 ? 9 : 3) ? 0.3 : 0; }
-const pc = (a, b) => (100 * a / b).toFixed(1).padStart(5);
-for (const seg of [30, 60]) { const Q = C.filter(q => q.seg === seg); console.log(`${seg} s, ${Q.length} trossos: exacte ${pc(Q.filter(q => q.e === q.y).length, Q.length)} %, ponderat MIREX ${pc(Q.reduce((s, q) => s + nota(q.y, q.e), 0), Q.length)}`); for (const m of [...new Set(C.map(q => q.mena))]) { const R = Q.filter(q => q.mena === m); console.log(`   ${m.padEnd(22)} ${String(R.length).padStart(4)} trossos, exacte ${pc(R.filter(q => q.e === q.y).length, R.length)} %`); } }
-for (let c = 0; c < 10; c++) { const w = ajusta(C.filter(q => q.canço % 10 !== c)); C.forEach(q => { if (q.canço % 10 === c) q.p = prob(q, w); }); }
-console.log('Calibratge (P del centre triat → encert): ' + [[0, 0.5], [0.5, 0.65], [0.65, 0.8], [0.8, 0.9], [0.9, 1.01]].map(([a, b]) => { const R = C.filter(q => q.p[q.e] >= a && q.p[q.e] < b); return `${a}–${Math.min(1, b)}: ${pc(R.filter(q => q.e === q.y).length, R.length)} %`; }).join('  '));
-for (const th of [0.55, 0.6, 0.65, 0.7, 0.75]) for (const seg of [30, 60]) {
-  let dub = 0, mal = 0, troba = 0, final = 0, segurs = 0, be = 0; const Q = C.filter(q => q.seg === seg);
-  for (const q of Q) { const A = q.a.slice(); if (q.p[q.e] < th) { let s = -1; q.p.forEach((v, k) => { if (k !== q.e && (s < 0 || v > q.p[s])) s = k; }); A.push(s); } const ok = q.e === q.y; if (A.length) dub++; else { segurs++; if (ok) be++; } if (!ok) { mal++; if (A.length) troba++; } if (ok || A.includes(q.y)) final++; }
-  console.log(`P < ${th}, ${seg} s: pregunta en el ${pc(dub, Q.length)} %, hi ha el ${pc(troba, mal)} % dels errors; si no pregunta, encerta el ${pc(be, segurs)} %; si qui escolta tria bé, de ${pc(Q.length - mal, Q.length)} a ${pc(final, Q.length)} %`);
+
+module.exports = { ajusta, prob, mostra, referencia, regla, alternatives };
+if (require.main === module) {
+  const { T, M, X } = dadesCalibratge(process.argv[2]), C = [];
+  for (const s of M) {
+    const rnd = atzar(7919 * (parseInt(s.id) + 1)), ref = referencia(s.b);
+    for (const seg of [30, 30, 60, 60]) {
+      const { i0, i1, L } = retall(s, seg, rnd);
+      if (L < 16) continue;
+      const z = D.descodifica(croma(X, s, i0, i1), L, T);
+      const q = mostra(z, s.b.slice(i0, i1), ref);
+      if (q.y !== null) C.push({ ...q, canço: s.grup, seg });
+    }
+  }
+  const fmt = x => String(x).replace('.', ',');
+  const pc = (a, b) => b ? fmt((100 * a / b).toFixed(1)).padStart(5) : '—';
+  for (const seg of [30, 60]) { const Q = C.filter(q => q.seg === seg); console.log(`${seg} s, ${Q.length} trossos: exacte ${pc(Q.filter(q => q.e === q.y).length, Q.length)} %, ponderat MIREX ${pc(Q.reduce((s, q) => s + nota(q.y, q.e), 0), Q.length)}`); for (const m of [...new Set(C.map(q => q.mena))]) { const R = Q.filter(q => q.mena === m); console.log(`   ${m.padEnd(22)} ${String(R.length).padStart(4)} trossos, exacte ${pc(R.filter(q => q.e === q.y).length, R.length)} %`); } }
+  for (let c = 0; c < 10; c++) { const w = ajusta(C.filter(q => q.canço % 10 !== c)); C.forEach(q => { if (q.canço % 10 === c) q.p = prob(q, w); }); }
+  console.log('Calibratge (P del centre triat → encert): ' + [[0, 0.5], [0.5, 0.65], [0.65, 0.8], [0.8, 0.9], [0.9, 1.01]].map(([a, b]) => { const R = C.filter(q => q.p[q.e] >= a && q.p[q.e] < b); return `${fmt(a)}–${fmt(Math.min(1, b))}: ${pc(R.filter(q => q.e === q.y).length, R.length)} %`; }).join('  '));
+  for (const th of [0.55, 0.6, 0.65, 0.7, 0.75]) for (const seg of [30, 60]) {
+    let dub = 0, mal = 0, troba = 0, final = 0, segurs = 0, be = 0; const Q = C.filter(q => q.seg === seg);
+    for (const q of Q) { const A = alternatives(q, th); const ok = q.e === q.y; if (A.length) dub++; else { segurs++; if (ok) be++; } if (!ok) { mal++; if (A.length) troba++; } if (ok || A.includes(q.y)) final++; }
+    console.log(`P < ${fmt(th)}, ${seg} s: pregunta en el ${pc(dub, Q.length)} %, hi ha el ${pc(troba, mal)} % dels errors; si no pregunta, encerta el ${pc(be, segurs)} %; si qui escolta tria bé, de ${pc(Q.length - mal, Q.length)} a ${pc(final, Q.length)} %`);
+  }
+  for (const m of [...new Set(C.map(q => q.mena))]) for (const seg of [30, 60]) {     // amb el llindar del motor
+    const Q = C.filter(q => q.mena === m && q.seg === seg), alt = q => alternatives(q);
+    console.log(`   ${m.padEnd(22)} ${seg} s: pregunta en el ${pc(Q.filter(q => alt(q).length).length, Q.length)} %, de ${pc(Q.filter(q => q.e === q.y).length, Q.length)} a ${pc(Q.filter(q => q.e === q.y || alt(q).includes(q.y)).length, Q.length)} %`);
+  }
+  console.log('var PES_CENTRE = [' + ajusta(C).map(x => +x.toFixed(4)).join(', ') + '];');
 }
-for (const m of [...new Set(C.map(q => q.mena))]) for (const seg of [30, 60]) {     // amb el llindar del motor
-  const Q = C.filter(q => q.mena === m && q.seg === seg), alt = q => { const A = q.a.slice(); if (q.p[q.e] < D.LLINDAR_CENTRE) { let s = -1; q.p.forEach((v, k) => { if (k !== q.e && (s < 0 || v > q.p[s])) s = k; }); A.push(s); } return A; };
-  console.log(`   ${m.padEnd(22)} ${seg} s: pregunta en el ${pc(Q.filter(q => alt(q).length).length, Q.length)} %, de ${pc(Q.filter(q => q.e === q.y).length, Q.length)} a ${pc(Q.filter(q => q.e === q.y || alt(q).includes(q.y)).length, Q.length)} %`);
-}
-console.log('var PES_CENTRE = [' + ajusta(C).map(x => +x.toFixed(4)).join(', ') + '];');

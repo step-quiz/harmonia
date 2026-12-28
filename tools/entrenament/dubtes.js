@@ -1,21 +1,24 @@
-// Ajusta PES_DUBTE (js/motor/descodifica.js): la probabilitat que un tros sigui un error, amb cançons que la xarxa no ha vist.
-//   python3 tools/entrenament/entrena.py /tmp/billboard --meitat && node tools/entrenament/dubtes.js /tmp/harmonia-meitat
-// Escriu els pesos per enganxar-los i, amb validació creuada per cançons, quants errors es troben segons quants trossos es marquen.
-const fs = require('fs'), path = require('path'), D = require('../../js/motor/descodifica.js');
-const dir = process.argv[2], T = JSON.parse(fs.readFileSync(path.join(dir, 'taules.json'))), M = JSON.parse(fs.readFileSync(path.join(dir, 'cancons.json'))), buf = fs.readFileSync(path.join(dir, 'croma.f32')), X = new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4);
-const SEG = 60, files = [], atzar = l => () => (l = (l * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-M.forEach((s, j) => {
-  const r = atzar(7919 * (parseInt(s.id) + 1)), b = s.b, fi = b[b.length - 1][0], t0 = b[0][0] + 8 + r() * Math.max(0, fi - b[0][0] - SEG - 16), i0 = Math.max(0, b.findIndex(x => x[0] >= t0));
-  let i1 = i0; while (i1 < b.length && b[i1][0] < b[i0][0] + SEG) i1++;
-  const L = i1 - i0; if (L < 16) return;
-  const Y = X.subarray((s.off + i0) * 24, (s.off + i1) * 24), z = D.descodifica(Y, L, T), g = D.fiabilitatGreus(Y, L, T), A = D.barreja(D.provaAcords(Y, L, T.xarxa, false), g, () => D.provaAcords(Y, L, T.xarxa, true));
-  D.dubta(Y, L, A, z.probabilitats.acords, z.acord, z.centre, z.compas, z.fase, (b0, b1, tr) => {
-    let n = 0, e = 0; for (let i = b0; i < b1; i++) { const q = b[i0 + i][5]; if (q < 24) { n++; if (q !== z.acord[i]) e++; } }
-    if (n) files.push([j, e / n >= 0.5 ? 1 : 0, ...tr, 1]);
+'use strict';
+// Segment features are taken from the very decoding that produced the proposal.
+const D = require('../../js/motor/descodifica.js');
+const { dadesCalibratge, retall, croma } = require('./dades.js');
+const sig = s => 1 / (1 + Math.exp(-s));
+function prob(f, w) { return sig(w.reduce((s, v, k) => s + v * f[k + 2], 0)); }
+function mostres(Y, z, b, grup) {
+  const files = [];
+  D.dubta(Y, b.length, z.prova, z.probabilitats.acords, z.acord, z.centre, z.compas, z.fase, (b0, b1, tr) => {
+    let n = 0, e = 0;
+    for (let i = b0; i < b1; i++) {
+      const q = b[i][5];
+      if (q >= 0 && q < 24) { n++; if (q !== z.acord[i]) e++; }
+    }
+    if (n) files.push([grup, e / n >= .5 ? 1 : 0, ...tr, 1]);
   });
-});
-const K = files[0].length - 2, sig = s => 1 / (1 + Math.exp(-s));
+  return files;
+}
+
 function ajusta(F) {          // regressió logística amb Newton; regularització suau
+  const K = F[0].length - 2;
   let w = new Array(K).fill(0);
   for (let it = 0; it < 12; it++) {
     const g = new Array(K).fill(0), H = Array.from({ length: K }, () => new Array(K).fill(0));
@@ -26,7 +29,19 @@ function ajusta(F) {          // regressió logística amb Newton; regularitzaci
   }
   return w;
 }
-const p = new Float64Array(files.length); for (let c = 0; c < 5; c++) { const w = ajusta(files.filter(f => f[0] % 5 !== c)); files.forEach((f, i) => { if (f[0] % 5 === c) { let s = 0; for (let k = 0; k < K; k++) s += w[k] * f[k + 2]; p[i] = sig(s); } }); }
-const E = files.reduce((a, f) => a + f[1], 0); console.log(`${files.length} trossos, ${(100 * E / files.length).toFixed(1)} % d'errors`);
-for (const th of [0.3, 0.35, 0.4, 0.45, 0.5]) { let m = 0, e = 0; files.forEach((f, i) => { if (p[i] > th) { m++; e += f[1]; } }); console.log(`P(error) > ${th}: marca el ${(100 * m / files.length).toFixed(1)} %, encerta el ${(100 * e / m).toFixed(0)} % i troba el ${(100 * e / E).toFixed(0)} % dels errors`); }
-console.log('var PES_DUBTE = [' + ajusta(files).map(x => +x.toFixed(3)).join(', ') + '];');
+
+module.exports = { ajusta, prob, mostres };
+if (require.main === module) {
+  const { T, M, X } = dadesCalibratge(process.argv[2]), files = [];
+  for (const s of M) {
+    const { i0, i1, L } = retall(s, 60);
+    if (L < 16) continue;
+    const Y = croma(X, s, i0, i1), z = D.descodifica(Y, L, T);
+    files.push(...mostres(Y, z, s.b.slice(i0, i1), s.grup));
+  }
+  const p = new Float64Array(files.length); for (let c = 0; c < 5; c++) { const w = ajusta(files.filter(f => f[0] % 5 !== c)); files.forEach((f, i) => { if (f[0] % 5 === c) { p[i] = prob(f, w); } }); }
+  const fmt = n => String(n).replace('.', ',');
+  const E = files.reduce((a, f) => a + f[1], 0); console.log(`${files.length} trossos, ${fmt((100 * E / files.length).toFixed(1))} % d'errors`);
+  for (const th of [0.3, 0.35, 0.4, 0.45, 0.5]) { let m = 0, e = 0; files.forEach((f, i) => { if (p[i] > th) { m++; e += f[1]; } }); console.log(`P(error) > ${fmt(th)}: marca el ${fmt((100 * m / files.length).toFixed(1))} %, encerta el ${m ? (100 * e / m).toFixed(0) : '—'} % i troba el ${E ? (100 * e / E).toFixed(0) : '—'} % dels errors`); }
+  console.log('var PES_DUBTE = [' + ajusta(files).map(x => +x.toFixed(3)).join(', ') + '];');
+}

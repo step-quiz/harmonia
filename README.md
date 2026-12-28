@@ -39,7 +39,7 @@ js/motor/             The engine. No browser APIs: the same files run in Node
   graus.js              note, chord and degree names, nuances and bass; parser of what the user types
   json.js               learn JSON: write and read
 corpus/               learn JSON files sent by the owner (chroma and answers, never audio)
-tools/avalua-corpus.js  Accuracy of the current engine on the corpus, and useful duration
+tools/avalua-corpus.js  Replay with exact grid overlap, reference provenance and historical curves
 tools/copia-prova.js  Built the private test copy (artifact). Not in use since 2026-12-27.6
 tools/entrenament/    Training and evaluation with the McGill Billboard
 tests/                node tests/run-all.js
@@ -67,15 +67,22 @@ The owner's rule: **the site proposes everything first; he confirms, corrects or
 5. Beats that look alike during ±4 beats share evidence (`plega`): pop repeats its loop, the voice does not.
 6. Viterbi over 24 centres × 24 triads. Score = chord evidence + `kappa`·centre evidence + degree prior and transitions inside the centre + chance of a change at that position of the bar + fixed cost of modulating. Run once per hypothesis of metre (3 or 4) and phase: the best path decides where the bar starts.
 7. Extra cues for major against relative minor: the first chord (`pesInici`; hence "start recording at the start of a verse or a chorus") and the leading tone (`sensible`, a reward for V→i in minor).
-8. Forward–backward on the winning hypothesis gives the alternatives of each beat. The confidence of a chunk (same chord inside a bar) is 1 − P(error), a logistic regression on ten features (`dubta`): that posterior, the margin of the raw sound evidence, how the strongest bass note fits the chord, position, length. Calibrated on songs the network had not seen; below 0.6 it is a doubt («?»). It marks 13 % of the chunks and catches 39 % of the errors; the posterior alone, marking as many, catches 33 %, because it is sure of itself exactly where grammar overrules sound.
-9. **Probability of the centre** (`dubtaCentre`): conditional logit over the 24 centres (`PES_CENTRE`: four figures of the Viterbi, two of mode, share of time of each degree), fitted on songs the network had not seen (`tools/entrenament/centre.js`). It never changes the proposal: it says when to ask, and between which ones (`dubteCentre` in the result; `motor.pregunta` in the JSON). It asks when P < 0.65, or when the centre is major and the 4-bar groups start on vi (and none on I) or on V (and V hardly ever goes to I): those are La m–Fa–Do–Sol and Sol–Fa–Do. If starting the bar half a bar later scores almost the same (less than 10 apart), the groups are also read from there (.8): on Billboard it asks 0.5 points more often and never helps, but two chords per bar, as in «Hello», need it. The Viterbi posterior was no use for this: 0.95 meant 7 right out of 10.
+8. Forward–backward on the winning hypothesis gives the alternatives of each beat. The confidence of a chunk (same chord inside a bar) is 1 − P(error), a logistic regression on ten features (`dubta`): that posterior, the margin of the raw sound evidence, how the strongest bass note fits the chord, position, length. Originally calibrated on the alternating half (overlap caveat below), below 0.6 it is a doubt («?»). It marks 13 % of the chunks and catches 39 % of the errors; the posterior alone, marking as many, catches 33 %, because it is sure of itself exactly where grammar overrules sound.
+9. **Probability of the centre** (`dubtaCentre`): conditional logit over the 24 centres (`PES_CENTRE`: four figures of the Viterbi, two of mode, share of time of each degree), originally fitted on the alternating half (`tools/entrenament/centre.js`). It never changes the proposal: it says when to ask, and between which ones (`dubteCentre` in the result; `motor.pregunta` in the JSON). It asks when P < 0.65, or when the centre is major and the 4-bar groups start on vi (and none on I) or on V (and V hardly ever goes to I): those are La m–Fa–Do–Sol and Sol–Fa–Do. If starting the bar half a bar later scores almost the same (less than 10 apart), the groups are also read from there (.8): on Billboard it asks 0.5 points more often and never helps, but two chords per bar, as in «Hello», need it. The Viterbi posterior was no use for this: 0.95 meant 7 right out of 10.
 10. Bass of each chord inside a bar: root, 3rd or 5th, a 3-class logistic regression on the same chroma (`proposaBaix`). On unseen Billboard songs it finds 56 % of the inversions and 74 % of its proposals are right. Neighbouring chords and the degree were tried as features: +2 points, not worth it.
 
 Codes: chord 0–11 major, 12–23 minor, 24–35 diminished (typed by the user only), −1 none; centre 0–11 major, 12–23 minor; root = code % 12, Do = 0; bass 0 (root), 3, 5 or 7. The engine only hears triads: sevenths and other nuances are the user's. Minor degrees carry no flats: i, III, iv, v/V, VI, VII. `V/x` is printed only when the chord does resolve a fifth down.
 
 ## Measured accuracy
 
-Half of the McGill Billboard (445 real songs, 1958–1991) never seen in training, studio audio, annotated bars, one random excerpt per song. Chords: % of time with the right major/minor triad. Centre: % of time with the right tonic.
+**Grouped decoder baseline, evaluation pack 002, engine 2026-12-27.8.** See [reproduction instructions and estimands](tools/entrenament/VALIDATION.md). Five folds with disjoint fit, calibration and test groups. Chordino chroma and annotated beats bypass microphone, frontend and automatic beat tracking. We refit temporary weights for each split. No deployed weights or engine code changed.
+
+| Duration | Triad | Tonic | Triad + tonic | Triad + tonic + inferred mode |
+|---|---:|---:|---:|---:|
+| 30 s | 82.1% | 77.0% | 65.7% (732 groups) | 64.1% (730 groups) |
+| 60 s | 83.2% | 79.4% | 68.5% (734 groups) | 67.3% (732 groups) |
+
+**Historical results below.** The original alternating split used 445 test IDs. Of these, 82 match a training title and artist and have identical Chordino data. The old table remains for provenance. A fresh run at 30 s gives 83.1 / 75.8 / 65.4 on 441 usable excerpts. At 60 s it reproduces the table on 442. “Centre” here means tonic only.
 
 | Seconds | Chords | Centre | Both |
 |---|---|---|---|

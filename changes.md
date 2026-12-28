@@ -18,11 +18,11 @@ Whole files, no user input, each published version run on the same audio. Chords
 
 Bold: wrong tempo (4/3 of the real one). 137 for «Rocket Man» is twice the 68 of the chart: right family, wrong octave. The centre of «Elefants» (Re♭ major) and «Rocket Man» (Si♭ major) is right in all versions. «Hello» is in Fa minor.
 
-Three songs are few, and .4 to .8 were developed while looking at them. The Billboard figures below are the independent check.
+Three songs are few, and .4 to .8 were developed while looking at them. For a grouped check see [evaluation pack 002](tools/entrenament/VALIDATION.md). It changed evaluation only.
 
-## Held-out Billboard songs
+## Historical Billboard split
 
-445 real songs not used for training, one random excerpt each, annotated beats (so tempo errors do not show here). Chords / centre (tonic only) / both.
+445 test IDs, including 82 matching training features. One random excerpt each on annotated beats (so tempo errors do not show here). Chords / centre (tonic only) / both.
 
 | Seconds | .1 and .3 | .4 to .8 |
 |---|---|---|

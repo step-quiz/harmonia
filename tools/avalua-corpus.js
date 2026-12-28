@@ -1,31 +1,142 @@
-// Què diu el corpus de cançons resoltes (corpus/*.json, copiats de ?learn=1): encert del motor d'ara, cançó per cançó, i durada que cal.
-//   node tools/avalua-corpus.js [--detall]
-// Amb els JSON copiats des de la versió .7 («detall») refà l'anàlisi sencera, tempo inclòs. Amb els d'abans, només el descodificador.
-// Si canvia senyal.js, cal «Torna a analitzar-les totes» al web i copiar un JSON nou.
-const fs = require('fs'), path = require('path'), A = require('../js/motor/analisi.js'), D = require('../js/motor/descodifica.js'), J = require('../js/motor/json.js'), G = require('../js/motor/graus.js'), TA = require('../js/motor/taules.js');
-const dir = path.join(__dirname, '..', 'corpus'), detall = process.argv.includes('--detall'), totes = {};
-// Si una cançó surt en més d'un JSON, mana la del fitxer copiat més tard
-for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) { const o = JSON.parse(fs.readFileSync(path.join(dir, f))); if (o.format !== J.FORMAT) { console.log('Format desconegut a ' + f); continue; } for (const c of o['cançons']) if (!totes[c.id] || totes[c.id].copiat < o.copiat) totes[c.id] = { c, copiat: o.copiat }; }
-const L = Object.values(totes).map(x => x.c); if (!L.length) { console.log('Encara no hi ha cap JSON a corpus/.'); process.exit(0); }
-let s = [0, 0, 0, 0, 0, 0], n = 0; const corba = {}, inv = { propostes: 0, bones: 0, reals: 0 };
-// Què va fer David amb la proposta: compassos que ha hagut de canviar, i si l'ha desada sense repassar-la
-function repas(c, v) {
-  const q = c.revisio || {}, p = c.motor.primer, t = []; if (q.centre === 'acceptat' || q.compassos === 'acceptat') t.push('sense repassar');
-  if (p && (p.compas !== v.real.compas || p.bpm !== c.motor.bpm)) t.push(`compassos: ${p.compas}/4 a ${p.bpm} → ${v.real.compas}/4 a ${c.motor.bpm}`); else if (p && p.fase !== v.real.fase && v.real.temps[0] === v.motor.temps[0]) t.push('compassos: començaven en un altre temps');
-  return t.length ? '   (' + t.join('; ') + ')' : '';
+'use strict';
+// node tools/avalua-corpus.js [--detall] [--json]
+const fs = require('node:fs'), path = require('node:path');
+const A = require('../js/motor/analisi.js'), D = require('../js/motor/descodifica.js');
+const J = require('../js/motor/json.js'), G = require('../js/motor/graus.js');
+const TA = require('../js/motor/taules.js');
+const { baixos, mesura, camps, mitjana, decimal } = require('./mesura.js');
+
+function carrega(dir) {
+  const ultimes = new Map();
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort()) {
+    const o = JSON.parse(fs.readFileSync(path.join(dir, f)));
+    if (o.format !== J.FORMAT) { console.error('Format desconegut a ' + f); continue; }
+    for (const c of o['cançons']) {
+      const ant = ultimes.get(c.id);
+      if (!ant || ant.copiat < o.copiat) ultimes.set(c.id, { c, copiat: o.copiat });
+    }
+  }
+  return Array.from(ultimes.values(), x => x.c);
 }
-for (const c of L) {
-  const v = J.llegeix(c), q = A.desempaqueta(c.croma), r = D.descodifica(q.X, q.L, TA, { compassos: [v.motor.compas], confiança: false }), tot = c.detall ? A.analitza(A.desdetalla(c.detall)) : null, ara = A.puntua(tot || { temps: v.motor.temps, acord: Array.from(r.acord), centre: Array.from(r.centre) }, v.real), abans = A.puntua(v.motor, v.real);
-  n++; [abans.acords, ara.acords, abans.centre, ara.centre, abans.graus, ara.graus].forEach((x, i) => { s[i] += x || 0; });
-  console.log(`${(c.titol + (c.artista ? ', ' + c.artista : '')).slice(0, 38).padEnd(38)} ${G.nomCentre(v.real.centre[0]).padEnd(11)} acords ${String(abans.acords).padStart(5)} → ${String(ara.acords).padStart(5)}   centre ${String(abans.centre).padStart(5)} → ${String(ara.centre).padStart(5)}   tempo ${c.motor.bpm}${tot && tot.bpm !== c.motor.bpm ? ' → ' + tot.bpm : ''}   ${c.origen}${repas(c, v)}${c.notes ? '   «' + c.notes.slice(0, 80) + '»' : ''}`);
-  if (detall) { let ant = null, t = []; for (let i = 0; i < q.L; i++) { let j = 0; const m = (v.motor.temps[i] + v.motor.temps[i + 1]) / 2; while (j < v.real.acord.length - 1 && v.real.temps[j + 1] <= m) j++; const x = G.nomGrau(v.real.acord[j], v.real.centre[j]) + (v.real.acord[j] === r.acord[i] ? '' : '≠' + G.nomGrau(r.acord[i], v.real.centre[j])); if (x !== ant) t.push(x); ant = x; } console.log('    ' + t.join(' ')); }
-  if (v.real.acord.length === v.motor.acord.length) for (let i = 0; i < v.real.acord.length; i++) { const a = v.motor.baix[i], b = v.real.baix[i]; if (a) { inv.propostes++; if (a === b && v.motor.acord[i] === v.real.acord[i]) inv.bones++; } if (b) inv.reals++; }
-  for (const x of c.corba || []) { const k = corba[x.segons] = corba[x.segons] || { n: 0, a: 0, c: 0, g: 0 }; k.n++; k.a += x.acords; k.c += x.centre; k.g += x.graus; }
+
+// Stricter than editor.repassada, which also allows a partially reviewed draft.
+// A chart-based replacement is separate evidence, not a confirmed human choice.
+function evidencia(c) {
+  const v = c.revisio, ok = x => ['confirmat', 'canviat'].includes(x);
+  const contrast = !!c.contrast;
+  const revisada = !!v && ok(v.centre) && ok(v.compassos) &&
+    Number.isInteger(v.dubtes) && v.dubtes >= 0 && (v.dubtes === 0 || v.revisats >= v.dubtes) &&
+    !contrast;
+  return { revisada, contrast };
 }
-const m = i => (s[i] / n).toFixed(1); console.log(`\n${n} cançons (el motor de quan es van copiar → el d'ara): acords ${m(0)} → ${m(1)}, centre ${m(2)} → ${m(3)}, graus ${m(4)} → ${m(5)}`);
-if (inv.reals || inv.propostes) console.log(`Inversions, en pulsacions: proposades ${inv.propostes}, bones ${inv.bones}, n'hi havia ${inv.reals}`);
-const K = Object.keys(corba).map(Number).sort((a, b) => a - b);
-if (K.length) {
-  console.log('\nEncert segons la durada (mitjana dels retalls; amb el motor sencer: pulsació, croma i acords)'); for (const k of K) { const x = corba[k]; console.log(`${String(k).padStart(4)} s  ${String(x.n).padStart(3)} cançons  acords ${(x.a / x.n).toFixed(1).padStart(5)}  centre ${(x.c / x.n).toFixed(1).padStart(5)}  graus ${(x.g / x.n).toFixed(1).padStart(5)}`); }
-  const g = k => corba[k].g / corba[k].n, millor = Math.max(...K.map(g)), min = K.find(k => g(k) >= 0.9 * millor), opt = K.find(k => g(k) >= millor - 1); console.log(`Mínima (90 % del millor encert): ${min} s. Òptima (a menys d'1 punt del millor): ${opt} s.`);
+
+function prediu(c, guardada) {
+  if (c.detall) return A.analitza(A.desdetalla(c.detall));
+  const { X, L } = A.desempaqueta(c.croma);
+  if (guardada.temps.length !== L + 1) throw Error('Croma i graella incompatibles a ' + c.id);
+  const z = D.descodifica(X, L, TA, { compassos: [guardada.compas], confiança: false });
+  return { temps: guardada.temps, acord: z.acord, centre: z.centre, baix: baixos(X, z, TA),
+    bpm: c.motor.bpm, compas: z.compas, fase: z.fase };
+}
+
+function etiqueta(p, i) {
+  const a = p.acord[i], k = p.centre[i];
+  return G.nomCentre(k) + ' · ' + G.nomGrau(a, k) + (p.baix[i] ? '/' + p.baix[i] : '');
+}
+function diagnosi(r, real, detall) {
+  const errors = [];
+  const resum = mesura(r, real, detall ? ({ i, j, inici, fi }) => {
+    const triada = real.acord[j] >= 0 && real.acord[j] < 24;
+    if (real.centre[j] === r.centre[i] &&
+        (!triada || (real.acord[j] === r.acord[i] && real.baix[j] === r.baix[i]))) return;
+    const esperat = etiqueta(real, j), proposat = etiqueta(r, i), ant = errors.at(-1);
+    if (ant && ant.fi === inici && ant.esperat === esperat && ant.proposat === proposat) ant.fi = fi;
+    else errors.push({ inici, fi, esperat, proposat });
+  } : null);
+  return { ...resum, errors };
+}
+function avalua(c, detall) {
+  const { real, motor } = J.llegeix(c);
+  const r = prediu(c, motor);
+  const anterior = mesura(motor, real);
+  const actual = diagnosi(r, real, detall);
+  const primer = c.motor.primer;
+  return {
+    id: c.id, titol: c.titol, artista: c.artista, origen: c.origen, notes: c.notes,
+    ...evidencia(c), via: c.detall ? 'detall' : 'graella desada',
+    versio: c.motor.versio, revisio: c.revisio, primer, bpm: r.bpm, fase: r.fase, compas: r.compas,
+    dubtosos: c.contrast?.dubtosos ?? [], anterior, actual,
+    historic50ms: { abans: A.puntua(motor, real), ara: A.puntua(r, real) },
+    corbaDesada: c.corba || []
+  };
+}
+
+function perCanço(files) {
+  const grups = new Map();
+  for (const x of files) {
+    const k = x.titol && x.artista ? JSON.stringify([x.titol, x.artista]) : x.id;
+    if (!grups.has(k)) grups.set(k, []);
+    grups.get(k).push(x);
+  }
+  const valors = {}, n = {};
+  for (const k of camps) {
+    const xs = Array.from(grups.values(), g => mitjana(g.map(x => x.actual.valors[k])));
+    valors[k] = mitjana(xs);
+    n[k] = xs.filter(Number.isFinite).length;
+  }
+  return { captures: files.length, cançons: grups.size, valors, n };
+}
+
+function informe(files) {
+  const historic50ms = {};
+  for (const k of ['acords', 'centre', 'graus']) {
+    historic50ms[k] = ['abans', 'ara'].map(t => mitjana(files.map(x => x.historic50ms[t][k])));
+  }
+  return { motor: A.VERSIO, principal: perCanço(files.filter(x => x.revisada)),
+    contrast: perCanço(files.filter(x => x.contrast)), historic50ms, files };
+}
+function imprimeix(r) {
+  const cat = t => t.toFixed(3).replace('.', ',');
+  console.log('Motor ' + r.motor + '. Percentatges per durada comuna. Centre = tònica i mode de la referència.');
+  console.log('Graus = tríada i centre. Abans → ara compara la proposta desada amb la recalculada.');
+  for (const x of r.files) {
+    const { actual, anterior } = x, { inv } = actual;
+    const font = x.revisada ? 'revisada' : x.contrast ? 'contrast extern' : 'pendent de revisió';
+    console.log('\n' + x.titol + ' · ' + x.artista + ' · ' + x.origen + ' · ' + x.via + ' · ' + font);
+    console.log('  ' + x.versio + ' → ' + r.motor + ' · ' + decimal(actual.durada) + ' s en comú · ' +
+      x.compas + '/4 · ' + decimal(x.bpm) + ' ppm · fase ' + x.fase);
+    if (x.primer) console.log('  Primera proposta ' + x.primer.compas + '/4 · ' + decimal(x.primer.bpm) +
+      ' ppm · fase ' + x.primer.fase + ' · ' + x.primer.centre);
+    if (x.dubtosos.length) console.log('  Compassos de referència dubtosos: ' + x.dubtosos.join(', '));
+    if (x.notes) console.log('  «' + x.notes + '»');
+    for (const [k, nom] of [['triada', 'Tríada'], ['tonica', 'Tònica'], ['centre', 'Centre'],
+        ['ambBaix', 'Tríada i baix'], ['graus', 'Graus']]) {
+      console.log('  ' + nom.padEnd(15) + decimal(anterior.valors[k]) + ' → ' + decimal(actual.valors[k]));
+    }
+    console.log('  Inversions en segons · proposades ' + decimal(inv.proposades) +
+      ' · correctes ' + decimal(inv.bones) + ' · referència ' + decimal(inv.reals));
+    for (const e of actual.errors) console.log('  ' + cat(e.inici) + '–' + cat(e.fi) +
+      ' s · referència ' + e.esperat + ' ≠ proposta ' + e.proposat);
+  }
+  console.log('\nMitjanes per cançó · tríada / tònica / centre / tríada i baix / graus (%)');
+  for (const [k, nom] of [['principal', 'Revisió completa'], ['contrast', 'Contrast extern']]) {
+    const m = r[k];
+    console.log(nom + ' (' + m.captures + ' captures, ' + m.cançons + ' cançons) · ' +
+      (m.captures ? ['triada', 'tonica', 'centre', 'ambBaix', 'graus'].map(c => decimal(m.valors[c])).join(' / ') : 'sense dades'));
+  }
+  console.log('Històric cada 50 ms, totes les captures, sense agrupar (abans → ara)');
+  for (const [k, pair] of Object.entries(r.historic50ms)) console.log('  ' + k + ' ' + pair.map(decimal).join(' → '));
+  console.log('Corbes desades de graus per durada, sense recalcular, separades per versió');
+  for (const x of r.files) if (x.corbaDesada.length) console.log('  ' + x.titol + ' · ' + x.versio +
+    ' · ' + x.corbaDesada.map(q => q.segons + ' s ' + decimal(q.graus) + ' %').join(' · '));
+}
+
+module.exports = { evidencia, prediu, diagnosi, perCanço, avalua, informe, carrega };
+if (require.main === module) {
+  const detall = process.argv.includes('--detall');
+  const files = carrega(path.join(__dirname, '../corpus')).map(c => avalua(c, detall));
+  const result = informe(files);
+  if (process.argv.includes('--json')) console.log(JSON.stringify(result));
+  else if (!files.length) console.log('Encara no hi ha cap JSON a corpus/.');
+  else imprimeix(result);
 }
