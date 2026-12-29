@@ -46,7 +46,7 @@
   // 2. Mostra a mostra, amb Web Audio. Només si la primera no va: allà el micròfon omple una cua curta que es buida al ritme de la sortida. Si la
   //    sortida s'encalla, la cua es desborda i es perd so; i Chrome, després de 30 s de sortida en silenci, la canvia per un rellotge de programa.
   function descodifica(b, freq) { var O = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new O(1, 1, freq); return new Promise(function (si, no) { var p = c.decodeAudioData(b, si, no); if (p && p.then) p.then(si, no); }); }
-  function mono(a, n) { if (a.numberOfChannels === 1) return a.getChannelData(0).subarray(0, n); var x = new Float32Array(n), c, i, d; for (c = 0; c < a.numberOfChannels; c++) { d = a.getChannelData(c); for (i = 0; i < n; i++) x[i] += d[i] / a.numberOfChannels; } return x; }
+  function mono(a, i0, i1) { if (a.numberOfChannels === 1) return a.getChannelData(0).subarray(i0, i1); var x = new Float32Array(i1 - i0), c, i, d; for (c = 0; c < a.numberOfChannels; c++) { d = a.getChannelData(c); for (i = i0; i < i1; i++) x[i - i0] += d[i] / a.numberOfChannels; } return x; }
   // Dos minuts de so sense comprimir són 23 MB. Quan ja no calen es tornen de seguida, sense esperar que el navegador faci neteja
   function allibera(x) { try { if (x.buffer.transfer) x.buffer.transfer(0); } catch (e) { /* ja ho farà el navegador */ } }
   function ambFitxer(f, mena) {
@@ -58,7 +58,7 @@
         fi = new Promise(function (si, no) { m.onstop = function () { si(new Blob(L, { type: mena })); }; m.onerror = function () { no(new Error('gravadora')); }; });
         m.ondataavailable = function (e) { if (e.data && e.data.size) L.push(e.data); }; m.start(1000);
       },
-      para: function () { if (m.state !== 'inactive') m.stop(); var p = fi; m = fi = null; return p.then(function (b) { return b.arrayBuffer(); }).then(function (b) { return descodifica(b, freq); }).then(function (a) { return { x: mono(a, a.length), freq: a.sampleRate }; }); }
+      para: function () { if (m.state !== 'inactive') m.stop(); var p = fi; m = fi = null; return p.then(function (b) { return b.arrayBuffer(); }).then(function (b) { return descodifica(b, freq); }).then(function (a) { return { x: mono(a, 0, a.length), freq: a.sampleRate }; }); }
     };
   }
   // Sense comprimir, si es pot. Cada mena es prova amb un tros curt: hi ha navegadors que graven coses que després no saben llegir
@@ -136,17 +136,61 @@
     });
   }
 
-  // Fitxer d'àudio → mostres. Es queda amb els primers «max» segons
+  // ── Quantes cançons hi ha ────────────────────────────────
+  // Hi ha qui en grava unes quantes de seguides. Analitzades com si fossin una de sola, el centre i les parts de l'una es barregen amb els de les altres.
+  // Les separa un silenci: SILENCI dB per sota del nivell típic. Si dura LLARG segons i és ben fondo, sempre. Si no, pot ser una parada de dins d'una
+  // cançó: només compta si a banda i banda les notes i el color del so són prou diferents (PES_CANVI, ajustat amb les 34 gravacions de David).
+  // C: els canals. Torna [[segon on comença, segon on acaba], …]; si n'hi ha una de sola, de 0 al final
+  var SILENCI = 20, FONDO = 28, CURT = 1, LLARG = 2.5, MINIM = 40, PES_CANVI = [-5.3, 0.86, -0.3];
+  function cançons(C, freq) {
+    var P = Math.round(freq / 20), n = Math.floor(C[0].length / P), L = new Float32Array(n), S = [], i, j, c, s, u;              // finestres de 50 ms
+    for (i = 0; i < n; i++) { s = 0; for (c = 0; c < C.length; c++) for (j = i * P; j < (i + 1) * P; j++) s += C[c][j] * C[c][j]; L[i] = 10 * Math.log(s / P + 1e-12) / Math.LN10; }
+    var m = Float32Array.from(L).sort()[n >> 1];
+    for (i = 0; i < n; i++) if (L[i] < m - SILENCI) { u = S[S.length - 1]; if (u && i - u.b <= 10) u.b = i + 1; else S.push(u = { a: i, b: i + 1, fons: 0 }); if (L[i] < m - FONDO) u.fons++; }
+    S = S.filter(function (u) { return u.b - u.a >= 20 * CURT; });
+    function trossos() { var T = [], a = 0; S.forEach(function (u) { T.push([a, u.a]); a = u.b; }); T.push([a, n]); return T; }
+    // Un tros més curt que una cançó s'ajunta amb el del costat, pel silenci més curt dels dos
+    for (;;) { var T = trossos(), k = 0; T.forEach(function (t, i) { if (t[1] - t[0] < T[k][1] - T[k][0]) k = i; }); if (!S.length || T[k][1] - T[k][0] >= 20 * MINIM) break; S.splice(!k ? 0 : k === S.length || S[k - 1].b - S[k - 1].a < S[k].b - S[k].a ? k - 1 : k, 1); }
+    for (i = S.length - 1; i >= 0; i--) { u = S[i]; T = trossos(); if ((u.b - u.a < 20 * LLARG || u.fons < 20) && !canvia(C, freq, T[i], T[i + 1])) S.splice(i, 1); }
+    return trossos().map(function (t, i, T) { return [i ? Math.max(0, t[0] / 20 - 0.2) : 0, i < T.length - 1 ? t[1] / 20 + 0.2 : C[0].length / freq]; });
+  }
+  // Són dues cançons diferents? Es miren fins a 40 s de cada banda. a, b: en finestres de 50 ms
+  function canvia(C, freq, a, b) {
+    var N = Math.pow(2, Math.round(Math.log(0.37 * freq) / Math.LN2)), fft = H.senyal.creaFFT(N), w = H.senyal.hann(N), g = new Float64Array(N / 2), x = new Float32Array(N);
+    function perfil(t0, t1) {
+      var Q = new Float64Array(12), B = new Float64Array(19), q, p, i, c, k, e, s, n = 0, f = freq / N;
+      for (p = Math.round(t0 * freq); p + N <= Math.min(C[0].length, t1 * freq); p += N) {
+        for (i = 0; i < N; i++) { x[i] = 0; for (c = 0; c < C.length; c++) x[i] += C[c][p + i]; } fft(x, 0, w, g, N / 2);
+        for (e = 0, k = Math.ceil(60 / f); k * f < 4838; k++) e += g[k] * g[k]; if (e < 1e-9) continue; n++; q = new Float64Array(12);
+        for (k = Math.ceil(65 / f); k * f < 2000; k++) if (g[k] >= g[k - 1] && g[k] > g[k + 1]) q[(Math.round(12 * Math.log(k * f / 440) / Math.LN2) + 1200) % 12] += g[k];
+        for (s = 1e-9, i = 0; i < 12; i++) s += q[i] * q[i]; for (i = 0; i < 12; i++) Q[i] += q[i] / Math.sqrt(s);
+        for (k = Math.ceil(60 / f); k * f < 4838; k++) B[Math.min(18, Math.floor(3 * Math.log(k * f / 60) / Math.LN2))] += g[k] * g[k] / e;
+      }
+      for (s = 0, i = 0; i < 12; i++) s += Q[i] / 12; for (e = 1e-9, i = 0; i < 12; i++) { Q[i] -= s; e += Q[i] * Q[i]; } for (i = 0; i < 12; i++) Q[i] /= Math.sqrt(e);
+      return { notes: Q, color: B.map(function (v) { return 10 * Math.log(v / (n || 1) + 1e-5) / Math.LN10; }) };
+    }
+    var u = perfil(Math.max(a[0], a[1] - 800) / 20, a[1] / 20), v = perfil(b[0] / 20, Math.min(b[1], b[0] + 800) / 20), z = 0, d = 0, i;
+    for (i = 0; i < 12; i++) z += u.notes[i] * v.notes[i]; for (i = 0; i < 19; i++) d += Math.pow(u.color[i] - v.color[i], 2) / 19;
+    return PES_CANVI[0] * z + PES_CANVI[1] * Math.sqrt(d) + PES_CANVI[2] > 0;
+  }
+
+  // Fitxer d'àudio → mostres. De cada cançó, es queda amb els primers «max» segons
+  // Si n'hi ha més d'una, torna { cançons: [{ t0, t1, y: mostres de 16 bits }], freq, durada }: vint minuts fan 55 MB, i el fitxer descomprimit ja no cal
   function fitxer(f, max) {
     return f.arrayBuffer().then(function (b) {
       var C = window.AudioContext || window.webkitAudioContext, ctx = new C();
       return new Promise(function (si, no) { var p = ctx.decodeAudioData(b, si, no); if (p && p.then) p.then(si, no); }).then(function (a) {
-        var x = mono(a, Math.min(a.length, Math.floor(max * a.sampleRate))), y = H.senyal.remostreja(x, a.sampleRate, FREQ); allibera(x);
         try { ctx.close(); } catch (e) { /* res */ }
-        return { mostres: y, freq: FREQ, retallat: a.duration > max, ajustos: { espectre: espectre(y) } };
+        var F = a.sampleRate, K = [], i; for (i = 0; i < a.numberOfChannels; i++) K.push(a.getChannelData(i));
+        var T = cançons(K, F), R = []; function tros(t0, t1) { var i0 = Math.round(t0 * F), x = mono(a, i0, Math.min(a.length, Math.round(t1 * F), i0 + Math.floor(max * F))), y = H.senyal.remostreja(x, F, FREQ); if (K.length > 1) allibera(x); return y; }
+        if (T.length < 2) { var y = tros(0, a.duration); allibera(K[0]); return { mostres: y, freq: FREQ, durada: a.duration, retallat: a.duration > max, ajustos: { espectre: espectre(y) } }; }
+        return T.reduce(function (cua, t) { return cua.then(function () { R.push({ t0: t[0], t1: t[1], y: enters(tros(t[0], t[1])) }); return espera(0); }); }, Promise.resolve()).then(function () { K.forEach(allibera); return { cançons: R, freq: FREQ, durada: a.duration }; });
       });
     });
   }
+  // De mostres (−1 a 1) a enters de 16 bits, i a l'inrevés
+  function enters(x) { var y = new Int16Array(x.length), i; for (i = 0; i < y.length; i++) y[i] = Math.max(-1, Math.min(1, x[i])) * 32767; return y; }
+  function decimals(y) { var x = new Float32Array(y.length), i; for (i = 0; i < x.length; i++) x[i] = y[i] / 32767; return x; }
 
   function wav(x, freq) {
     var b = new ArrayBuffer(44 + 2 * x.length), v = new DataView(b), i, s;
@@ -191,5 +235,5 @@
   var solt = null;
   function toca(a, matis, baix) { var y = new Float32Array(FREQ * 1.6); acord(y, a, 0.02, 1.5, 0.22, matis, baix); if (!solt) solt = new Audio(); if (solt.src) URL.revokeObjectURL(solt.src); mena('playback'); solt.src = URL.createObjectURL(wav(y, FREQ)); solt.play().catch(function () { /* cal un toc abans */ }); }
 
-  H.so = { FREQ: FREQ, quinMicro: quinMicro, espectre: espectre, micro: micro, fitxer: fitxer, despert: despert, wav: wav, munta: munta, toca: toca };
+  H.so = { FREQ: FREQ, quinMicro: quinMicro, espectre: espectre, micro: micro, fitxer: fitxer, cançons: cançons, enters: enters, decimals: decimals, despert: despert, wav: wav, munta: munta, toca: toca };
 })(window.HARMONIA = window.HARMONIA || {});

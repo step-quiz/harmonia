@@ -67,7 +67,7 @@ Reason: the first of the open problems. Metre or tempo were wrong in four of the
 - **Tried and dropped:** the autocorrelation of the onsets as a cue, as before (nothing once their strength on the beats is there); how much the onset curve repeats from bar to bar; Fourier components of the bar at beats, halves, thirds and quarters (3/4 goes up and 6/8 goes down); a beta-binomial for the changes of each song in `encaix` (worse); evidence without smoothing, or shifted by 50–100 ms (same or worse); eight candidate tempos instead of five (same); choosing the level inside a family by the onsets alone, as before (80.3 % on RWC development).
 - **In the decoder, not shipped:** chance of a chord change by length of the bar (`CANVIS`) instead of the fixed `canvi4`: +0.1 on Billboard with 60 s, nothing on recordings. The same, corrected with the changes of the song itself in a second pass: +0.26 on Billboard with 60 s (four quarters: 0.47, 0.21, 0.33, 0.04).
 - **From `MILLORES-MOTOR-OPENAI`** (its pack 009, `tools/moviment`), tried on .16 with the 50 development songs of RWC, the 20 open recordings and his six songs, files and loudspeaker. *Frames at the edge of a beat counted only for the part that falls in it:* −0.06 ± 0.12, −0.10 ± 0.14 and +0.03 ± 0.30 points. *Change hidden in the middle of a bar with one chord* (silence the bass of the third beat and decode again): there are 65 in 3396 bars; it proposes 28, 5 right, and 15 spoil a good chord; with its extra condition, that the bass arrives late, none. What is worth keeping from that branch is how it compares two versions: song by song, with the margin of the difference. On the 890 songs of Billboard that margin is ±0.15 points, not the 0.5 of two separate means.
-- Two songs of the kit still carry McGill's chords where he had decided others by ear (`TODO.md`, «Start here»): the figures of the table are those of the kit as it is.
+- The figures of the table are those of the first edition of the kit, where two songs still carried McGill's chords and not the ones that he had decided by ear. With the second edition: batch 1, 88.3 → 87.0 %; his 20 open recordings, 82.8 → 82.7 %.
 - New tools: `tools/avalua-rwc.js`, `tools/entrenament/compas.js`.
 
 ## .15: the loudspeaker
@@ -241,6 +241,14 @@ First recording on his phone (`corpus/2026-12-28-2.json`): same video and speake
 One recording of each kind: how much is owed to the recorder and how much to where the phone was is not known. Its colour differs from the app's as much as the old one did (1–2 dB per pitch class), but in other notes.
 
 The three recordings together showed that the answer of that song had D# in the wrong bar: it is in bar 25, not 27 (G natural, its third, is 14–20 % of the treble chroma there and 2–8 % in 27). Corrected in `corpus/2026-12-28.json`: 88.3 % of the app becomes 90.0 %.
+
+## Several songs in one file, 2026-12-29 (engine .16, unchanged)
+
+He loaded a file of 22 minutes with five songs in a row, thinking of the first one, in F. The page took the first 8 minutes as one song, without a word: it asked whether the centre was A or D, which are those of the second and the third, and played a stretch of each. He took it for a mix-up of recordings, and rightly so. Now the page asks which song (`README.md`, «Several songs in one recording»).
+
+- His three files with several songs (10 in all): the 7 changes found, at less than 1 s. The 41 recordings of one song each: none cut in two, except one that does hold another piece after 4 s of silence. The gaps between his songs last 2 to 12 s and fall 45 dB; the longest stop inside a song, 1.9 s.
+- With room noise added to the file of five: all found with the noise 24 dB below the music, none with 21.
+- The notes and the colour of the two sides: logistic regression on the 34 songs of the kit, two halves of the same song against the end of one and the start of another. Alone, without asking for a silence, it would be right in 91 % of the changes and wrong in 8 % of the places inside a song, so it is not enough to cut where there is no silence.
 
 ## .9 (2428c29)
 

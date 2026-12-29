@@ -29,7 +29,7 @@ js/piano.js           «Al piano»: full-screen view for the iPad on the music s
 js/taller.js          Its parts: audio sources, worker calls, player, sheet to correct a bar, one-by-one doubts, bar adjustments
 js/graella.js         The chord chart: 4 bars per row, cursor, differences, striped frame for doubts; names that do not fit shrink (`encabeix`)
 js/colors.js          Degree colours: four palettes and one made by the user
-js/so.js              Microphone and recorder, file decoding, sound colour, WAV, chord and click synthesis, mix
+js/so.js              Microphone and recorder, file decoding, how many songs a recording holds, sound colour, WAV, chord and click synthesis, mix
 js/youtube.js         IFrame player, URL parsing, title and artist of a video
 js/video.js           A YouTube video as the recording: the clock that the cursor and the synthetic chords follow
 js/magatzem.js        localStorage lists and IndexedDB recordings
@@ -72,6 +72,7 @@ The owner's rule: **the site proposes everything first; he confirms, corrects or
 
 - **Settings** (`ajustos.js`; sheet «Com ho vols veure», button at the top right): degrees or chords in large type, names Do, La m or C, Am, and the palette. Everything else was decided once for everybody (`TODO.md`). They only change what is on screen: the engine, the player and the JSON always use `js/motor/graus.js`. **Any name shown must come from `H.ajustos`** (`acord`, `centre`, `noms`, `curt`), never from `H.graus`. `document` gets the event `ajustos` when a name setting changes.
 - **Palettes** (`colors.js`): «Suau», «Viva», «Contrast», «Sense color» and «La teva». The first three keep the owner's grouping. «Contrast» was simulated (Machado 2009, severity 1): with deuteranopia the closest pair is at 13.6 (100 × ΔE in OKLab), against 0.7 in «Suau» (I and vi). `tinta` picks the ink with more contrast: 4.5 : 1 or better in the three. The page is always light.
+- **While it plays**, the page follows the bar that sounds (`acompanya`, in `taller.js`), also when the next part is far from the last one, as long as the user was looking at it: scrolling away with the finger stops it.
 - **«Al piano»** (`piano.js`), made for the iPad: one part at a time, as it sounds that time (not the model), type that grows with the bar (container query units), the first row of the next part underneath if there is room, wake lock, full screen where the browser allows it. It turns the page by itself while the song plays; stopped, arrows, map, PageUp and PageDown (page-turner pedals) turn it in silence. The player is the page's own, moved to the top of the view while it is open.
 
 ## Hearing a song again
@@ -93,6 +94,14 @@ The owner's rule: **the site proposes everything first; he confirms, corrects or
 - The elapsed time comes from `performance.now()`, not from the samples received, so lost sound cannot shift `video.inici`. The screen is kept on.
 - **Why the air and not the digital sound.** Bluetooth is digital up to the speaker, but on Android a page only gets a microphone or a file: `getDisplayMedia` does not exist there. Chrome on a computer can give a page the sound of a tab. Not built: the song must play whole anyway, the air costs only 1–2 points, YouTube's Developer Policies (III.I.7, III.E.1.a) forbid separating the audio or keeping copies on sites that embed its player, and Spotify's guidelines forbid recording its music (2) and feeding it to machine learning models (5). The quick road is a file.
 - `so` in the learn JSON says which microphone and recorder were used, how many ms are missing and the colour of the sound (header of `js/motor/json.js`). Nothing above 4 or 8 kHz in `so.espectre` means call mode.
+
+## Several songs in one recording
+
+The owner records several songs in a row with his app, and one file can hold five. Analysed as one, the centre and the parts of a song mix with those of the next. So every recording, whatever its origin, goes through `cançons` (`js/so.js`) before the engine: if it holds more than one song, `quina` (`js/taller.js`) lists them with their times and asks which one to analyse. The list stays at hand, folded, to choose another; «És una sola cançó» analyses everything together.
+
+Songs are told apart by a silence, 20 dB below the usual level. One of 2.5 s or more, deep enough, always separates. A shorter or shallower one may be a stop inside a song: it only separates if the notes and the colour of the sound differ on both sides (`canvia`). A piece of less than 40 s is not a song: it joins its neighbour. Songs joined without a silence (crossfade, medley) are not found.
+
+A song longer than 8 minutes is cut, and the page says so. Until one is chosen, the songs are kept at 22,050 Hz in 16 bits (55 MB for 20 minutes); the decoded file is returned at once.
 
 ## What it leaves behind
 

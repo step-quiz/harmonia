@@ -65,7 +65,36 @@
       var n = g.mostres.length / g.freq, max = 0; for (var i = 0; i < g.mostres.length; i++) if (Math.abs(g.mostres[i]) > max) max = Math.abs(g.mostres[i]);
       if (n < 8) return avis('La gravació només dura ' + Math.round(n) + ' s. En calen 10 com a mínim, i amb ' + op.bo + ' va millor.');
       if (max < 0.004) return avis('Gairebé no se sent res. Acosta el mòbil a l\'altaveu, o apuja el volum, i torna-ho a provar.');
-      feina.innerHTML = ''; tria.hidden = false; op.te(g);
+      feina.innerHTML = g.retallat ? '<p class="ajuda">' + (g.tros ? 'La cançó' : 'El fitxer') + ' dura ' + Y.rellotge(g.durada) + '. El web només n\'analitza els primers ' + op.max / 60 + ' minuts.</p>' : ''; tria.hidden = false; op.te(g);
+    }
+    // El que arriba del micròfon, d'un vídeo o d'un fitxer. Si hi ha més d'una cançó, es pregunta quina s'analitza
+    function arriba(g) {
+      var T = g.cançons ? null : g.origen === 'fitxer' ? [] : H.so.cançons([g.mostres], g.freq), m = g.mostres;
+      if (T && T.length > 1) g.cançons = T.map(function (t) { return { t0: t[0], t1: t[1], y: m.subarray(Math.round(t[0] * g.freq), Math.round(t[1] * g.freq)) }; });
+      if (g.cançons) quina(g); else lliura(g);
+    }
+    // La llista de cançons d'una gravació. Quan se'n tria una, queda plegada a sobre del resultat, per si després se'n vol una altra
+    function quina(g) {
+      var L = g.cançons, z = crea('<div class="quina"><p><strong>' + (g.origen === 'fitxer' ? 'En aquest fitxer' : 'En aquesta gravació') + ' hi ha ' + L.length + ' cançons.</strong> Quina vols analitzar?</p><ul class="llista"></ul><button type="button" class="enllac" data-q="una">És una sola cançó: analitza-la sencera</button></div>'), au = new Audio(), sona = -1, url = null;
+      function mostres(y) { return y instanceof Int16Array ? H.so.decimals(y) : y; }
+      function calla() { au.pause(); sona = -1; if (url) URL.revokeObjectURL(url); url = null; z.querySelectorAll('[data-q=sent]').forEach(function (b) { b.textContent = 'Escolta-la'; }); }
+      function te(x, y, t0) { calla(); lliura(Object.assign({ mostres: y, freq: g.freq, origen: g.origen, nom: g.nom, ajustos: Object.assign({}, g.ajustos, { espectre: H.so.espectre(y) }), video: g.video ? Object.assign({}, g.video, { inici: Math.round(100 * (g.video.inici + t0)) / 100 }) : undefined }, x)); }
+      L.forEach(function (c, i) {
+        var li = crea('<li><button type="button" class="nom">Cançó ' + (i + 1) + '<small>de ' + Y.rellotge(c.t0) + ' a ' + Y.rellotge(c.t1) + '</small></button><button type="button" class="enllac" data-q="sent">Escolta-la</button></li>'), b = li.querySelector('[data-q=sent]');
+        li.querySelector('.nom').addEventListener('click', function () {
+          te({ tros: true, nom: g.nom && g.nom + ', cançó ' + (i + 1), retallat: c.t1 - c.t0 > op.max + 1, durada: c.t1 - c.t0 }, mostres(c.y), c.t0);
+          var p = crea('<p class="ajuda">Has triat la cançó ' + (i + 1) + ' de ' + L.length + '. <button type="button" class="enllac">Tria\'n una altra</button></p>'); p.querySelector('button').addEventListener('click', function () { feina.innerHTML = ''; feina.appendChild(z); }); feina.insertBefore(p, feina.firstChild);
+        });
+        // Vint segons del començament, per saber quina és
+        b.addEventListener('click', function () { var ja = sona === i; calla(); if (ja) return; sona = i; b.textContent = 'Atura-la'; url = URL.createObjectURL(H.so.wav(mostres(c.y.subarray(0, 20 * g.freq)), g.freq)); au.src = url; au.play().catch(calla); });
+        z.querySelector('ul').appendChild(li);
+      });
+      au.addEventListener('ended', calla);
+      z.querySelector('[data-q=una]').addEventListener('click', function () {
+        var n = 0, m = op.max * g.freq, y, p = 0; if (g.mostres) y = g.mostres; else { L.forEach(function (c) { n += c.y.length; }); y = new Float32Array(Math.min(n, m)); L.forEach(function (c) { if (p < y.length) y.set(H.so.decimals(c.y.subarray(0, y.length - p)), p); p += c.y.length; }); }
+        te({ retallat: g.durada > op.max + 1, durada: g.durada }, y, 0);
+      });
+      feina.innerHTML = ''; tria.hidden = false; feina.appendChild(z);
     }
     // Panell de gravació: temps, volum i botons. comença: { quan(ja, ajuda), mostra(segons), para(), fi(gravacio), cancela() }
     function panell(comença) {
@@ -89,10 +118,10 @@
       }).catch(function (e) { p.remove(); errorMicro(e); });
     }
 
-    s.querySelector('[data-q=micro]').addEventListener('click', function () { feina.innerHTML = ''; panell({ quan: function (ja) { ja(); }, fi: function (g) { g.origen = 'micro'; lliura(g); } }); });
+    s.querySelector('[data-q=micro]').addEventListener('click', function () { feina.innerHTML = ''; panell({ quan: function (ja) { ja(); }, fi: function (g) { g.origen = 'micro'; arriba(g); } }); });
     s.querySelector('input[type=file]').addEventListener('change', function () {
       var f = this.files[0]; this.value = ''; if (!f) return; feina.innerHTML = '<p class="ajuda" role="status">Llegint el fitxer…</p>';
-      H.so.fitxer(f, op.max).then(function (g) { g.origen = 'fitxer'; g.nom = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(); lliura(g); }).catch(function () { avis('Aquest fitxer no es pot llegir. Prova-ho amb un MP3, un M4A o un WAV.'); });
+      H.so.fitxer(f, op.max).then(function (g) { g.origen = 'fitxer'; g.nom = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(); arriba(g); }).catch(function () { avis('Aquest fitxer no es pot llegir. Prova-ho amb un MP3, un M4A o un WAV.'); });
     });
     s.querySelector('[data-q=youtube]').addEventListener('click', function () {
       feina.innerHTML = ''; var f = crea('<form class="yt"><label>Enllaç del vídeo<input name="url" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" required></label><label>Comença a<input name="inici" class="curt" placeholder="0:45"></label><button type="submit" class="gros">Carrega el vídeo</button></form>');
@@ -113,7 +142,7 @@
               quan: function (comença, ajuda) { enTocar = comença; vid.toca(ini); setTimeout(function () { if (enTocar) ajuda.textContent = 'Prem el botó de reproducció del vídeo.'; }, 1800); },
               // El rellotge del vídeo arriba amb retard: la mesura bona és de les més grans
               mostra: function (n) { mides.push(vid.temps() - n); }, cancela: function () { vid.atura(); ja.hidden = false; }, para: function () { vid.atura(); },
-              fi: function (g) { vid.treu(); mides.sort(function (a, b) { return a - b; }); g.origen = 'youtube'; g.video = { url: url, id: v.id, inici: Math.round(100 * (mides.length ? mides[Math.floor(mides.length * 0.9)] : ini)) / 100 }; lliura(g); }
+              fi: function (g) { vid.treu(); mides.sort(function (a, b) { return a - b; }); g.origen = 'youtube'; g.video = { url: url, id: v.id, inici: Math.round(100 * (mides.length ? mides[Math.floor(mides.length * 0.9)] : ini)) / 100 }; arriba(g); }
             });
           });
         }).catch(function () { avis('No s\'ha pogut connectar amb YouTube.'); });
@@ -203,12 +232,14 @@
     return jo;
   }
 
-  // Mentre sona, acompanya el compàs només si la graella ja es veu: no treu la vista d'on es treballa
+  // Mentre sona, acompanya el compàs només si la graella ja es veu, o si es veia el compàs d'abans (el que ve pot ser en una altra part, lluny): no treu la
+  // vista d'on es treballa
   // Si hi ha el vídeo, que s'està quiet a dalt de tot, no es pot tapar ni ha de tapar els acords
   function sostre() { var v = document.querySelector('.video-canço'); return v && !v.hidden ? v.offsetHeight : 0; }
+  var seguit = null;
   function acompanya(e) {
-    var h0 = sostre(), g = e.parentNode.getBoundingClientRect(), f = document.querySelector('.full'), alt = innerHeight - (f ? f.offsetHeight : 90), r = e.getBoundingClientRect();
-    if (g.top < alt * 0.85 && g.bottom > 60 + h0 && (r.top < 20 + h0 || r.bottom > alt)) scrollTo({ top: scrollY + r.top - Math.max(16 + h0, alt * 0.35 - (f ? r.height / 2 : 0)) });
+    var h0 = sostre(), g = e.parentNode.getBoundingClientRect(), f = document.querySelector('.full'), alt = innerHeight - (f ? f.offsetHeight : 90), r = e.getBoundingClientRect(), a = seguit && seguit.isConnected && seguit.getBoundingClientRect(); seguit = e;
+    if ((g.top < alt * 0.85 && g.bottom > 60 + h0 || a && a.bottom > h0 && a.top < alt) && (r.top < 20 + h0 || r.bottom > alt)) scrollTo({ top: scrollY + r.top - Math.max(16 + h0, alt * 0.35 - (f ? r.height / 2 : 0)) });
   }
 
   // ── Fulls: la part de baix de la pantalla ────────────────
