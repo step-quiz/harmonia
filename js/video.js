@@ -2,7 +2,7 @@
 // js/video.js — El vídeo de YouTube fa de gravació quan ja no n'hi ha
 //
 // De les cançons gravades d'un vídeo no se'n desa l'àudio (les normes de YouTube no ho deixen): en tornar-les a obrir, la cançó se sent des del vídeo
-// mateix, i el cursor i els acords el segueixen. L'instant 0 de la peça és el segon «inici» del vídeo. El fa servir H.taller.reproductor.
+// mateix, i el cursor i els acords el segueixen. L'instant 0 de la peça és el segon «inici» del vídeo. El fa servir js/reproductor.js.
 // El rellotge del vídeo arriba a batzegades (unes quatre vegades per segon) i sempre amb retard: la mesura bona és la més avançada de les últimes.
 // ════════════════════════════════════════════════════════
 (function (H) {
@@ -35,7 +35,7 @@
         var v = R.llegeix(performance.now(), s); return v === null ? null : v - video.inici;
       },
       toca: function (t) {
-        if (mort) return; var q = caixa.getBoundingClientRect(); if (q.bottom > innerHeight - 70 && !document.body.classList.contains('amb-piano')) scrollTo({ top: scrollY + q.top - 8 });   // que es vegi sencer
+        if (mort) return;
         viu = true; demanat = Math.max(0, video.inici + t); clearTimeout(avis); diu.textContent = ''; if (!j) { diu.textContent = 'Obrint el vídeo…'; return; }
         vol = demanat; R.zero(); j.toca(demanat); if (estat === 1) demanat = null; else avis = setTimeout(function () { if (demanat !== null && estat !== 3) diu.textContent = 'Prem el botó de reproducció del vídeo.'; }, 1800);
       },

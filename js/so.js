@@ -91,7 +91,7 @@
     rel = setInterval(function () { an.getFloatTimeDomainData(b); var s = 0, i; for (i = 0; i < b.length; i++) s += b[i] * b[i]; nivell(Math.min(1, Math.sqrt(s / b.length) * 5)); }, 60);
     return function () { clearInterval(rel); try { ctx.close(); } catch (e) { /* ja tancat */ } };
   }
-  // Que la pantalla no s'apagui mentre es grava, ni a la vista «Al piano»
+  // Que la pantalla no s'apagui: mentre es grava, mentre sona una cançó i a la vista «Al piano»
   function despert() {
     var w = null, viu = true;
     function demana() { if (viu && navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(function (x) { if (viu) w = x; else x.release(); }).catch(function () { /* s'apagarà quan toqui */ }); }
@@ -218,22 +218,13 @@
     nota(y, 36 + (f < 5 ? f + 12 : f), t0, t1, vol * 0.9, 1.6);
     q.forEach(function (i) { nota(y, 60 + ((r + i) % 12 + 5) % 12 - 5, t0, t1, vol * 0.6, 1.2); });
   }
-  // Torna un WAV amb el que digui mena, que pot portar 'canço', 'acords' i 'pols' (la pulsació), junts o per separat: 'canço i acords'
-  // t0 i t1 (opcionals): només aquell tros, per sentir un compàs de seguida · final: un acord que sona sol quan s'acaba el tros
-  function munta(gravacio, peça, mena, t0, t1, final) {
-    var canço = mena.indexOf('canço') >= 0, acords = mena.indexOf('acords') >= 0, pols = mena.indexOf('pols') >= 0;
-    var d = t0 || 0, x = t1 ? gravacio.mostres.subarray(Math.max(0, Math.round(d * FREQ)), Math.round(t1 * FREQ)) : gravacio.mostres, cua = final === undefined ? 0 : 1.9, y = new Float32Array(x.length + Math.round(cua * FREQ)), i, s = 0, max = 0.01;
-    for (i = 0; i < x.length; i++) { s += x[i] * x[i]; if (Math.abs(x[i]) > max) max = Math.abs(x[i]); }
-    var rms = Math.sqrt(s / x.length) / max, g = (!canço ? 0 : acords || pols ? 0.6 : 0.95) / max;
-    if (acords) H.graella.compassos(peça).forEach(function (c) { H.graella.trossos(peça, c).forEach(function (t) { acord(y, t.a, peça.temps[t.b0] - d, peça.temps[t.b1] - d, canço ? 0.09 + 0.25 * rms : 0.2, peça.matis && peça.matis[t.b0], peça.baix && peça.baix[t.b0]); }); });
-    if (pols) for (i = 0; i < peça.acord.length; i++) { var u = (i + peça.fase) % peça.compas === 0; nota(y, u ? 96 : 84, peça.temps[i] - d, peça.temps[i] - d + 0.05, u ? 0.5 : 0.25, 0.03); }
-    if (g) for (i = 0; i < x.length; i++) y[i] += x[i] * g * (cua ? Math.min(1, (x.length - i) / (0.4 * FREQ)) : 1);
-    if (cua) acord(y, final, x.length / FREQ + 0.15, x.length / FREQ + 1.7, 0.24);
-    return wav(y, FREQ);
-  }
+  // Un acord de dur segons, per tocar-lo quan calgui (js/reproductor.js), i el cop de cada pulsació; u: la primera del compàs
+  function sintetitza(a, matis, baix, dur) { var y = new Float32Array(Math.ceil((dur + 0.08) * FREQ)); acord(y, a, 0, dur, 1, matis, baix); return y; }
+  var clics = {};
+  function clic(u) { if (!clics[u]) nota(clics[u] = new Float32Array(Math.round(0.12 * FREQ)), u ? 96 : 84, 0, 0.05, u ? 0.5 : 0.25, 0.03); return clics[u]; }
   // Un sol acord, per provar-lo d'oïda
   var solt = null;
   function toca(a, matis, baix) { var y = new Float32Array(FREQ * 1.6); acord(y, a, 0.02, 1.5, 0.22, matis, baix); if (!solt) solt = new Audio(); if (solt.src) URL.revokeObjectURL(solt.src); mena('playback'); solt.src = URL.createObjectURL(wav(y, FREQ)); solt.play().catch(function () { /* cal un toc abans */ }); }
 
-  H.so = { FREQ: FREQ, quinMicro: quinMicro, espectre: espectre, micro: micro, fitxer: fitxer, cançons: cançons, enters: enters, decimals: decimals, despert: despert, wav: wav, munta: munta, toca: toca };
+  H.so = { FREQ: FREQ, quinMicro: quinMicro, espectre: espectre, micro: micro, fitxer: fitxer, cançons: cançons, enters: enters, decimals: decimals, despert: despert, wav: wav, sintetitza: sintetitza, clic: clic, toca: toca };
 })(window.HARMONIA = window.HARMONIA || {});

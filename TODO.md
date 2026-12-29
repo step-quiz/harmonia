@@ -6,28 +6,29 @@
 
 The conversation that built everything up to .15 is closed for good, at the owner's wish. Nothing was left half done in the repository. Keep this section short and true at the end of every conversation.
 
-- **Two lines of work, one conversation each:** the interface («The interface», below), which needs only this repository, and the engine («Open problems of the engine»).
-- **For the engine, ask him first for `harmonia-PRIVAT-no-pujar-a-GitHub.zip`** (24 MB; only he has it). It holds his recordings, the timed answers, the list of closed songs and the scripts that measure a version against another; its README says how to set it up in five minutes and which figures must come out. **Tell him whether they do:** he keeps the old conversation until then. Unpack it outside the clone. Without it, only `corpus/` and Billboard can be measured. Second edition, 2026-12-29: «Dock of the Bay» and «I Want You Back» carry the chords that he decided by ear, so its figures are higher than those of the first one, which are the ones in `changes.md` up to .16.
+- **Two lines of work:** the interface («The interface», below), which needs only this repository, and the engine («Open problems of the engine»). They were one conversation each until 2026-12-29, when he put both in the hands of the same one.
+- **His motto for the interface**, 2026-12-29: «keep it simple, user-friendly, apple style, nice and easygoing». The page before it, with everything on show, was «frustrating, overwhelming» to him.
+- **For the engine, ask him first for `harmonia-PRIVAT-no-pujar-a-GitHub.zip`** (24 MB; only he has it). It holds his recordings, the timed answers, the list of closed songs and the scripts that measure a version against another; its README says how to set it up in five minutes and which figures must come out. Unpack it outside the clone. Without it, only `corpus/` and Billboard can be measured. Second edition, 2026-12-29: «Dock of the Bay» and «I Want You Back» carry the chords that he decided by ear, so its figures are higher than those of the first one, which are the ones in `changes.md` up to .16.
 - **Ask him too for `rwc100.json.gz`** if the change can move beats, chords or centre: `node tools/avalua-rwc.js` (`corpus/README.md`).
 - **How he works.** On an Android phone nearly always: short messages, the result first. Send him a line every time something is finished; he complained once of an hour of silence. One to four decisions go in one multiple-choice dialog; five or more, in a review page (skill `artifact-revisio`). Deliveries: skill `web-step-quiz` (a ZIP for `_uploads/`, with the numbered steps every time). He plays the music through a Bluetooth speaker and records it with an app, and answers musical doubts by ear: give him the second, or a short MP3 of the place.
-- **Branches.** `MILLORES-MOTOR-OPENAI` is another AI's work, and he opened it to us: read up to `179ea7d` (2026-12-29); what served came in with .14, and its last pack gave nothing (`changes.md`, .16). `MILLORES-MOTOR-CHATGPT` was closed to us until he opened it on 2026-12-29, but that day it was not on GitHub.
+- **Branches.** `openai` (until 2026-12-29, `MILLORES-MOTOR-OPENAI`) is another AI's work, and he opened it to us: read up to `179ea7d` (2026-12-29); what served came in with .14, and its last pack gave nothing (`changes.md`, .16). `MILLORES-MOTOR-CHATGPT` was closed to us until he opened it on 2026-12-29, but that day it was not on GitHub.
 - **Waiting for him:** nothing urgent. Two or three songs of batch 1 again, from the YouTube link, to settle a doubt of his («Page or recorder app?», below).
 
 ## The interface
 
-Decided by him on 2026-12-29, in a review page with a drawing of every option (23 answers: «Closed decisions»), and built the same day. What is left:
+Rebuilt on 2026-12-29 after his motto (above), from a working prototype that he approved. What is left:
 
-- [ ] **He tries it on his phone and on the iPad.** «Al piano» has only been run in Chrome at iPad sizes, never on an iPad: full screen (the system's own close button may cover the top left corner), wake lock, a page-turner pedal.
-- [ ] **Texts of the pages**: drafts, none read by him. The new ones too: the box of the centre, the sentence of the striped frame, «Es repeteix 3 vegades, i al final torna a començar», «Com es corregeix?», the sheet of settings, «Al piano», and the question of which song to analyse (`quina`, in `taller.js`). Ask him whether he wants them in an artifact or on the site (`?frases=1`).
-- [ ] The stripes of a doubt are dark, not white as in the drawing he chose: white did not show on the pale palette nor without colours. He has not seen it yet.
+- [ ] **He tries it on his phone and on the iPad.** The new screen has only been run in Chrome on a computer, at the sizes of a phone (upright and on its side) and of an iPad. To look at on a real one: the sound of the chords against the song, the system's back button, dragging the line of the song, and whether a slow phone keeps up. «Al piano» has never been on an iPad: full screen (the system's own close button may cover the top left corner), wake lock, a page-turner pedal.
+- [ ] **Texts of the pages**: drafts, none read by him, and nearly all are new. Ask him whether he wants them in an artifact or on the site (`?frases=1`).
 - [ ] **Songs from YouTube, reopened** (2026-12-29; he had tried «Cocaine» on the iPad and could only hear the chords): only tested with a simulated player, never with YouTube nor on an iPad. To look at: whether Safari lets the page's chords sound over the video, whether ▶ starts it without touching it, what an advertisement does to the clock, and how far the chords are from the song (`video.inici`; the «tap on the first beat» of step 3 would settle it).
-- [ ] The quiz will inherit the settings.
+- [ ] The quiz will inherit the settings, and the screen of a song too.
+- [ ] Next version of the engine: stop guessing the names of the parts (`parts.js`, `taules-parts.js`, `tools/entrenament/parts.py`). The page only uses letters.
 
 ## Steps
 
 - [ ] **1. Engine, `?solution=1`, `?learn=1`.** Built. 16 songs in `corpus/`, 19 entries.
 - [ ] **2. Improve the engine with recordings.** In progress; the bench of 20 is complete, and there are 35 songs with answers (29 recorded through his speaker), most of them only in the private kit. The learn mode must also tell the shortest useful recording and the best length.
-- [ ] **2b. Parts of the song.** Goal of the owner (2026-12-28): the user does not want to see the same chords three times; he wants to see the structure and then learn the chords of each part. Built in .10, compared by ear and moved by hand since .14. Next: he tries it with songs he knows. Open, below: «Parts».
+- [ ] **2b. Parts of the song.** Goal of the owner (2026-12-28): the user does not want to see the same chords three times; he wants to see the structure and then learn the chords of each part. Built in .10, compared by ear and moved by hand since .14, in «Tota la cançó» since the new screen. Next: he tries it with songs he knows. Open, below: «Parts».
 - [ ] **3. Bank of songs and quiz** (default mode, for amateur pianists). Bank = verified learn songs turned into one JSON. Needs the exact alignment between the chart and the video: `video.inici` is within a few tenths of a second; plan a «tap on the first beat» tool.
 - [ ] **4. `?secondvoice=1`** for amateur singers. Non-obvious voices (common tones, pedal, chromatic line, ostinato) are shortest paths over chord tones with a different cost for each kind. Thirds, sixths and motif repetition need the melody: proposal, not yet decided, that the singer sings it alone into the microphone (monophonic pitch tracking), kept in the browser and never published. Drexler's clear voice makes his songs good for it.
 
@@ -71,23 +72,23 @@ Taken by the owner. Do not propose them again.
 |---|---|
 | Degrees | They follow the detected centre: minor centre, i–VI–III–VII; major centre, vi–IV–I–V. One reading, not two. The leading tone often tells which one it is, not always |
 | Chord names | Do, La m |
-| Learn mode | It starts with a full proposal (centre, bars, chords); he corrects, confirms or refines it. This replaces his first choice, typing the loop, which survives as a folded tool. One JSON with every song |
+| Learn mode | It starts with a full proposal (centre, bars, chords); he corrects, confirms or refines it. This replaces his first choice, typing the loop, which survives as a folded tool. The same screen as the solution mode, and it asks more (2026-12-29). One JSON with every song |
 | Duration | The learn mode must also find the shortest and the best length: long recordings, trimmed by the site |
 | Solution mode | Corrections stay in that browser. So do the last 10 recordings; songs from YouTube are heard from the video itself, never from a copy (2026-12-29) |
 | Quiz | Embedded YouTube video. In steps: centre, then major or minor, then the degree of each bar. After a mistake the student compares by ear, without limit, and a button shows the solution. Short optional explanations: some users know what a degree is and some do not |
 | Colours | I, iii, vi alike; IV, V alike; ii between IV and V. By degree number, also in minor. They fill the whole bar. Four palettes, one for colour-blind users and one without colour, and one of the user's own (2026-12-29) |
-| Page | Like a score: title, one line of facts, map, chords; the settings behind one button (2026-12-29) |
-| What the user can change | Degrees or chords in large type, Do or C, palette; and, on the page, parts or whole song. Nothing else: doubts, their threshold, sevenths, bars per row and light background are the same for everybody (2026-12-29) |
+| Page | The song comes out little by little, like the lyrics of a song: the line that sounds in the middle, three buttons, the rest behind «···» and «Tota la cançó» (2026-12-29, with a prototype). It replaces the page set like a score, of the same day |
+| What the user can change | Degrees or chords in large type, Do or C, palette. Nothing else: doubts, their threshold, sevenths, bars per row and light background are the same for everybody (2026-12-29) |
 | Large type | The degree, unless the user changes it in the sheet: no switch in sight (2026-12-29) |
 | Discarded (2026-12-29) | Playing in another key and capo; dark mode; slower playback; printing |
-| Doubts | A striped frame, with the inside in its colour. An amateur is asked nothing; each doubt can be tapped. In learn mode, the button «Repassa la proposta» stays (2026-12-29) |
-| Repeats | All the parts one after the other. The switch to the whole song is on top and is remembered. A short recording that is a loop is shown once, if all its laps are equal (2026-12-29) |
-| Player | Three switches (song, chords, beat) and a button that repeats the part that sounds (2026-12-29) |
+| Doubts | They come out where they sound, one at a time, and **the song does not stop**: a pill announces the question, and it leaves by itself (2026-12-29). A «?» marks the doubtful chords |
+| Repeats | The song goes from beginning to end; each part once only in «Tota la cançó». A short recording that is a loop is shown there once, if all its laps are equal (2026-12-29) |
+| Player | ▶ and the chords on top; song, chords, beat and repeating the part, in «···» (2026-12-29) |
 | Reading at the piano | A view of its own, thought above all for the iPad (2026-12-29) |
 | Audience | Amateur pianists by default; amateur singers with `?secondvoice=1` |
 | Name | `harmonia` |
-| Doubtful centre | The page asks between two centres (2026-12-27.6), above the chords, with a button for each (2026-12-29). What it proposes is the most probable one, also when that is the relative minor (2026-12-29; before, he had preferred not to touch the proposal) |
-| Parts | Map of the song on top, each part once under it, with guessed names that he can change by tapping them (2026-12-28) |
+| Doubtful centre | The page asks between two centres (2026-12-27.6), with a button for each (2026-12-29). What it proposes is the most probable one, also when that is the relative minor (2026-12-29; before, he had preferred not to touch the proposal) |
+| Parts | **Always A, B, C, D, E…**, by order of appearance. No names, no initials (I, V, O…), no renaming (2026-12-29) |
 | Sevenths and suspended chords | Shown only when the engine is sure; in doubt, just major or minor (2026-12-28) |
 | Fa/Sol, Sol9sus4 | Written «Sol11» (2026-12-29) |
 | Copies | The site is the only copy; the private artifact is abandoned |
@@ -96,9 +97,9 @@ Taken by the owner. Do not propose them again.
 
 Most useful first. Figures and failed attempts: `changes.md`.
 
-- [ ] **Short chords.** One beat, 74 % right; a bar or more, 94 %. «I Want You Back» (a chord per beat in half of its bars) stays at 60 % although its beats are right since .16, and the wrong grid of .15 gave 67 %: in every lap the Mi♭ before the La♭ is swallowed by it. With the disc's chroma, 76 %: it is the decoder, not the sound. To try: the chance of a change at each place of the bar, learnt from the song itself (on Billboard, +0.3 points with 60 s: `changes.md`, .16).
+- [ ] **Short chords.** Started and set aside on 2026-12-29, when the interface went first; figures, ceilings and what failed: `changes.md`, «Short chords». One beat, 74 % right in his recordings; a bar or more, 94 %. «I Want You Back» (a chord per beat in half of its bars) stays at 60 % although its beats are right since .16, and the wrong grid of .15 gave 67 %: in every lap the Mi♭ before the La♭ is swallowed by it. With the disc's chroma, 76 %: it is the decoder, not the sound. What there is to win is in knowing which chords the song uses (+3.7 points on Billboard if it were known), more than in knowing its rhythm (+1.4). The only gain so far: a second pass with the rhythm of the song itself, +0.21 ± 0.07, not shipped.
 - [ ] **Weak chords in a loop.** «The Lazy Song» repeats B F# E and B D# E: many F# are read as B, and D# major as G#m. Averaging the repeats does not solve it (`changes.md`, .10).
-- [ ] **Parts.** (0) Small changes in the evidence of the cuts move whole partitions: two versions with the same mean give different maps of the same song («Sea», «El pianista»). A consensus among the 200 best partitions gains 0.5 points on Billboard and loses 2 on his recordings. (a) In a slow song counted at double tempo the parts come out in halves; «la meitat» fixes it. (b) «Ain't No Sunshine»: every verse starts two bars early, because it ends as it begins; the voice would tell, and the engine does not listen to it. (c) Names: right two times out of three. (d) Loudness, drums and voice are not used: Billboard has no audio, so any such cue has to be checked with his recordings.
+- [ ] **Parts.** (0) Small changes in the evidence of the cuts move whole partitions: two versions with the same mean give different maps of the same song («Sea», «El pianista»). A consensus among the 200 best partitions gains 0.5 points on Billboard and loses 2 on his recordings. (a) In a slow song counted at double tempo the parts come out in halves; «la meitat» fixes it. (b) «Ain't No Sunshine»: every verse starts two bars early, because it ends as it begins; the voice would tell, and the engine does not listen to it. (c) Loudness, drums and voice are not used: Billboard has no audio, so any such cue has to be checked with his recordings.
 - [ ] **Chords with the 3rd or the 5th in the bass** (69 % and 46 % right in RWC, against 83 % with the root). Without the bass they rise to 85 % and 72 %, but root-position chords fall to 71 %. In «Piano Man», 45 % of the time.
 - [ ] **Page or recorder app?** He still doubts why the YouTube link gives worse results than a file from the app (2026-12-29). Measured with one song: 75 % with the page's old recorder, 90 % with the app, 91 % with the page's new recorder (`changes.md`, «Recorder of the page»). To settle it: two or three songs of batch 1 recorded from the link; the kit has them from the app.
 - [ ] **Centre in Mixolydian**: right less than half of the time (table in `README.md`); natural minor, 6 times out of 10 since .15. Suggested: «Royals» (Lorde).
@@ -114,6 +115,6 @@ Most useful first. Figures and failed attempts: `changes.md`.
 
 - [ ] Licence: no `LICENSE` or `LLICENCIA.md`. Ask whether it is the one of the other sites.
 - [ ] Ask the owner: in his reviewed JSON of «Hello» (external speaker; not in `corpus/`) he confirmed bars that seem half a bar late against the chart. The corpus keeps the chart's.
-- [ ] Never checked on a real phone: tapping the bars with a finger; comparing by ear, moving and undoing (.14). Recording from the page worked on his Android.
+- [ ] Never checked on a real phone: tapping the bars with a finger; comparing by ear, moving parts. Recording from the page worked on his Android.
 - [ ] Title and artist from YouTube: the permission of the server is checked for the site's origin; in the page, only tested with a stand-in.
 - [ ] Never checked on iPhone: recording (which of the types of `MENES`, in `js/so.js`, passes the test there), playback with the ring switch off, IndexedDB, and the sound of the video while the microphone is open.

@@ -25,9 +25,11 @@
 
   H.learn = function () {
     var P = H.app.principal, ed = null, oberta = null; H.app.rotul.textContent = 'Mode learn';
-    P.innerHTML = '<h1>Resol una cançó</h1><p>Tria una gravació i el web et farà una proposta: el centre, els compassos, les parts i els acords. Tu la confirmes, la corregeixes o la matises. Si pot ser, grava la cançó sencera: les parts només surten si es repeteixen.</p><div id="font"></div><div id="feina"></div><div id="llista"></div>';
+    P.innerHTML = '<h1>Resol una cançó</h1><p>Tria una gravació, si pot ser de la cançó sencera. Els acords aniran sortint a mesura que soni, i el web et preguntarà el que no tingui clar.</p><div id="font"></div><div id="feina"></div><div id="llista"></div>';
     var feina = document.getElementById('feina'), lli = document.getElementById('llista');
     T.font(document.getElementById('font'), { max: 480, bo: 90, te: nova }); pintaLlista(); document.addEventListener('ajustos', pintaLlista);
+    // S'ha tornat a carregar la pàgina amb una cançó oberta: es torna a obrir
+    var h = history.state && history.state.harmonia, x0 = h && totes().filter(function (c) { return c.id === h; })[0]; if (x0) audio(x0).then(function (g) { obre(x0, g); }); else if (h) history.replaceState(null, '');
 
     function nova(g) {
       if (ed) ed.treu(); ed = null;
@@ -39,13 +41,13 @@
 
     // c: la cançó que s'edita; g: l'àudio, o null si aquest navegador ja no el té
     function obre(c, g) {
-      if (ed) ed.treu(); oberta = c;
-      ed = E.obre(feina, c, { gravacio: g, repassa: true, titol: function () { return nom(c); }, desa: function (x) { desa(x, null); }, compara: function (x) { return x.punts ? alinea(x.resultat, x.peça) : null; }, extra: function (el, c, ui) { extra(el, c, ui, g); } });
+      if (ed) ed.treu(); oberta = c; feina.innerHTML = '';
+      ed = E.obre(feina, c, { gravacio: g, repassa: true, titol: function () { return nom(c); }, desa: function (x) { desa(x, null); }, compara: function (x) { return x.punts ? alinea(x.resultat, x.peça) : null; }, extra: function (el, c, ui) { extra(el, c, ui, g); }, tanca: function () { ed = null; desaJa(); } });
     }
 
     function extra(el, c, ui, g) {
-      el.innerHTML = '<details class="escriu"><summary>Vols escriure tu una progressió?</summary><form class="prog"><label>Progressió<input name="text" placeholder="I V vi IV" autocapitalize="off" autocorrect="off" spellcheck="false"></label><label>Des del compàs<input name="des" class="curt" type="number" min="1" value="1"></label><label>Fins al compàs<input name="fins" class="curt" type="number" min="1" placeholder="el final"></label><button type="submit">Reparteix-la</button></form><p class="ajuda">Cada acord ocupa un compàs. Si n\'hi ha dos en un compàs, separa els compassos amb barres: I | V | vi | IV V.</p><p class="missatge" role="status"></p></details>' +
-        '<h2>Quina cançó és?</h2><div class="dades"><label>Títol<input data-c="titol"></label><label>Artista<input data-c="artista"></label><label>Enllaç de YouTube<input data-c="url" type="url"></label><label>El fragment comença a<input data-c="inici" class="curt" placeholder="0:45"></label><label class="ample">Vols dir-me res més d\'aquesta cançó?<textarea data-c="notes" rows="2"></textarea></label></div><div class="fila"><button type="button" class="gros" data-q="desa">Confirma-ho i desa</button></div><div class="compara"></div>';
+      el.innerHTML = '<div class="dades"><label>Títol<input data-c="titol"></label><label>Artista<input data-c="artista"></label><label>Enllaç de YouTube<input data-c="url" type="url"></label><label>El fragment comença a<input data-c="inici" class="curt" placeholder="0:45"></label><label class="ample">Vols dir-me res més d\'aquesta cançó?<textarea data-c="notes" rows="2"></textarea></label></div><div class="fila"><button type="button" class="gros" data-q="desa">Confirma-ho i desa</button></div><div class="compara"></div>' +
+        '<details class="escriu"><summary>Vols escriure tu una progressió?</summary><form class="prog"><label>Progressió<input name="text" placeholder="I V vi IV" autocapitalize="off" autocorrect="off" spellcheck="false"></label><label>Des del compàs<input name="des" class="curt" type="number" min="1" value="1"></label><label>Fins al compàs<input name="fins" class="curt" type="number" min="1" placeholder="el final"></label><button type="submit">Reparteix-la</button></form><p class="ajuda">Cada acord ocupa un compàs. Si n\'hi ha dos en un compàs, separa els compassos amb barres: I | V | vi | IV V.</p><p class="missatge" role="status"></p></details>';
       function $(s) { return el.querySelector(s); }
       ['titol', 'artista', 'notes'].forEach(function (k) { $('[data-c=' + k + ']').value = c[k] || ''; $('[data-c=' + k + ']').addEventListener('input', function () { c[k] = this.value; if (c.auto) delete c.auto[k]; ui.titol(); desaAviat(c); }); });
       $('[data-c=url]').value = c.video ? c.video.url : ''; $('[data-c=inici]').value = c.video && c.video.inici ? H.youtube.rellotge(c.video.inici) : '';
@@ -76,8 +78,8 @@
       });
       function mostra() {
         var z = $('.compara'), q = c.punts; if (!q) { z.innerHTML = ''; return; }
-        if (!E.repassada(c)) { z.innerHTML = '<p><strong>Desada, però sense repassar.</strong> És la proposta tal com ha sortit, i el JSON no dirà què hi falla. Toca «Repassa la proposta» i torna-la a desar.</p>'; return; }
-        z.innerHTML = '<p><strong>Desada.</strong> La proposta encertava l\'acord el ' + tant(q.acords) + ' del temps, i el centre tonal, el ' + tant(q.centre) + '.</p>' + (q.acords < 100 ? '<p class="ajuda">A la graella, sota de cada acord que has canviat hi ha el que deia la proposta.</p>' : '');
+        if (!E.repassada(c)) { z.innerHTML = '<p><strong>Desada, però sense repassar.</strong> És la proposta tal com ha sortit, i el JSON no dirà què hi falla. Escolta-la, contesta el que et pregunti i torna-la a desar.</p>'; return; }
+        z.innerHTML = '<p><strong>Desada.</strong> La proposta encertava l\'acord el ' + tant(q.acords) + ' del temps, i el centre tonal, el ' + tant(q.centre) + '.</p>' + (q.acords < 100 ? '<p class="ajuda">A «Tota la cançó», sota de cada acord que has canviat hi ha el que deia la proposta.</p>' : '');
       }
       mostra();
     }

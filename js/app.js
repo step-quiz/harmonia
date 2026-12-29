@@ -19,12 +19,12 @@
 
   // ── ?solution=1 ──────────────────────────────────────────
   function solucio() {
-    P.innerHTML = '<h1>Quina harmonia té aquesta cançó?</h1><p>Grava la cançó sencera i el web et proposarà el centre tonal, les parts que té (estrofa, tornada, pont…) i els acords de cada una. Si només en vols uns acords, amb 45 segons n\'hi ha prou. Ho podràs corregir tot.</p><div id="font"></div><div id="resultat"></div><div id="llista"></div>';
+    P.innerHTML = '<h1>Quina harmonia té aquesta cançó?</h1><p>Grava-la sencera i en veuràs els acords a mesura que sona. Si només en vols un tros, amb 45 segons n\'hi ha prou.</p><div id="font"></div><div id="resultat"></div><div id="llista"></div>';
     var res = document.getElementById('resultat'), lli = document.getElementById('llista'), ed = null, actual = null, viva = null, torn = 0;
     // viva: l'última cançó analitzada i la seva gravació, que es conserva mentre la pàgina és oberta
     T.font(document.getElementById('font'), { max: 480, bo: 45, te: function (g) {
       if (ed) ed.treu(); ed = null; torn++;
-      T.analitza(g, {}, T.progres(res)).then(function (r) { var c = { id: Date.now().toString(36), titol: '', quan: new Date().toISOString(), video: g.video || null, resultat: r }; viva = { c: c, g: g }; obre(c, g); desa(c); guarda(c, g); }).catch(function () { res.innerHTML = '<p class="avis" role="alert">L\'anàlisi ha fallat. Torna-ho a provar amb una altra gravació.</p>'; });
+      T.analitza(g, {}, T.progres(res)).then(function (r) { var c = { id: Date.now().toString(36), titol: g.nom || '', quan: new Date().toISOString(), video: g.video || null, resultat: r }; viva = { c: c, g: g }; obre(c, g); desa(c); guarda(c, g); }).catch(function () { res.innerHTML = '<p class="avis" role="alert">L\'anàlisi ha fallat. Torna-ho a provar amb una altra gravació.</p>'; });
     } });
     function llista() { return M.llista(CLAU); }
     // El resultat del motor va a part: ocupa massa per al localStorage, i només canvia si es refà l'anàlisi
@@ -50,11 +50,13 @@
       L.forEach(function (c) { lli.querySelector('ul').appendChild(T.fila(nom(c), A.centre(E.centrePrincipal(c.peça)), function () { reobre(c); }, function () { if (ed && actual.id === c.id) { ed.treu(); ed = null; } if (viva && viva.c.id === c.id) viva = null; oblida(c.id); M.desaLlista(CLAU, llista().filter(function (x) { return x.id !== c.id; })); pintaLlista(); })); });
     }
     function obre(c, g) {
-      if (ed) ed.treu(); actual = c;
-      ed = E.obre(res, c, { gravacio: g, video: c.video, desa: desa, titol: function () { return c.titol; }, buit: nom(Object.assign({}, c, { titol: '' })), escriuTitol: function (t) { c.titol = t; desa(c); } });
+      if (ed) ed.treu(); actual = c; res.innerHTML = '';
+      ed = E.obre(res, c, { gravacio: g, video: c.video, desa: desa, titol: function () { return c.titol; }, buit: nom(Object.assign({}, c, { titol: '' })), escriuTitol: function (t) { c.titol = t; desa(c); }, tanca: function () { ed = null; } });
       if (g && c.video && !c.titol) H.youtube.dades(c.video.id).then(function (d) { if (!d || c.titol) return; c.titol = d.titol + (d.artista ? ', ' + d.artista : ''); if (actual === c && ed) ed.titol(); desa(c); });
     }
     pintaLlista(); document.addEventListener('ajustos', pintaLlista);
+    // S'ha tornat a carregar la pàgina amb una cançó oberta: es torna a obrir
+    var h = history.state && history.state.harmonia, x = h && llista().filter(function (c) { return c.id === h; })[0]; if (x) reobre(x); else if (h) history.replaceState(null, '');
   }
 
   H.app = { principal: P, rotul: rotul };

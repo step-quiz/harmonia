@@ -1,9 +1,8 @@
 // ════════════════════════════════════════════════════════
-// js/ajustos.js — Com ho vol veure cadascú: tres ajustos, en un sol full, i els noms que en surten
+// js/ajustos.js — Com ho vol veure cadascú: els ajustos, en un sol full, i els noms que en surten
 //
 //   gran    què va en lletra grossa: 'graus' (I, vi) o 'acords' (Do, La m). L'altre nom queda petit, a sota
 //   noms    com es diuen les notes: 'do' (Do, La m) o 'c' (C, Am)
-//   vista   'parts' (cada part una sola vegada) o 'sencera'. No surt al full: es tria a sobre dels acords, i es recorda
 // Els colors són a js/colors.js. Tota la resta es va decidir una vegada per a tothom (TODO.md, «Closed decisions»).
 //
 // Aquí només canvia el que es veu: el motor i el JSON fan servir sempre els noms de js/motor/graus.js.
@@ -11,7 +10,7 @@
 // ════════════════════════════════════════════════════════
 (function (H) {
   'use strict';
-  var G = H.graus, CLAU = 'harmonia_ajustos', POT = { gran: ['graus', 'acords'], noms: ['do', 'c'], vista: ['parts', 'sencera'] }, estat = llegeix();
+  var G = H.graus, CLAU = 'harmonia_ajustos', POT = { gran: ['graus', 'acords'], noms: ['do', 'c'] }, estat = llegeix();
 
   function llegeix() {
     var e = {}, R = {}, k; try { e = JSON.parse(localStorage.getItem(CLAU)) || {}; } catch (x) { /* sense emmagatzematge */ }
@@ -20,7 +19,7 @@
   function val(k) { return estat[k]; }
   function posa(k, v) {
     if (estat[k] === v) return; estat[k] = v; try { localStorage.setItem(CLAU, JSON.stringify(estat)); } catch (x) { /* només dura aquesta visita */ }
-    if (k !== 'vista') document.dispatchEvent(new CustomEvent('ajustos'));
+    document.dispatchEvent(new CustomEvent('ajustos'));
   }
 
   // ── Noms ─────────────────────────────────────────────────
@@ -56,14 +55,8 @@
     fila('En gran', commutador('En gran', [['graus', 'Graus'], ['acords', 'Acords']], estat.gran, function (v) { posa('gran', v); }));
     fila('Noms', commutador('Noms', [['do', 'Do, La m'], ['c', 'C, Am']], estat.noms, function (v) { posa('noms', v); }));
     var c = document.createElement('div'); fila('Colors', c); H.colors.tria(c, k);
-    d.querySelector('[data-q=tanca]').addEventListener('click', function () { d.tanca(); }); d.mostra(1); return d;
+    d.querySelector('[data-q=tanca]').addEventListener('click', function () { d.tanca(); }); d.vela(); return d;
   }
 
-  // Dibuixos dels botons
-  function icona(que) {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + { ajustos: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>', repeteix: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3"/>', 'canço': '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
-      acords: '<path d="M3 5h18v14H3zM9 12v7M15 12v7"/><path d="M7.5 5h3v7h-3zM13.5 5h3v7h-3z" fill="currentColor"/>', pols: '<path d="M8 3h8l3 18H5zM12 16l5-9"/>', desfes: '<path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/>' }[que] + '</svg>';
-  }
-
-  H.ajustos = { val: val, posa: posa, acord: acord, centre: centre, curt: curt, notes: notes, noms: noms, commutador: commutador, full: full, icona: icona };
+  H.ajustos = { val: val, posa: posa, acord: acord, centre: centre, curt: curt, notes: notes, noms: noms, commutador: commutador, full: full };
 })(window.HARMONIA = window.HARMONIA || {});

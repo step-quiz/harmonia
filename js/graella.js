@@ -2,7 +2,7 @@
 // js/graella.js — La partitura d'acords: quatre compassos per fila
 //
 // Una peça és { temps: [L+1 instants], acord: [L], centre: [L], matis: [L]?, baix: [L]?, seguretat: [L]?, compas: 3|4, fase: 0…compas−1 }
-// matis: «7», «sus4»… · baix: 0 (la fonamental), 3, 5 o 7 · seguretat: 0–1; 1 − probabilitat d'error; per sota de 0,6 surt amb el marc ratllat
+// matis: «7», «sus4»… · baix: 0 (la fonamental), 3, 5 o 7 · seguretat: 0–1; 1 − probabilitat d'error; per sota de 0,6 surt amb un «?»
 // on L és el nombre de pulsacions i fase és el lloc del compàs que ocupa la primera pulsació.
 // ════════════════════════════════════════════════════════
 (function (H) {
@@ -31,11 +31,11 @@
 
   // Els noms que no caben al seu lloc (V⁷/♭VI, en mig compàs) es fan més petits, fins a sis dècimes. La peça ja ha de ser a la pàgina
   function encabeix(el) {
-    var T = Array.prototype.slice.call(el.querySelectorAll('.tros b, .tros small')), Z = T.map(function (x) { return x.clientWidth && x.scrollWidth > x.clientWidth ? x.clientWidth / x.scrollWidth : 1; });
+    var T = Array.prototype.slice.call(el.querySelectorAll('.tros b, .tros small')), Z; T.forEach(function (x) { x.style.removeProperty('--z'); }); Z = T.map(function (x) { return x.clientWidth && x.scrollWidth > x.clientWidth ? x.clientWidth / x.scrollWidth : 1; });
     T.forEach(function (x, i) { if (Z[i] < 1) x.style.setProperty('--z', Math.max(0.6, Z[i] - 0.02).toFixed(2)); });
   }
 
-  // Pinta la peça dins d'el, amb els noms que diuen els ajustos. op.des, op.fins: només els compassos d'entre aquestes dues pulsacions · op.buida: sense acords · op.toca(compas): en tocar un compàs · op.compara: { acord, centre } del motor per pulsació; els que no coincideixen surten a sota, anomenats des del centre d'aquesta peça
+  // Pinta la peça dins d'el, amb els noms que diuen els ajustos. op.des, op.fins: només els compassos d'entre aquestes dues pulsacions · op.buida: sense acords · op.toca(compas, quin): en tocar un compàs; quin, l'acord que s'ha tocat, si en té més d'un · op.sol: no n'encongeix els noms, perquè es farà després per a unes quantes graelles alhora · op.compara: { acord, centre } del motor per pulsació; els que no coincideixen surten a sota, anomenats des del centre d'aquesta peça
   function pinta(el, p, op) {
     op = op || {}; el.innerHTML = ''; el.classList.add('graella');
     var C = compassos(p).filter(function (c) { return op.des === undefined || c.b0 >= op.des && c.b1 <= op.fins; }), caixes = [];
@@ -52,15 +52,16 @@
       });
       // canvi de centre: s'avisa damunt del compàs on comença
       var bc = -1; for (var b = c.b0; b < c.b1; b++) if (b > 0 && p.centre[b] !== p.centre[b - 1]) bc = b;
-      if (bc >= 0 && !op.buida) h += '<span class="canvi">' + A.centre(p.centre[bc]) + '</span>';
+      var canvi = bc >= 0 && !op.buida ? '<span class="canvi">' + A.centre(p.centre[bc]) + '</span>' : '';
       var g1 = /^<span class="tros g(\d)([^"]*)/.exec(h);   // el número va del color del text del primer acord
-      d.innerHTML = '<span class="num t' + g1[1] + (/ dubte/.test(g1[2]) ? ' dins' : '') + '">' + (c.num || '') + '</span>' + h; d.setAttribute('aria-label', (c.num ? 'Compàs ' + c.num : 'Abans del compàs 1') + (nom.length ? ': ' + nom.join('; ') : ''));
-      if (op.toca) d.addEventListener('click', function () { op.toca(c); });
+      d.innerHTML = '<span class="num t' + g1[1] + (/ dubte/.test(g1[2]) ? ' dins' : '') + '">' + (c.num || '') + '</span><span class="acords">' + h + '</span>' + canvi; d.setAttribute('aria-label', (c.num ? 'Compàs ' + c.num : 'Abans del compàs 1') + (nom.length ? ': ' + nom.join('; ') : ''));
+      if (op.toca) d.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('.tros'); op.toca(c, x ? Array.prototype.indexOf.call(x.parentNode.children, x) : 0); });
       d.setAttribute('data-num', c.num);
       el.appendChild(d); caixes.push({ c: c, el: d, t0: p.temps[c.b0], t1: p.temps[c.b1] });
     });
-    encabeix(el); var cursor = document.createElement('span'); cursor.className = 'cursor'; var ara = null;
+    if (!op.sol) encabeix(el); var cursor = document.createElement('span'); cursor.className = 'cursor'; var ara = null;
     return {
+      caixes: caixes,
       // Marca l'instant t (segons); null el treu
       posa: function (t) {
         var x = null; if (t !== null) for (var i = 0; i < caixes.length; i++) if (t >= caixes[i].t0 && t < caixes[i].t1) { x = caixes[i]; break; }

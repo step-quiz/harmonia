@@ -27,22 +27,22 @@ const V = 'I IV vi V', C = 'IV V iii vi', B = 'ii V iii vi ii II V V';
   const T = [0, 16, 32].map(b => ({ b0: b, b1: b + 16, l: 0, to: 0 })), r = P.iguala(T, { acord, seguretat: acord.map(() => 0.9), P: L1 });
   prova('iguala les vegades d\'una part', r.acord[20] === 5 && r.acord[40] === 4 && JSON.stringify(r.clares) === '[[40,41]]', G.nomGrau(2, 0) + ' → ' + G.nomGrau(r.acord[20], 0) + ', i ' + G.nomGrau(4, 0) + ' es queda');
 }
-// La pàgina (js/estructura.js), sense navegador: canviar, partir, ajuntar i batejar
+// La pàgina (js/estructura.js), sense navegador: canviar, partir i ajuntar
 {
   global.window = { HARMONIA: { graus: G, taller: {} } }; require('../js/ajustos.js'); require('../js/graella.js'); require('../js/estructura.js'); const H = window.HARMONIA, E = H.estructura;
   const nova = () => { const t = [], a = [], F = [[16, 'I'], [32, 'IV'], [32, 'V'], [32, 'IV'], [32, 'V'], [32, 'V']]; F.forEach(([n, g]) => { for (let i = 0; i < n; i++) a.push(g === 'I' ? 0 : [g === 'IV' ? 5 : 7, 0, 21, 2][Math.floor(i / 8)]); }); a.forEach((x, i) => t.push(i / 2)); t.push(a.length / 2);
-    for (let i = 144; i < 176; i++) a[i] = P.puja(a[i], 2); return { temps: t, acord: a, centre: a.map((x, i) => i < 144 ? 0 : 2), matis: a.map(() => ''), baix: a.map(() => 0), compas: 4, fase: 0, parts: { trossos: [[0, 16, 0, 0], [16, 48, 1, 0], [48, 80, 2, 0], [80, 112, 1, 0], [112, 144, 2, 0], [144, 176, 2, 2]], noms: ['Intro', 'Estrofa', 'Tornada'], clares: [] } }; };
+    for (let i = 144; i < 176; i++) a[i] = P.puja(a[i], 2); return { temps: t, acord: a, centre: a.map((x, i) => i < 144 ? 0 : 2), matis: a.map(() => ''), baix: a.map(() => 0), compas: 4, fase: 0, parts: { trossos: [[0, 16, 0, 0], [16, 48, 1, 0], [48, 80, 2, 0], [80, 112, 1, 0], [112, 144, 2, 0], [144, 176, 2, 2]], noms: ['A', 'B', 'C'], clares: [] } }; };
   const mapa = p => p.parts.trossos.map(t => p.parts.noms[t[2]] + ':' + (t[1] - t[0]) / 4).join(' ');
-  let p = nova(); p.acord[50] = 4; E.propaga(p, 50, 51); prova('el que es canvia val per a totes les vegades', p.acord[114] === 4 && p.acord[146] === 6 && p.acord[82] === 5, 'un to més amunt, ' + G.nomAcord(p.acord[146], 2));
-  p = nova(); E.parteix(p, 1, 16); prova('partir una part', mapa(p) === 'Intro:4 Estrofa:4 Part nova:4 Tornada:8 Estrofa:4 Part nova:4 Tornada:8 Tornada:8', mapa(p));
+  let p = nova(); p.acord[114] = 9; let L = E.llocs(p, 50, 51); p.acord[50] = 4; E.copiaA(p, L); prova('el que es canvia val per a les altres vegades que feien el mateix', p.acord[146] === 6 && p.acord[114] === 9 && p.acord[82] === 5, 'un to més amunt, ' + G.nomAcord(p.acord[146], 2));
+  p = nova(); E.parteix(p, 1, 16); prova('partir una part', mapa(p) === 'A:4 B:4 C:4 D:8 B:4 C:4 D:8 D:8', mapa(p));
   E.ajunta(p, 1); prova('tornar-la a ajuntar', mapa(p) === mapa(nova()), mapa(p));
-  p = nova(); E.ajunta(p, 1); prova('ajuntar-la amb la següent només on hi va', mapa(p) === 'Intro:4 Estrofa:16 Estrofa:16 Tornada:8', mapa(p));
-  p = nova(); E.posaNom(p, 0, 'Tornada'); prova('dues parts no es diuen igual', p.parts.noms[0] === 'Tornada B', p.parts.noms.join(', '));
-  p = nova(); E.fusiona(p, 0, 1); prova('dir que dues són la mateixa', mapa(p) === 'Estrofa:4 Estrofa:8 Tornada:8 Estrofa:8 Tornada:8 Tornada:8' && p.parts.noms.length === 2, mapa(p));
-  p = nova(); E.mou(p, 2, -1); prova('una part comença un compàs abans, a tot arreu', mapa(p) === 'Intro:4 Estrofa:7 Tornada:9 Estrofa:7 Tornada:8 Tornada:9', mapa(p));
+  p = nova(); E.ajunta(p, 1); prova('ajuntar-la amb la següent només on hi va', mapa(p) === 'A:4 B:16 B:16 C:8', mapa(p));
+  prova('les parts es diuen A, B, C…, diguin el que diguin el motor o una cançó desada', E.copia({ trossos: [[0, 4, 2, 0], [4, 8, 0, 0], [8, 12, 2, 0]], noms: ['Intro', 'Estrofa', 'Tornada'] }).trossos.map(t => t[2]).join() === '0,1,0' && E.copia({ trossos: [[0, 4, 2, 0], [4, 8, 0, 0]], noms: ['Intro', 'Estrofa', 'Tornada'] }).noms.join() === 'A,B' && E.lletra(27) === 'AB');
+  p = nova(); E.fusiona(p, 0, 1); prova('dir que dues són la mateixa', mapa(p) === 'A:4 A:8 B:8 A:8 B:8 B:8' && p.parts.noms.length === 2, mapa(p));
+  p = nova(); E.mou(p, 2, -1); prova('una part comença un compàs abans, a tot arreu', mapa(p) === 'A:4 B:7 C:9 B:7 C:8 C:9', mapa(p));
   E.mou(p, 2, 1); prova('i tornar-ho enrere', mapa(p) === mapa(nova()), mapa(p));
-  p = nova(); E.mou(p, 1, 1, 1); prova('només la segona vegada', mapa(p) === 'Intro:4 Estrofa:8 Tornada:9 Estrofa:7 Tornada:8 Tornada:8', mapa(p));
-  p = nova(); E.fusiona(p, 0, 1); E.mou(p, 0, 2, 0); prova('si la cançó comença amb la part, el que se\'n treu és una part nova', mapa(p) === 'Intro:2 Estrofa:2 Estrofa:8 Tornada:8 Estrofa:8 Tornada:8 Tornada:8', mapa(p));
+  p = nova(); E.mou(p, 1, 1, 1); prova('només la segona vegada', mapa(p) === 'A:4 B:8 C:9 B:7 C:8 C:8', mapa(p));
+  p = nova(); E.fusiona(p, 0, 1); E.mou(p, 0, 2, 0); prova('si la cançó comença amb la part, el que se\'n treu és una part nova', mapa(p) === 'A:2 B:2 B:8 C:8 B:8 C:8 C:8', mapa(p));
   p = nova(); prova('cap part no es queda sense compassos', E.mogudes(p, 1, -4) === null && E.mogudes(p, 1, -3) !== null && E.mogudes(p, 0, -1) === null && E.mogudes(p, 1, 8) === null && E.mou(p, 1, 8) === false && mapa(p) === mapa(nova()));
   p = nova(); p.fase = 2; E.quadra(p); E.mou(p, 1, 1); prova('amb un primer compàs incomplet, els talls són a les barres', p.parts.trossos.every((t, i) => !i || (t[0] + 2) % 4 === 0), p.parts.trossos.map(t => t[0]).join(' '));
   p = nova(); p.fase = 1; E.quadra(p); prova('moure els compassos mou les parts', p.parts.trossos.every((t, i) => !i || t[0] % 4 === 3) && p.parts.trossos[5][1] === 176, p.parts.trossos.map(t => t[0]).join(' '));

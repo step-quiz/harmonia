@@ -1,4 +1,5 @@
-// Obre la pàgina a mida de mòbil amb una cançó, en desa captures i diu si hi ha errors o si alguna cosa surt de la pantalla. Per treballar la interfície.
+// Obre la pàgina a mida de mòbil amb una cançó, la fa sonar i hi obre tot el que es pot obrir. Desa captures, i diu si hi ha errors o si alguna cosa surt de
+// la pantalla. Per treballar la interfície. Triga cosa d'un minut, perquè les preguntes surten a mesura que la cançó sona.
 //   node tools/captura.js [--audio cançó.mp3] [--amplada 390] [--alt 844] [--mode solution|learn] [--a /tmp/captures]
 // Sense --audio fa servir una cançó inventada (tests/sintetitza.js: estrofa, tornada, estrofa, tornada). Necessita Playwright i Chrome, que no són al
 // repositori: npm i -g playwright, o el camí de la carpeta a PLAYWRIGHT; el navegador, a CHROME (per defecte, /usr/bin/google-chrome si hi és)
@@ -17,11 +18,18 @@ const servidor = http.createServer((q, r) => { const f = path.join(ARREL, decode
   await new Promise(f => servidor.listen(port, '127.0.0.1', f)); const b = await chromium.launch({ executablePath: exe, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] }), c = await b.newContext({ viewport: { width: amplada, height: alt }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ca' }), p = await c.newPage();
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   const foto = async (nom, op) => { const f = path.join(sor, nom + '.png'); await p.screenshot(Object.assign({ path: f }, op)); fetes.push(f); };
-  await p.goto(`http://127.0.0.1:${port}/?${mode}=1`); await p.waitForTimeout(400); await foto('1-inici');
-  await p.setInputFiles('input[type=file]', audio); await p.waitForSelector('.linia-dades button', { timeout: 180000 }); await p.waitForTimeout(500); await foto('2-proposta'); await foto('3-tot', { fullPage: true });
-  const mapa = await p.$$eval('.mapa button', B => B.map(x => x.textContent).join(' ')).catch(() => ''), dades = await p.$eval('.linia-dades', d => d.innerText.replace(/\n+/g, ' ')); console.log(dades + (mapa ? '\nmapa: ' + mapa : ''));
-  const obre = async (sel, nom) => { const e = await p.$(sel); if (!e) return; await e.scrollIntoViewIfNeeded(); await e.click(); await p.waitForTimeout(400); await foto(nom); while (await p.$('.full [data-q=tanca]')) { await p.click('.full [data-q=tanca]'); await p.waitForTimeout(150); } };
-  await obre('.gra .compas:not(:has(.dubte))', '4-un-compas'); await obre('.nom-part', '5-una-part'); await obre('.gra .compas:has(.dubte)', '6-un-dubte'); await obre('.obre-ajustos', '7-ajustos'); await obre('.repas button', '8-repassa');
-  await p.click('.al-piano'); await p.waitForTimeout(700); await foto('9-al-piano');
+  await p.addInitScript(() => { Object.defineProperty(window, 'claude', { value: {}, writable: false }); });      // com al visor de claude.ai, per si mai s'hi publica
+  const text = sel => p.$eval(sel, d => d.innerText.replace(/\s*\n+\s*/g, ' · ')).catch(() => '(no hi és)'), pausa = ms => p.waitForTimeout(ms), tanca = async () => { while (await p.$('.full [data-q=tanca]')) { await p.click('.full [data-q=tanca]'); await pausa(400); } };
+  await p.goto(`http://127.0.0.1:${port}/?${mode}=1`); await pausa(400); await foto('01-inici'); await p.setInputFiles('input[type=file]', audio); await p.waitForSelector('.quina, .canço', { timeout: 180000 });
+  if (await p.$('.quina')) { await foto('02-quina'); console.log(await text('.quina')); await p.click('.quina .nom'); await p.waitForSelector('.canço', { timeout: 180000 }); }
+  await pausa(800); await foto('03-obertura'); console.log('obertura: ' + await text('.obertura') + ' (' + await text('.titol-canço') + ')');
+  await p.click('.canço .toca'); await pausa(5000); await foto('04-sona'); console.log('sona: ' + await p.evaluate(() => { const c = document.querySelector('.compas.sona'); return c ? c.getAttribute('aria-label') + ', a ' + Math.round(c.getBoundingClientRect().top) + ' px de dalt' : 'res'; }));
+  // Les preguntes que surtin durant el primer mig minut
+  for (let i = 1, fi = Date.now() + 30000; i < 4 && Date.now() < fi; i++) { const x = await p.waitForSelector('.pindola', { timeout: Math.max(1, fi - Date.now()) }).catch(() => null); if (!x) break; await pausa(400); await foto('05-pindola-' + i); await x.click(); await pausa(1200); await foto('06-targeta-' + i); console.log('pregunta: ' + await text('.targeta')); await p.click('.targeta .gros'); await pausa(900); }
+  await p.click('[data-q=mes]'); await pausa(500); await foto('07-mes-opcions'); await tanca();
+  await p.click('[data-q=tota]'); await pausa(500); await foto('08-tota'); console.log('tota la cançó: ' + (await p.$$eval('.nom-part', L => L.map(x => x.textContent).join(' ')) || await text('.diu-volta'))); if (await p.$('[data-q=edita]')) { await p.click('[data-q=edita]'); await pausa(500); await foto('09-una-part'); } await tanca();
+  await p.click('.linia.ara .compas'); await pausa(900); await foto('10-un-compas'); await p.click('.targeta .text'); await pausa(500); await foto('11-tot-el-compas'); await tanca();
+  const r = await (await p.$('.on')).boundingBox(); await p.mouse.click(r.x + r.width * 0.99, r.y + r.height / 2); if (await p.getAttribute('.canço .toca', 'aria-label') !== 'Atura') await p.click('.canço .toca'); await p.waitForSelector('.targeta', { timeout: 20000 }).catch(() => errors.push('no arriba al final')); await pausa(400); await foto('12-final'); console.log('final: ' + await text('.targeta'));
+  await p.click('[data-q=mes]'); await pausa(400); await p.getByText('Al piano', { exact: true }).click(); await pausa(800); await foto('13-al-piano');
   console.log('surt de la pantalla: ' + await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) + ' px\nerrors: ' + (errors.filter(e => !/ERR_|Failed to load/.test(e)).join(' | ') || 'cap') + '\n' + fetes.join('\n')); await b.close(); servidor.close();
 })().catch(e => { console.error(e); process.exit(1); });

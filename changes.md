@@ -250,6 +250,31 @@ He loaded a file of 22 minutes with five songs in a row, thinking of the first o
 - With room noise added to the file of five: all found with the noise 24 dB below the music, none with 21.
 - The notes and the colour of the two sides: logistic regression on the 34 songs of the kit, two halves of the same song against the end of one and the start of another. Alone, without asking for a silence, it would be right in 91 % of the changes and wrong in 8 % of the places inside a song, so it is not enough to cut where there is no silence.
 
+## The new screen, 2026-12-29 (engine .16, unchanged)
+
+The page set like a score, built that same morning, showed everything at once: facts, map, parts, doubts, colours, player, undo. He called it «frustrating, overwhelming», and the cursor left the screen when the song went on to a part far from the last one. He asked for the song and its doubts to come out little by little. A working prototype with one of his songs came first, and he approved it.
+
+- **The mix is gone.** Before, song, chords and click were mixed into a WAV for each combination of switches, and again after each change. Now they are played live, and what sounds is always what is on screen. Checked with a loop and a changed chord: the chords start 0.0 ms away from their beat.
+- **An answer reaches every repeat that said the same** (`llocs`), not the whole part as before (`propaga`): a repeat that differed used to be overwritten.
+- Also gone: the map, the switch «Per parts | Sencera», the names of the parts and the sheet to rename them, the striped frame of the doubts, the box of the centre, the fact line and the button «Repassa la proposta».
+- Weight, in Chrome with the processor slowed down 6 times: a song of 8 minutes (192 bars) takes 22 % of the main thread while it plays; opening a card, 0.3 s; changing a chord, 0.6 s (0.8 s before repainting only the lines that change).
+
+## Short chords, 2026-12-29 (tried on .16, nothing shipped)
+
+883 excerpts of Billboard of 60 s, annotated beats, half of the songs decoded with the network trained on the other half; ± is the standard error of the difference, song by song. Published: 83.72 %.
+
+| Length of the chord | Right | Share of the time | In his open recordings |
+|---|---|---|---|
+| 1 beat | 51.1 % | 2 % | 5 % |
+| 2 beats | 79.2 % | 16 % | 15 % |
+| 3 beats | 84.1 % | | |
+| 4 beats | 87.2 % | | |
+| 5 or more | 85.1 % | | |
+
+- **Ceilings**, giving the decoder part of the answer: how often the song changes at each place of the bar, +1.39 points; the exact beats of the changes, +3.52; which chords the song uses, +3.74; chords and rhythm, +4.92.
+- **A second pass that learns from the first one.** The rhythm of the song: +0.21 ± 0.07 on chords. Its chords or its pairs of chords: ±0, and the centre loses 1.5 to 2.9 points, because what the first pass got wrong becomes the rule.
+- **Beats that look alike** (`plega`): without it, −0.42; every other way of sharing evidence between places that look alike, −0.65 or worse.
+
 ## .9 (2428c29)
 
 Reason: «The Lazy Song» (`corpus/2026-12-28.json`), one song and one external speaker, recorded twice. In the page's recording the beats were half a beat early, because the off-beat strumming is louder than the beat, and every F# was split.

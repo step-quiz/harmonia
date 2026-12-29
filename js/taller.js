@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════
 // js/taller.js — Les peces que comparteixen ?solution=1 i ?learn=1:
-// d'on surt l'àudio, l'anàlisi en un fil a part, el reproductor, el full per corregir un compàs i els ajustos del compàs
+// d'on surt l'àudio, l'anàlisi en un fil a part, els fulls, el de corregir un compàs, els dubtes i els ajustos del compàs
 // ════════════════════════════════════════════════════════
 (function (H) {
   'use strict';
@@ -42,9 +42,8 @@
   function detall() { return demana({ ordre: 'detall' }); }
   // trigat: els segons que ha durat l'anàlisi en aquest aparell, per al JSON
   function analitza(g, opcions, progres) { var t = performance.now(); return demana({ ordre: 'analitza', mostres: g.mostres, freq: g.freq, opcions: opcions }, progres).then(function (r) { r.trigat = Math.round((performance.now() - t) / 100) / 10; return r; }); }
-  function repeteix(opcions) { return demana({ ordre: 'repeteix', opcions: opcions }); }
-  // Escriu a el com va l'anàlisi. Una cançó sencera pot trigar mig minut en un mòbil
-  function progres(el) { el.innerHTML = '<p class="ajuda" role="status">Analitzant…</p>'; var p = el.firstChild; return function (x) { p.textContent = 'Analitzant… ' + Math.round(100 * x) + ' %'; }; }
+  // Com va l'anàlisi, dins de el. Una cançó sencera pot trigar mig minut en un mòbil
+  function progres(el) { el.innerHTML = '<div class="avenc"><p role="status">Buscant els acords…</p><div role="progressbar" aria-label="Anàlisi de la cançó" aria-valuemin="0" aria-valuemax="100"><u></u></div></div>'; var b = el.querySelector('[role=progressbar]'); return function (x) { b.setAttribute('aria-valuenow', Math.round(100 * x)); b.firstChild.style.width = 100 * x + '%'; }; }
   // El baix que se sent de b0 a b1 si l'acord és a: 0, 3 o 5. Quan l'usuari canvia un acord, el baix es torna a proposar i no es perd
   var cromaVell = null, X = null;
   function baix(p, r, b0, b1, a) {
@@ -151,111 +150,20 @@
     return { obre: function (q) { s.querySelector('[data-q=' + q + ']').click(); } };
   }
 
-  // ── Reproductor ──────────────────────────────────────────
-  // op: { gravacio, peça(), graella(), sona: les fonts que es poden encendre ('canço', 'acords', 'pols'), enceses: les que ho estan d'entrada,
-  //       rang(segon) → [segon, segon] de la part que hi sona, per repetir-la · video: el de js/video.js, si és ell qui posa la cançó }
-  // La mescla sencera es refà només quan cal sentir-la. Amb un vídeo, qui mana és el seu rellotge: el cursor, els acords i la pulsació el segueixen.
-  function reproductor(el, op) {
-    var FONTS = { 'canço': 'Cançó', acords: 'Acords', pols: 'Pulsació' }, I = H.ajustos.icona, V = op.video || null;
-    var d = crea('<div class="reproductor"><button type="button" class="rodo" aria-label="Escolta">▶</button><div class="fonts" role="group" aria-label="Què vols sentir">' + op.sona.map(function (f) { return '<button type="button" class="icona" data-f="' + f + '" aria-pressed="' + (op.enceses.indexOf(f) >= 0) + '">' + I(f) + FONTS[f] + '</button>'; }).join('') + '</div><button type="button" class="icona" data-q="repeteix" aria-pressed="false" aria-label="Repeteix la part que sona">' + I('repeteix') + 'Repeteix</button><span class="hora">0:00</span></div>');
-    el.appendChild(d); var au = new Audio(), b = d.querySelector('button'), rep = d.querySelector('[data-q=repeteix]'), hora = d.querySelector('.hora'), url = null, feta = null, zero = 0, lloc = 0, fi = Infinity, seguit = null, espera = 0, bucle = false, R = null; au.preload = 'auto';
-    // perVideo: el que sona ara surt del vídeo · pista: hi ha acords o pulsació per sentir-hi a sobre · darrer: un acord que sona sol després del tros
-    var perVideo = false, pista = false, darrer, corre = false, avanç = 0, mirat = 0;
-    function font(f) { return d.querySelector('[data-f=' + f + ']'); }
-    function mena() { return op.sona.filter(function (f) { return font(f) && font(f).getAttribute('aria-pressed') === 'true'; }).join(' '); }
-    function ambVideo(que) { return !!V && V.hiEs() && que.indexOf('canço') >= 0; }
-    function sona() { return perVideo ? V.sona() : !au.paused; }
-    function posa(blob, z) { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); au.src = url; zero = z; }
-    function sencera() { if (feta !== mena()) { posa(H.so.munta(op.gravacio, op.peça(), mena()), 0); feta = mena(); au.currentTime = lloc; } fi = Infinity; }
-    function boto(si) { b.textContent = si ? '❚❚' : '▶'; b.setAttribute('aria-label', si ? 'Atura' : 'Escolta'); }
-    // La part que es repeteix és la que sonava en encendre el botó, o la que s'ha tocat després
-    function torna() { if (!bucle || !feta || perVideo) return; if (!R) R = op.rang(au.currentTime); if (au.currentTime >= R[1] - 0.02) au.currentTime = R[0]; }
-    function bat() { if (perVideo) return; torna(); var t = zero + au.currentTime, g = op.graella(); if (feta) lloc = au.currentTime; if (g) g.posa(t < fi ? t : null); hora.textContent = Y.rellotge(Math.min(t, fi)); if (!au.paused) requestAnimationFrame(bat); }
-    function altaveu() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* només Safari */ } }
-    function engega() { altaveu(); perVideo = false; au.play().catch(function () { /* cal un toc */ }); }
-
-    // ── Amb el vídeo
-    // El que ha de sonar a sobre: tot de seguida o, d'un tros, només aquell tros
-    function sobre(que, t0, t1) {
-      var q = que.replace('canço', '').replace(/ i /g, ' ').trim(), k = t1 === undefined ? 'v ' + q : null; pista = !!q; if (!q) { au.pause(); feta = null; return; }
-      if (!k || feta !== k) { au.pause(); posa(H.so.munta(op.gravacio, op.peça(), q, t0, t1), t1 === undefined ? 0 : t0); feta = k; }
-    }
-    // Safari només deixa sonar un àudio més tard, tot sol, si ja ha començat una vegada dins d'un toc
-    function prepara() { if (!pista || !au.paused) return; var p = au.play(); au.pause(); if (p) p.catch(function () { /* s'ha aturat de seguida */ }); }
-    function engegaVideo(que, t0, t1) { altaveu(); perVideo = true; au.pause(); sobre(que, t0, t1); prepara(); fi = t1 === undefined ? Infinity : t1; V.toca(t0); boto(true); if (!corre) { corre = true; segueixVideo(); } }
-    function segueixVideo() {
-      if (!perVideo || !V.sona()) { corre = false; if (perVideo) { au.pause(); boto(false); } return; }
-      var t = V.quan(), g = op.graella(); requestAnimationFrame(segueixVideo); if (t === null) return au.pause();      // acaba de saltar, o espera dades
-      if (t >= fi - 0.03) { var x = darrer, s = seguit; darrer = undefined; seguit = null; calla(); if (g) g.posa(null); if (x === undefined) { if (s) espera = setTimeout(s, 350); return; } seguit = s; posa(H.so.munta(op.gravacio, op.peça(), 'canço', t, t + 0.05, x), t); fi = t; feta = null; return engega(); }
-      if (fi === Infinity) { if (bucle) { if (!R) R = op.rang(t); if (t >= R[1] - 0.02) { au.pause(); return V.toca(R[0]); } } lloc = Math.max(0, t); }
-      if (g) g.posa(t); hora.textContent = Y.rellotge(t); if (!pista || t < zero) return;
-      // Engegar i saltar costa uns instants, que varien segons l'aparell: es mesura el retard que ha quedat i el salt següent ja el descompta
-      var n = performance.now(), e = zero + au.currentTime - t;
-      if (au.paused) { if (t - zero < au.duration) { au.currentTime = t - zero + avanç; mirat = n; au.play().catch(function () { pista = false; }); } }
-      else if (n - mirat > 600) { mirat = n; if (Math.abs(e) > 0.04) { avanç = Math.max(0, Math.min(0.4, avanç - e)); au.currentTime = t - zero + avanç; } }
-    }
-    // El vídeo també es pot engegar i aturar des dels seus botons
-    if (V) V.canvi = function (si) { if (si && !perVideo) { au.pause(); font('canço').setAttribute('aria-pressed', 'true'); perVideo = true; fi = Infinity; R = null; sobre(mena()); } if (!perVideo) return; boto(V.sona()); if (si && !corre) { corre = true; segueixVideo(); } if (!si && !V.sona()) au.pause(); };
-
-    // ── El que en fan servir els altres
-    function toca() { if (ambVideo(mena())) engegaVideo(mena(), lloc); else { if (perVideo) feta = null; sencera(); engega(); } }
-    function calla() { if (V) V.atura(); au.pause(); if (perVideo) { perVideo = false; fi = Infinity; boto(false); } }
-    au.addEventListener('play', function () { if (perVideo) return; boto(true); requestAnimationFrame(bat); });
-    au.addEventListener('pause', function () { if (!perVideo) boto(false); });
-    au.addEventListener('timeupdate', torna);                        // amb la pantalla apagada, bat no corre
-    au.addEventListener('ended', function () { if (perVideo) return; if (bucle && feta && R) { au.currentTime = R[0]; return engega(); } if (feta) { lloc = 0; au.currentTime = 0; } var g = op.graella(), s = seguit; if (g) g.posa(null); seguit = null; if (s) espera = setTimeout(s, 350); });
-    function oblida() { clearTimeout(espera); seguit = null; darrer = undefined; }       // el que havia de sonar després ja no toca
-    b.addEventListener('click', function () { oblida(); if (sona()) return calla(); if (!feta) R = null; toca(); });
-    d.querySelector('.fonts').addEventListener('click', function (e) {
-      var x = e.target.closest('button'), sonava = sona(), f; if (!x) return; f = x.getAttribute('data-f'); var v = x.getAttribute('aria-pressed') !== 'true'; if (!v && mena() === f) return;   // sempre n'hi ha d'haver una
-      if (V && f === 'canço' && sonava) { lloc = jo.ara(); calla(); }
-      x.setAttribute('aria-pressed', v); if (!sonava) return; if (perVideo && f !== 'canço') { sobre(mena()); fi = Infinity; prepara(); } else toca();
-    });
-    rep.addEventListener('click', function () { bucle = !bucle; R = bucle ? op.rang(feta && !perVideo ? au.currentTime : lloc) : null; rep.setAttribute('aria-pressed', bucle); });
-    var jo = {
-      refes: function () { oblida(); var sonava = sona() && (perVideo ? fi === Infinity : feta); feta = null; R = null; if (!sonava) return; if (perVideo) { sobre(mena()); prepara(); } else toca(); },
-      // Un tros curt, barrejat a l'instant: no espera la mescla sencera. final: un acord que sona sol després del tros · despres(): quan s'acaba, si res no l'atura
-      tros: function (t0, t1, que, final, despres) {
-        oblida(); seguit = despres || null; que = que || mena(); t0 = Math.max(0, t0); lloc = t0; if (ambVideo(que)) { darrer = final; return engegaVideo(que, t0, t1); }
-        if (V) V.atura(); posa(H.so.munta(op.gravacio, op.peça(), que, t0, t1, final), t0); fi = t1; feta = null; engega();
-      },
-      // Es posa a l'instant t, sense començar a sonar
-      situa: function (t) { oblida(); calla(); lloc = t; R = null; if (feta && !perVideo) au.currentTime = t; else hora.textContent = Y.rellotge(t); },
-      desDe: function (t) { oblida(); lloc = t; R = null; if (!ambVideo(mena()) && !perVideo && feta === mena()) au.currentTime = t; else if (!perVideo) feta = null; toca(); },
-      // Una part: si s'ha de repetir, des del començament i dins de la mescla sencera
-      part: function (t0, t1) { if (bucle) jo.desDe(t0); else jo.tros(t0, t1); },
-      ara: function () { if (perVideo) { var t = V.quan(); return t === null ? lloc : Math.max(0, t); } return feta || !au.paused ? zero + au.currentTime : lloc; }, sona: sona, atura: function () { oblida(); calla(); }, el: d,
-      // El vídeo no s'ha pogut obrir: queden els acords
-      senseVideo: function () { var x = font('canço'); perVideo = false; boto(false); if (x) x.remove(); if (!mena()) font('acords').setAttribute('aria-pressed', 'true'); },
-      treu: function () { oblida(); calla(); if (V) V.treu(); if (url) URL.revokeObjectURL(url); d.remove(); }
-    };
-    return jo;
-  }
-
-  // Mentre sona, acompanya el compàs només si la graella ja es veu, o si es veia el compàs d'abans (el que ve pot ser en una altra part, lluny): no treu la
-  // vista d'on es treballa
-  // Si hi ha el vídeo, que s'està quiet a dalt de tot, no es pot tapar ni ha de tapar els acords
-  function sostre() { var v = document.querySelector('.video-canço'); return v && !v.hidden ? v.offsetHeight : 0; }
-  var seguit = null;
-  function acompanya(e) {
-    var h0 = sostre(), g = e.parentNode.getBoundingClientRect(), f = document.querySelector('.full'), alt = innerHeight - (f ? f.offsetHeight : 90), r = e.getBoundingClientRect(), a = seguit && seguit.isConnected && seguit.getBoundingClientRect(); seguit = e;
-    if ((g.top < alt * 0.85 && g.bottom > 60 + h0 || a && a.bottom > h0 && a.top < alt) && (r.top < 20 + h0 || r.bottom > alt)) scrollTo({ top: scrollY + r.top - Math.max(16 + h0, alt * 0.35 - (f ? r.height / 2 : 0)) });
-  }
-
   // ── Fulls: la part de baix de la pantalla ────────────────
-  function obreFull(html, num) {
+  // Si darrere hi ha una cançó oberta (js/escena.js), li fa lloc. d.vela(): enfosqueix el que hi ha darrere, i tocar-ho el tanca
+  function obreFull(html) {
     var vell = document.querySelector('.full'); if (vell) vell.tanca();
-    var d = crea(html); document.body.appendChild(d);
+    var d = crea(html), E = H.escena && H.escena.actual(), v = null; document.body.appendChild(d); function lloc(si) { if (E && E === H.escena.actual()) E.fesLloc(si && !v ? d.offsetHeight : 0); }
     function tecla(e) { if (e.key === 'Escape') d.tanca(); }
-    d.tanca = function () { d.remove(); document.removeEventListener('keydown', tecla); if (d.enTancar) d.enTancar(); }; document.addEventListener('keydown', tecla);
-    d.mostra = function (n) {                                       // que el compàs es vegi per sobre del full
-      var c = document.querySelector('.compas[data-num="' + n + '"]'); if (!c) return; var y = c.getBoundingClientRect(), h = innerHeight - d.offsetHeight, h0 = sostre();
-      if (y.top < 10 + h0 || y.bottom > h) scrollTo({ top: scrollY + y.top - Math.max(16 + h0, (h0 + h - y.height) / 2) });
-    };
-    return d;
+    d.tanca = function () { if (!d.isConnected) return; d.remove(); if (v) v.remove(); document.removeEventListener('keydown', tecla); lloc(false); if (d.enTancar) d.enTancar(); }; document.addEventListener('keydown', tecla);
+    d.vela = function () { if (document.body.classList.contains('amb-video')) return; v = crea('<div class="vela"></div>'); v.addEventListener('click', d.tanca); document.body.insertBefore(v, d); };       // un vídeo de YouTube no es pot tapar
+    d.mostra = function (n) { if (E) E.mostraNum(n); lloc(true); };       // que el compàs es vegi per sobre del full
+    setTimeout(function () { if (d.isConnected) lloc(true); }, 0); return d;
   }
   var MATISOS = ['7', 'maj7', 'sus4', '11', 'add9'];
-  function fitxa(a, k, matis, baix) { var n = A.noms(a, k, undefined, matis, baix); return crea('<button type="button" class="fitxa g' + (a < 0 ? 0 : G.numero(a, k)) + '"><b>' + n.gran + '</b><small>' + (n.petit || 'cap acord') + '</small></button>'); }
+  // seg: l'acord que ve, si se sap: un Sol7 abans d'un Do és un V7/V
+  function fitxa(a, k, matis, baix, seg) { var n = A.noms(a, k, seg, matis, baix); return crea('<button type="button" class="fitxa g' + (a < 0 ? 0 : G.numero(a, k, seg)) + '"><b>' + n.gran + '</b><small>' + (n.petit || 'cap acord') + '</small></button>'); }
 
   // Corregir o matisar un compàs. op: { peça, compas, canvia(b0, b1), escolta(t0, t1), baix(b0, b1, acord) }
   function full(op) {
@@ -290,7 +198,7 @@
     pinta(); d.mostra(c.num); return d;
   }
 
-  // ── Revisió dels dubtes, un per un ───────────────────────
+  // ── Els dubtes ───────────────────────────────────────────
   // Un dubte és un tros (el mateix acord dins d'un compàs) amb poca seguretat. Els que sonen igual es pregunten una sola vegada.
   // amaga(b), opcional: els que comencen a la pulsació b no s'han de preguntar
   function dubtes(p, r, amaga) {
@@ -307,24 +215,6 @@
   // Alternatives d'un tros: la proposta, les tres més probables i, si la cançó els fa servir, els acords que tenen de fonamental la nota del baix
   function opcions(p, r, t) { var v = {}; for (var b = t.b0; b < t.b1; b++) (r.altres && r.altres[b] || []).forEach(function (q) { v[q[0]] = (v[q[0]] || 0) + q[1]; }); var L = [t.a].concat(Object.keys(v).map(Number).filter(function (a) { return a !== t.a; }).sort(function (a, b) { return v[b] - v[a]; }).slice(0, 3)); if (r.greus >= 0.5) [t.greu - 12, t.greu].forEach(function (a) { if (L.indexOf(a) < 0 && p.acord.indexOf(a) >= 0) L.push(a); }); return L; }
 
-  // op: { peça, resultat, grups, canvia(b0, b1), escolta(t0, t1, mena), corregeix(compas), baix(b0, b1, acord), acaba() }
-  function revisa(op) {
-    var p = op.peça, G0 = op.grups, i = 0;
-    function mostra() {
-      if (i >= G0.length) { var v = document.querySelector('.full'); if (v) v.tanca(); return op.acaba(); }
-      var g = G0[i], t = g[0], c = t.c, k = p.centre[t.b0], n = p.compas, sencer = t.b1 - t.b0 === c.b1 - c.b0, triat = p.acord[t.b0], altres = g.slice(1).map(function (u) { return u.c.num; }).filter(function (x, j, L) { return L.indexOf(x) === j && x !== c.num; });
-      var d = obreFull('<div class="full" role="dialog" aria-label="Revisa els dubtes"><div class="cap"><strong>' + (t.c1 ? 'Compassos ' + c.num + ' i ' + t.c1.num : 'Compàs ' + (c.num || 1) + (sencer ? '' : ', temps ' + ((t.b0 + p.fase) % n + 1) + (t.b1 - t.b0 > 1 ? '–' + ((t.b1 - 1 + p.fase) % n + 1) : ''))) + '</strong>' + (G0.length > 1 ? '<span class="ajuda">Dubte ' + (i + 1) + ' de ' + G0.length + '</span>' : '') + '<button type="button" class="enllac" data-q="tanca">Tanca</button></div><p>Quin acord hi sents?' + (op.resultat.greus >= 0.5 ? ' La nota més forta del baix és ' + A.acord(t.greu - 12, k) + '.' : '') + '</p><div class="paleta"></div>' +
-        (altres.length ? '<p class="ajuda">' + (altres.length === 1 ? 'El compàs ' + altres[0] + ' sona igual' : 'Els compassos ' + altres.slice(0, -1).join(', ') + ' i ' + altres[altres.length - 1] + ' sonen igual') + ': la teva resposta també hi valdrà.</p>' : '') + '<div class="fila"><button type="button" class="gros" data-q="be">' + (i < G0.length - 1 ? 'Confirma i segueix' : 'Confirma') + '</button><button type="button" data-q="torna">Torna-ho a sentir</button><button type="button" class="enllac" data-q="altre">És un altre acord</button></div></div>');
-      var pal = d.querySelector('.paleta'), a0 = p.temps[Math.max(0, c.b0 - n)], a1 = p.temps[t.b1];
-      opcions(p, op.resultat, t).forEach(function (a) { var x = a === triat ? fitxa(a, k, p.matis[t.b0], p.baix[t.b0]) : fitxa(a, k); if (a === triat) x.classList.add('triada'); x.addEventListener('click', function () { triat = a; pal.querySelectorAll('.fitxa').forEach(function (y) { y.classList.toggle('triada', y === x); }); posa(false); op.escolta(p.temps[t.b0], a1, 'canço i acords'); }); pal.appendChild(x); });
-      function posa(ferm) { g.forEach(function (u) { var z = p.acord[u.b0] === triat ? 0 : op.baix(u.b0, u.b1, triat); for (var b = u.b0; b < u.b1; b++) { if (p.acord[b] !== triat) { p.acord[b] = triat; p.matis[b] = ''; p.baix[b] = z; } if (ferm) p.seguretat[b] = 1; } }); op.canvia(t.b0, t.b1); d.mostra(c.num); }
-      d.querySelector('[data-q=be]').addEventListener('click', function () { posa(true); i++; mostra(); }); d.querySelector('[data-q=torna]').addEventListener('click', function () { op.escolta(a0, a1, 'canço'); });
-      d.querySelector('[data-q=tanca]').addEventListener('click', function () { d.tanca(); op.acaba(); }); d.querySelector('[data-q=altre]').addEventListener('click', function () { d.tanca(); var f = op.corregeix(c); f.enTancar = function () { g.forEach(function (u, j) { if (j && !p.seguretat.slice(u.b0, u.b1).some(function (x) { return x === 1; })) for (var b = 0; b < u.b1 - u.b0; b++) { p.acord[u.b0 + b] = p.acord[t.b0 + b]; p.matis[u.b0 + b] = p.matis[t.b0 + b]; p.baix[u.b0 + b] = p.baix[t.b0 + b]; p.seguretat[u.b0 + b] = 1; } }); for (var b = t.b0; b < t.b1; b++) p.seguretat[b] = 1; op.canvia(t.b0, t.b1); i++; mostra(); }; });
-      d.mostra(c.num); op.escolta(a0, a1, 'canço');
-    }
-    mostra();
-  }
-
   // ── Ajustos del compàs ───────────────────────────────────
   // ppm: el tempo d'ara · tempos: els altres que el motor va considerar · fes(que): 'marca' | 'abans' | 'despres' | 'mig' | 'compas' | un tempo nou (número)
   function ajustos(compas, ppm, tempos, fes) {
@@ -336,5 +226,5 @@
     d.addEventListener('click', function (e) { var q = e.target.getAttribute && e.target.getAttribute('data-q'); if (q) fes(q); }); return d;
   }
 
-  H.taller = { baix: baix, motorAqui: motorAqui, crea: crea, obreFull: obreFull, net: net, fila: fila, hiEs: hiEs, font: font, analitza: analitza, progres: progres, detall: detall, repeteix: repeteix, reproductor: reproductor, acompanya: acompanya, full: full, dubtes: dubtes, revisa: revisa, ajustos: ajustos };
+  H.taller = { baix: baix, motorAqui: motorAqui, crea: crea, obreFull: obreFull, net: net, fila: fila, fitxa: fitxa, hiEs: hiEs, font: font, analitza: analitza, progres: progres, detall: detall, full: full, dubtes: dubtes, opcions: opcions, ajustos: ajustos };
 })(window.HARMONIA = window.HARMONIA || {});
