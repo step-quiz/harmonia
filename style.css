@@ -103,6 +103,7 @@ label > .curt { display: block; }
 .tros em { font: 600 .8rem/1.2 var(--romans); color: var(--error); background: #fff; margin: .15rem auto 0; padding: 0 .3rem; }
 .canvi { position: absolute; left: 0; top: -.95rem; font-size: .72rem; line-height: 1.2; font-weight: 650; white-space: nowrap; }
 .compas.ara .tros { box-shadow: inset 0 -5px 0 var(--tinta); }
+.compas.desfet { outline: 3px solid var(--tinta); outline-offset: -3px; }
 .cursor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--error); pointer-events: none; z-index: 2; }
 
 /* La cançó per parts: el mapa (l'amplada és la durada) i cada part una sola vegada */
@@ -117,6 +118,10 @@ label > .curt { display: block; }
 .part .graella { margin-top: .5rem; margin-bottom: .3rem; }
 .nota-part { margin: .2rem 0; color: var(--tinta); }
 .junts-part { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; } .junts-part select { margin-top: .2rem; }
+.mou { display: flex; flex-wrap: wrap; gap: .3rem 1rem; } .junts-part .ajuda { margin: -.3rem 0 .4rem; }
+/* Dues vegades de la mateixa part, l'una sota l'altra: el botó i els seus compassos */
+.oida > div { display: grid; grid-template-columns: 7.4rem minmax(0, 1fr); align-items: center; gap: .7rem; margin: .5rem 0; } .oida button { padding: .3rem .4rem; white-space: nowrap; } .oida .sona button { background: var(--tinta); color: #fff; }
+.oida .graella { margin: 0; row-gap: .3rem; grid-template-columns: repeat(auto-fit, minmax(3.6rem, 1fr)); } .oida .compas { min-height: 3.6rem; }
 .ajustos { margin: .6rem 0 0; }
 .ajustos div { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin: .3rem 0; }
 .ajustos span { color: var(--gris); font-size: .9rem; min-width: 12.5rem; }

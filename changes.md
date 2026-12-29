@@ -1,6 +1,6 @@
 # Harmonia: engine history
 
-History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 to .13: 2026-12-29). Site changes only where they shipped with an engine version.
+History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 to .14: 2026-12-29). Site changes only where they shipped with an engine version.
 
 ## Same recordings, every version
 
@@ -16,7 +16,7 @@ Whole files, no user input, each published version run on the same audio. Chords
 | .7 | same | same | same | La♭ major (wrong) |
 | .8 | same | same | same | asks «La♭ major o Fa menor?» |
 | .9 to .11 | same* | same* | same* | same* |
-| .12, .13 | 1 point more* | same* | 1 point more* | same* |
+| .12 to .14 | 1 point more* | same* | 1 point more* | same* |
 
 *Checked on the stored analysis (`detall` or beat chroma) of the corpus, not again on the audio.
 
@@ -28,12 +28,30 @@ Three songs are few, and .4 to .8 were developed while looking at them. The Bill
 
 445 real songs not used for training, one random excerpt each, annotated beats (so tempo errors do not show here). Chords / centre (tonic only) / both.
 
-| Seconds | .1 and .3 | .4 to .11 | .12, .13 |
+| Seconds | .1 and .3 | .4 to .11 | .12 to .14 |
 |---|---|---|---|
 | 10 | 79.4 / 63.2 / 53.2 | 80.1 / 65.5 / 54.9 | 80.8 / 65.9 / 56.0 |
 | 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 | 83.4 / 75.4 / 65.5 |
 | 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 | 84.8 / 80.2 / 70.3 |
 | 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 | 84.7 / 81.3 / 71.1 |
+
+## .14: the parts, by ear and by hand
+
+Chosen by the owner on 2026-12-29 among the ideas of another AI that had worked on the same task in a branch of its own (`MILLORES-MOTOR-OPENAI`). Written again here; no line is copied. Chords, sevenths, centre and tempo do not change.
+
+- **Page:** compare two repeats by ear, move the start of a part, undo (`README.md`, «Flow of a song»).
+- **A new cue for the cuts** (`tretsRepeticions`): where the bars that start here are repeated best, and whether the bar before matches too.
+
+| | .13 | .14 |
+|---|---|---|
+| Cuts at the exact bar, 890 whole Billboard songs, weights fitted without the song | 59.9 % | 62.3 % |
+| Cuts within a bar | 65.3 % | 65.9 % |
+| Pairs of bars | 74.5 % | 74.9 % |
+| 17 recordings of the owner with written parts: cuts within a bar, pairs | 60, 70 % | 62, 70 % |
+
+- **Loops.** With equal weights the two forests gain another half point (62.9, 66.6, 75.3), but they cut the 8 bars of a repeated 4-bar loop in two halves, in invented songs and in «El pianista del gueto de Varsovia». Without the nine features that compare bars, much worse.
+- **Tried and dropped:** one forest with every feature (better at each bar, average precision 0.583 against 0.542, worse after the search); taking, among the places that match almost as well, the one whose outer bar matches best (−1 point); a consensus of the best partitions (`TODO.md`).
+- **From the other branch, measured with its own exam** (five folds by song, paired intervals): its weighting of the bass and its extra output for inversions gain nothing in chords; its engine is .8 plus a detector of parts that finds more cuts than this one and fewer repeats. Its exam says that the triads of .8 to .13 are a tie on Billboard (+0.1 to +0.2 points, interval across zero), while the owner's recordings rise 2.5 points: Billboard no longer tells versions apart.
 
 ## .13: only drums
 

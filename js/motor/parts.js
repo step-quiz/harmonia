@@ -79,10 +79,33 @@
   // El grau, en deu classes: I, i, IV, V, v, VI, II, III, ♭VII i altres (menys en el I i el V, tant és major com menor)
   function classe(a, t) { var g = mod(a % 12 - t, 12), m = a >= 12; return a < 0 ? 9 : g === 0 ? (m ? 1 : 0) : g === 5 ? 2 : g === 7 ? (m ? 4 : 3) : g === 8 || g === 9 ? 5 : g === 2 ? 6 : g === 3 || g === 4 ? 7 : g === 10 ? 8 : 9; }
 
+  // On es repeteixen els 2, 4 o 8 compassos que comencen aquí, i els que s'acaben aquí. De cada grup, com s'assembla al lloc de la cançó que més s'hi
+  // assembla (v) i quant més que el compàs de l'altra banda del tall (v − e): si aquest també hi casa, la repetició ja venia d'abans i aquí no hi
+  // comença res. En un bucle hi casen molts llocs, i el triat no diu res: per això també hi ha el millor lloc comptant-hi aquell compàs (x, v − x)
+  function tretsRepeticions(S, N) {
+    var M = N + 1, C = new Float64Array(M * M), T = [], i, j;
+    for (i = N - 1; i >= 0; i--) for (j = N - 1; j >= 0; j--) C[i * M + j] = S[i * N + j] + C[(i + 1) * M + j + 1];      // sumes en diagonal
+    function casa(a, n, vora) {
+      var u = a + vora, v = -9, bv = -1, ev = 0, x = -9, bx = -1, abans = -3, despres = -3, s = 0, m = 0, j, w, y, e, z;
+      for (j = 0; j + n <= N; j++) if (Math.abs(a - j) >= n) {
+        y = (C[a * M + j] - C[(a + n) * M + j + n]) / n; w = j + vora; e = u >= 0 && u < N && w >= 0 && w < N ? S[u * N + w] : -3; z = (n * y + e) / (n + 1); s += y; m++;
+        if (j < a) abans = Math.max(abans, y); else despres = Math.max(despres, y); if (y > v) { v = y; bv = j; ev = e; } if (z > x) { x = z; bx = j; }
+      }
+      return m ? [v, v - ev, x, v - x, abans, despres, Math.abs(bv - a) % 4, Math.abs(bx - a) % 4, s / m] : [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    }
+    for (i = 0; i < N; i++) {
+      var t = [N, Math.min(i, 20), Math.min(N - i, 20), i % 2, i % 4, i % 8, (N - i) % 4, i ? S[(i - 1) * N + i] : 0];
+      [2, 4, 8].forEach(function (w) { var n = Math.min(w, N - i), m = Math.min(w, i); t = t.concat(casa(i, n, -1), m ? casa(i - m, m, m) : [0, 0, 0, 0, 0, 0, 0, 0, 0]); });
+      T.push(t);
+    }
+    return T;
+  }
+
   // Trets de cada compàs per dir si hi comença una part: com s'assembla el que hi ha abans amb el que hi ha després (tornar a començar el mateix
-  // bucle no és el mateix que canviar-lo), si a partir d'aquí es repeteix un altre lloc que abans no s'hi assemblava, i els graus del voltant
+  // bucle no és el mateix que canviar-lo), si a partir d'aquí es repeteix un altre lloc que abans no s'hi assemblava, els graus del voltant (83
+  // trets), i els de tretsRepeticions (62)
   function tretsTalls(d, B, S) {
-    var N = B.length, T = [], i, j, p, f, g, com, fin, x, D = function (a, b, n) { return diagonal(S, N, a, b, n); };
+    var N = B.length, T = [], R = tretsRepeticions(S, N), i, j, p, f, g, com, fin, x, D = function (a, b, n) { return diagonal(S, N, a, b, n); };
     var ac = B.map(function (b) { return [d.acord[b.b0], d.acord[b.b0 + b.n - 1], d.centre[b.b0 + (b.n >> 1)] % 12]; });
     for (i = 0; i < N; i++) {
       com = fin = 0; for (j = 0; j < N; j++) if (Math.abs(j - i) >= 4) { f = D(i, j, 4); g = D(i - 4, j - 4, 4); com = Math.max(com, f - g); fin = Math.max(fin, g - f); }
@@ -90,7 +113,7 @@
       x = [D(i - 4, i, 4), D(i - 8, i, 8), D(i - 8, i - 4, 4), D(i, i + 4, 4), D(i - 2, i, 2), D(i, i + 2, 2), com, fin, ac[i][0] % 12 === t ? 1 : 0, z >= 0 && z % 12 === (t + 7) % 12 ? 1 : 0, z >= 0 && z % 12 === t ? 1 : 0, i && ac[i][0] === z ? 1 : 0,
         0.5 * (blocs(S, N, i - 4, i, i - 4, i) + blocs(S, N, i, i + 4, i, i + 4)) - blocs(S, N, i - 4, i, i, i + 4)];
       for (p = -3; p <= 3; p++) { j = i + p; f = j < 0 || j >= N ? 9 : classe(ac[j][p < 0 ? 1 : 0], t); for (g = 0; g < 10; g++) x.push(g === f ? 1 : 0); }
-      T.push(x);
+      T.push(x.concat(R[i]));
     }
     return T;
   }

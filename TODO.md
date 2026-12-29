@@ -4,9 +4,9 @@
 
 ## Steps
 
-- [ ] **1. Engine, `?solution=1`, `?learn=1`.** Built. Done when 10–15 songs are in `corpus/` and the accuracy on them is known. Now: 15 songs, 18 entries (12 recordings and six files of his own songs).
+- [ ] **1. Engine, `?solution=1`, `?learn=1`.** Built. Done when 10–15 songs are in `corpus/` and the accuracy on them is known. Now: 15 songs, 18 entries (12 recordings and six files of his own songs). Recorded but not in `corpus/`: five of Drexler, four of Carole King, three of the bench.
 - [ ] **2. Improve the engine with the corpus.** In progress: the bench of 20 songs, his own six and Carole King (below). Sevenths came with .11; suspended chords, with .12. Other songs, one at a time (`corpus/README.md`). The learn mode must also tell the shortest useful recording and the best length.
-- [ ] **2b. Parts of the song.** Goal of the owner (2026-12-28): the user does not want to see the same chords three times; he wants to see the structure and then learn the chords of each part. Built in .10 as he approved it: the map on top, each part once, with guessed names that he can change. Next: he tries it with songs he knows. Open, below: «Parts».
+- [ ] **2b. Parts of the song.** Since .14 he can compare two repeats by ear, move where a part starts and undo; he chose the three from the work of another AI (`changes.md`, .14). Goal of the owner (2026-12-28): the user does not want to see the same chords three times; he wants to see the structure and then learn the chords of each part. Built in .10 as he approved it: the map on top, each part once, with guessed names that he can change. Next: he tries it with songs he knows. Open, below: «Parts».
 - [ ] **3. Bank of songs and quiz** (default mode, for amateur pianists). Bank = verified learn songs turned into one JSON. Needs the exact alignment between the chart and the video: `video.inici` is within a few tenths of a second; plan a «tap on the first beat» tool.
 - [ ] **4. `?secondvoice=1`** for amateur singers. Non-obvious voices (common tones, pedal, chromatic line, ostinato) are shortest paths over chord tones with a different cost for each kind. Thirds, sixths and motif repetition need the melody: proposal, not yet decided, that the singer sings it alone into the microphone (monophonic pitch tracking), kept in the browser and never published.
 
@@ -43,6 +43,8 @@ Suggested by the owner on 2026-12-28: well recorded, rich harmony, a very clear 
 
 The clear voice also makes them good for `?secondvoice=1` (melody).
 
+- **Recorded by him on 2026-12-29**, whole, through his speaker. Chords with .13: El pianista 87 %, Horas 82 % (every seventh it says is right, 72 % found), Sea 81 %, La edad del cielo 76 %, Alto el fuego 68 % (6/8 counted as 3/4 with the right bar length; other grids only give 2 points more). El pianista is longer on the record than in the book, and ends differently; 13 s of voice and drums get an invented chord. What repeats: a major chord over its 3rd read as the minor chord of that bass note; a chord over its 7th read as the major chord of the bass; chords without third, with 6th and 9th, read as the chord a fifth above; diminished and minor sixth chords; and the bass that the speaker distorts (below).
+
 ## Third group: the owner's six songs
 
 Offered by him on 2026-12-28: «Darío», «Abril», «Violeta», «Fotut mirall», «Germana meva» and «Carnaval». He wrote them, so the harmony is certain. He attached the MP3 files and the scores. **Chords and audio may be public** (his decision; he knows that other musicians play in them), but the audio only enters the repository when step 3 is built: they can be the first songs of the bank, without YouTube and with exact timing.
@@ -51,7 +53,7 @@ Offered by him on 2026-12-28: «Darío», «Abril», «Violeta», «Fotut mirall
 - **Decided by him:** the end of «Abril» is only percussion, and its Am and D/F♯ are La m7 and Re7/Fa♯, as the engine says, although the score does not; the solo of «Violeta» goes over the chords of the verse; the centre of «Fotut mirall» is Sol menor; that of «Darío», Si menor: the opening motif suggests Re major, but the bass of the first chord is a Si (the engine proposes Re major and the page asks between the two); the second bar of the verse of «Germana meva» is Do maj7 and, halfway, Sol sus4 9 (an F shape with G in the bass), as the engine heard, not Sol all bar as in the score; the Sol sus2 of its chorus is that same chord; there are no separate tracks.
 - **What fails, engine .12 (80 %; .11, 76 %):** solos are read as chords («Violeta» 25 %); Fmaj7 over a C pedal is read as Do; most A♭/B♭ of «Fotut mirall» as La♭; Em7 as Sol, F♯m as La, B/D♯ as Mi m (the bass lies, or the chord shares two notes with another). Tempo and metre are right in the six; the bar line, in five («Fotut mirall» starts a beat early). Every place where the wheel of chords changes is found, except in one solo.
 - **Ideas that they suggest, not tried in the engine yet:** the snare, which marks beats 2 and 4 in two of the six and in three of the first five of the bench, to place the bar line; evidence for a pedal. None may lower the Billboard figures.
-- **Waiting for him:** one recording of a test file of 17 minutes that he has (soft noise, a sweep from 40 Hz to 18 kHz, the six songs, another sweep), played once through his speaker. The sweep gives the response of speaker, room and microphone; the songs, what they lose. If an invented speaker with that response loses the same, the rest of the bench can be done with files instead of recordings.
+- **His loudspeaker, measured** (2026-12-29) from the sweep of a test file played through it: +12 dB at B2 (123 Hz) and +8 at B♭2 against the mean, −9 at G2, −22 at E2, −40 at D2; flat within 5 dB from 300 Hz to 12 kHz; reverberation 0.2 s. 44 s of «Darío» filtered with that response match what he recorded (chroma, 0.97 treble and 0.98 bass), so any file can be turned into one of his recordings. The rest of the bench can be done with files.
 
 ## Fourth group: Carole King
 
@@ -60,6 +62,10 @@ Asked for by him on 2026-12-29 («Els acords suspesos, per exemple, surten en mo
 - **Answers.** The reference annotations of Isophonics (Queen Mary University of London, <https://isophonics.net>): chords with times for seven songs of the record. They state no licence and say that they are «not carefully checked»: never commit them, only figures. One offset and no change of speed fit the three songs (0.1–0.15 s everywhere). Way Over Yonder is written in C and sounds in D♭: add a semitone.
 - **Figures** of .12, which had never seen them, against .11: So Far Away 72 → 81 %, It's Too Late 84 → 82 %, Way Over Yonder 69 → 80 %. Suspended chords: 43 of the 46 s that it says are right, and there are 62.
 - **Natural Woman** has no chords there, only parts. The engine proposes, for the verse, La | La | Mi | Mi | Sol | Sol | Re | Re La/Do♯ Si m7. He is to correct it on the page (`?learn=1`).
+
+## Bench, second batch
+
+Three songs recorded on 2026-12-29, in one file: Back to Black (first 2:35; a phone call cut it), …Baby One More Time, All of Me. With .13: 55, 62 and 74 % of the chords, but 98, 73 and 81 % of the roots: minor chords come out as major. See «The loudspeaker», below. Left of the batch: Piano Man, Someone Like You. He has been told not to record more until that is solved.
 
 ## Closed decisions
 
@@ -86,10 +92,12 @@ Taken by the owner. Do not propose them again.
 
 Most useful first. Figures and failed attempts: `changes.md`.
 
+- [ ] **The loudspeaker.** Every kick drum rings at B2 in his speaker, so there is a B in almost every beat of the bass, and its partials in the treble. Dm + B is heard as Re (6th), Gm + B as Sol, silence with drums as Si7. Next version: remove it. To check any idea: his files filtered with the measured response (above), and the twelve recordings of 2026-12-29. Any small speaker will do something similar at another note, so the cure must find the note by itself.
+
 - [ ] **Short chords.** One beat, 74 % right; a bar or more, 94 %. «I Want You Back» (a chord per beat in half of its bars) stays at 65 %, and 76 % with the disc's chroma and the right beats: it is the decoder, not the sound.
 - [ ] **Tempo of «I Want You Back»**: 131 for 98 (4/3). Slow grids fit fast harmony better than they should (`encaix`). Scoring each family of tempos by the member that is finally chosen gives 79, wrong too. Any change needs the RWC figures: ask him for `rwc100.json.gz`. Its 2/4 bars also break the bar line, which the engine takes as constant.
 - [ ] **Weak chords in a loop.** «The Lazy Song» repeats B F# E and B D# E: many F# are read as B, and D# major as G#m. Averaging the repeats does not solve it (`changes.md`, .10).
-- [ ] **Parts.** (a) In a slow song counted at double tempo the parts come out in halves; «la meitat» fixes it («Unchained Melody»). (b) «Ain't No Sunshine»: every verse starts two bars early, because it ends as it begins; the voice would tell, and the engine does not listen to it. (c) Names: right two times out of three. (d) Loudness, drums and voice are not used: Billboard has no audio, so any such cue has to be checked with his recordings.
+- [ ] **Parts.** (0) Small changes in the evidence of the cuts move whole partitions: two versions with the same mean give different maps of the same song («Sea», «El pianista»). A consensus among the 200 best partitions gains 0.5 points on Billboard and loses 2 on his recordings. (a) In a slow song counted at double tempo the parts come out in halves; «la meitat» fixes it («Unchained Melody»). (b) «Ain't No Sunshine»: every verse starts two bars early, because it ends as it begins; the voice would tell, and the engine does not listen to it. (c) Names: right two times out of three. (d) Loudness, drums and voice are not used: Billboard has no audio, so any such cue has to be checked with his recordings.
 - [ ] **Chords with the 3rd or the 5th in the bass** (69 % and 46 % right in RWC, against 83 % with the root). Without the bass they rise to 85 % and 72 %, but root-position chords fall to 71 %.
 - [ ] **Page or recorder app?** With the recorder of 2026-12-28 the page gives the same as the app on «The Lazy Song» (`changes.md`). One song: to be checked with the first five of the bench.
 - [ ] **Beat or off-beat**: right in .9 for that song by a small margin (onset weight 12; it needs 10.2).

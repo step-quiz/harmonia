@@ -39,7 +39,15 @@ const V = 'I IV vi V', C = 'IV V iii vi', B = 'ii V iii vi ii II V V';
   p = nova(); E.ajunta(p, 1); prova('ajuntar-la amb la següent només on hi va', mapa(p) === 'Intro:4 Estrofa:16 Estrofa:16 Tornada:8', mapa(p));
   p = nova(); E.posaNom(p, 0, 'Tornada'); prova('dues parts no es diuen igual', p.parts.noms[0] === 'Tornada B', p.parts.noms.join(', '));
   p = nova(); E.fusiona(p, 0, 1); prova('dir que dues són la mateixa', mapa(p) === 'Estrofa:4 Estrofa:8 Tornada:8 Estrofa:8 Tornada:8 Tornada:8' && p.parts.noms.length === 2, mapa(p));
+  p = nova(); E.mou(p, 2, -1); prova('una part comença un compàs abans, a tot arreu', mapa(p) === 'Intro:4 Estrofa:7 Tornada:9 Estrofa:7 Tornada:8 Tornada:9', mapa(p));
+  E.mou(p, 2, 1); prova('i tornar-ho enrere', mapa(p) === mapa(nova()), mapa(p));
+  p = nova(); E.mou(p, 1, 1, 1); prova('només la segona vegada', mapa(p) === 'Intro:4 Estrofa:8 Tornada:9 Estrofa:7 Tornada:8 Tornada:8', mapa(p));
+  p = nova(); E.fusiona(p, 0, 1); E.mou(p, 0, 2, 0); prova('si la cançó comença amb la part, el que se\'n treu és una part nova', mapa(p) === 'Intro:2 Estrofa:2 Estrofa:8 Tornada:8 Estrofa:8 Tornada:8 Tornada:8', mapa(p));
+  p = nova(); prova('cap part no es queda sense compassos', E.mogudes(p, 1, -4) === null && E.mogudes(p, 1, -3) !== null && E.mogudes(p, 0, -1) === null && E.mogudes(p, 1, 8) === null && E.mou(p, 1, 8) === false && mapa(p) === mapa(nova()));
+  p = nova(); p.fase = 2; E.quadra(p); E.mou(p, 1, 1); prova('amb un primer compàs incomplet, els talls són a les barres', p.parts.trossos.every((t, i) => !i || (t[0] + 2) % 4 === 0), p.parts.trossos.map(t => t[0]).join(' '));
   p = nova(); p.fase = 1; E.quadra(p); prova('moure els compassos mou les parts', p.parts.trossos.every((t, i) => !i || t[0] % 4 === 3) && p.parts.trossos[5][1] === 176, p.parts.trossos.map(t => t[0]).join(' '));
   p = nova(); p.acord[88] = 2; E.marca(p, 88, 92); const x = E.lletres(p), N = x.map(y => E.notes(p, H.graella.compassos(p), y)); prova('les diferències, amb paraules', N[1].join() === 'La 2a vegada, el compàs 7 és II I.' && N[2].join() === 'La 3a vegada, tot sona un to més amunt.', N.flat().join(' '));
+  p = nova(); p.acord[88] = 2; p.acord[93] = 4; p.parts.clares.push([88, 94]); let R = E.perComparar(p, E.lletres(p)[1]); prova('les diferències per comparar d\'oïda: els compassos seguits, junts', R.length === 1 && JSON.stringify(R[0]) === '{"i":1,"m0":24,"m1":32,"t0":88,"t1":96,"num":7,"fi":8}', JSON.stringify(R));
+  E.marca(p, 88, 96); prova('un cop comprovades, ja no es pregunten, però es continuen dient', E.perComparar(p, E.lletres(p)[1]).length === 0 && E.notes(p, H.graella.compassos(p), E.lletres(p)[1]).length === 2);
 }
 console.log(mal ? mal + ' casos malament' : 'Parts: tots els casos correctes'); process.exit(mal ? 1 : 0);

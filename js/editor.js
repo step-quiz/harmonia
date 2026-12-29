@@ -7,7 +7,7 @@
 //   centre      sona un tros de cançó i l'acord de repòs; és aquest, o se'n proven d'altres de la mateixa manera
 //   compassos   sonen amb la pulsació; si no quadren, l'usuari els marca amb el dit o els ajusta
 //   acords      els dubtes, un per un
-// A més, qualsevol compàs es pot tocar per corregir-lo o matisar-lo. Res no és obligatori.
+// A més, qualsevol compàs es pot tocar per corregir-lo o matisar-lo, i tot el que es canvia es pot desfer. Res no és obligatori.
 //
 // canço: { id, titol, quan, resultat, op, peça, revisio, primer, … }. Si no té peça, s'agafa la proposta (resultat).
 // primer: { versio, bpm, compas, fase, centre, tempos } de la primera proposta, abans de cap ajust: diu en què s'equivocava el motor.
@@ -120,17 +120,29 @@
     function toca() { c.revisio.tocada = true; canvia(); }
     // Quan cada part es veu un sol cop, el que s'hi canvia es canvia a totes les vegades que surt
     function tocaPart(b0, b1) { if (perParts()) H.estructura.propaga(p, b0, b1); else H.estructura.marca(p, b0, b1); toca(); }
+    function comparaPart(l) { H.estructura.fullCompara(p, l, { escolta: function (a, b, despres) { so.tros(a, b, 'canço', undefined, despres); }, atura: function () { so.atura(); }, canvia: function (acords) { c.revisio.comparades = (c.revisio.comparades || 0) + 1; if (acords) c.revisio.tocada = true; canvia(); } }); }
     function corregeix(co) { return T.full({ peça: p, compas: co, canvia: tocaPart, baix: baix, escolta: function (a, b) { so.tros(a, b, g ? 'tot' : 'acords'); } }); }
     function pinta() {
       H.colors.llegenda($('.lle'), H.graella.grausDe(p));
       var o = { compara: op.compara && op.compara(c), toca: corregeix, segueix: T.acompanya }, te = H.estructura.te(p), v = $('.vista'); v.innerHTML = '';
-      if (perParts()) { o.salta = function (t) { so.desDe(t); }; o.escolta = function (a, b) { so.tros(a, b); }; o.edita = function (l) { H.estructura.full(p, l, function () { c.revisio.parts = true; canvia(); }); }; }
+      if (perParts()) { o.salta = function (t) { so.desDe(t); }; o.escolta = function (a, b) { so.tros(a, b); }; o.edita = function (l) { H.estructura.full(p, l, function (t) { c.revisio.parts = true; canvia(); if (g && t !== undefined) so.tros(t, t + 8, 'canço'); }); }; if (g) o.compara2 = comparaPart; }
       gr = perParts() ? H.estructura.pinta($('.gra'), p, o) : H.graella.pinta($('.gra'), p, o);
       $('[data-q=com]').textContent = (perParts() ? 'Toca un compàs per corregir-lo: canviarà a totes les vegades que surt la part. Toca el nom d\'una part per canviar-lo, o per partir-la o ajuntar-la amb una altra.' : 'Toca un compàs per corregir-lo o matisar-lo.' + (te ? ' Aquí només canvia aquell compàs.' : '')) + (r && r.matis ? ' Les sèptimes i els acords suspesos només hi surten quan se senten prou clars: si en falta algun, el pots posar tu.' : '');
       if (te) v.appendChild(boto(sencera ? 'Mostra cada part una sola vegada' : 'Mostra la cançó sencera', function () { sencera = !sencera; pinta(); pintaPassos(); $('.gra').scrollIntoView({ block: 'start' }); }));
     }
-    function desa() { op.desa(c); }
-    function canvia() { k0 = centrePrincipal(p); pinta(); pintaPassos(); if (so) so.refes(); desa(); }
+    // Desfer: de cada canvi es guarda com estava tot abans, fins a 60 vegades. El resultat del motor no canvia mai per dins: n'hi ha prou amb recordar quin era
+    var pila = [], foto = null, bDesfes = boto('Desfés', desfes);
+    function fotografia() { var q = Object.assign({}, p, { parts: H.estructura.copia(p.parts) }); ['temps', 'acord', 'centre', 'matis', 'baix', 'seguretat'].forEach(function (k) { if (q[k]) q[k] = q[k].slice(); }); return { r: r, op: c.op, revisio: Object.assign({}, c.revisio), peça: q }; }
+    function desfes() {
+      var s = pila.pop(), f = document.querySelector('.full'), V = {}; if (!s) return; if (f) { f.enTancar = null; f.tanca(); } so.atura();
+      el.querySelectorAll('.gra .compas').forEach(function (x) { V[x.getAttribute('data-num')] = x.textContent; });
+      r = c.resultat = s.r; c.op = s.op; c.revisio = s.revisio; p = c.peça = s.peça; foto = null; canvia();
+      // Que es vegi on era: els compassos que han tornat enrere queden marcats, i el primer, a la vista
+      var Z = Array.prototype.filter.call(el.querySelectorAll('.gra .compas'), function (x) { return V[x.getAttribute('data-num')] !== x.textContent; }); if (!Z.length || Z.length > 12) return;
+      Z.forEach(function (x) { x.classList.add('desfet'); }); var y = Z[0].getBoundingClientRect(); if (y.top < 10 || y.bottom > innerHeight - 90) Z[0].scrollIntoView({ block: 'center' });
+    }
+    function desa() { if (foto) foto.revisio = Object.assign({}, c.revisio); op.desa(c); }
+    function canvia() { if (foto) { pila.push(foto); if (pila.length > 60) pila.shift(); } k0 = centrePrincipal(p); pinta(); pintaPassos(); if (so) so.refes(); foto = fotografia(); bDesfes.hidden = !pila.length; desa(); }
     // Amb un altre compàs, el motor torna a buscar els acords. Si ja n'hi ha de corregits, no es llencen sense avisar
     var avisat = null;
     function ajusta(que, avis, fet) {
@@ -147,7 +159,7 @@
     }
 
     so = T.reproductor(sec, { gravacio: g || { mostres: new Float32Array(Math.ceil(p.temps[p.temps.length - 1] * H.so.FREQ)), freq: H.so.FREQ }, peça: function () { return p; }, graella: function () { return gr; }, menes: g ? [['tot', 'La cançó i els acords'], ['canço', 'Només la cançó'], ['acords', 'Només els acords'], ['pols', 'La cançó i la pulsació']] : [['acords', 'Els acords']] });
-    pinta(); pintaPassos(); consell(); if (op.extra) op.extra($('.extra'), c, { repinta: function () { pinta(); pintaPassos(); }, peça: function () { return p; }, canvia: toca, tria: function (m) { so.tria(m); } });
+    bDesfes.hidden = true; so.el.appendChild(bDesfes); foto = fotografia(); pinta(); pintaPassos(); consell(); if (op.extra) op.extra($('.extra'), c, { repinta: function () { pinta(); pintaPassos(); }, peça: function () { return p; }, canvia: toca, tria: function (m) { so.tria(m); } });
     el.scrollIntoView({ block: 'start' });
     return { treu: function () { so.treu(); var f = document.querySelector('.full'); if (f) f.tanca(); el.innerHTML = ''; } };
   }

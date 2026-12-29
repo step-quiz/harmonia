@@ -6,7 +6,8 @@
 //   graus    «I:4 V7/3:2 vi:4 IVadd9:4» — grau, matís, baix (/3, /5, /7) i quantes pulsacions dura; «—» vol dir que no hi ha acord
 //   centres  [[pulsació, «La menor»], …] — on comença cada centre
 //   revisio  què n'ha fet l'usuari de la proposta: centre i compassos, «confirmat», «canviat» o «acceptat» (l'ha desada sense mirar-s'ho);
-//            dubtes, quants n'hi havia; revisats, quants n'ha mirat un per un; tocada, si ha canviat algun acord; parts, si ha canviat les parts
+//            dubtes, quants n'hi havia; revisats, quants n'ha mirat un per un; tocada, si ha canviat algun acord; parts, si ha canviat les parts;
+//            comparades, quantes diferències entre dues vegades d'una part ha comprovat d'oïda
 //   parts    les parts de la cançó, per ordre: [nom, primera pulsació, l'última més una, semitons que ha pujat respecte de la primera vegada (si no és 0)].
 //            El mateix nom vol dir la mateixa part. Null si la gravació és massa curta. Des del 2026-12-28.10
 //   motor.graus   el mateix, com ho va dir el motor. Porta sèptimes des del 2026-12-29.11, i sus4 i 11 des del 2026-12-29.12
