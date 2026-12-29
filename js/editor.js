@@ -9,7 +9,7 @@
 //   dubte       un acord poc segur: l'usuari tria d'oïda entre els més probables. Com a molt, una píndola nova cada quatre compassos
 // Primer surt una píndola, que no atura res i se'n va sola si ningú no li fa cas. Si es toca, una targeta: aquell tros sona una vegada i una altra, i el que
 // es tria es veu i se sent a l'instant. «Continua» ho dona per bo i la cançó segueix. En acabar-se, es diu quants dubtes queden, i es poden mirar seguits.
-// Tocar qualsevol acord obre la mateixa targeta. El que es respon val per a totes les vegades que surt la part i que deien el mateix (S.llocs).
+// Tocar un acord obre la mateixa targeta. El canvi és local si no es trien explícitament les altres passades equivalents.
 // Tota la resta és darrere de «···» i de «Tota la cançó». Qualsevol canvi es pot desfer.
 //
 // Cançó: { titol, peça, resultat (el del motor, no es toca mai), primer, revisio, op (les opcions d'analitza que ha triat l'usuari), … }
@@ -91,12 +91,35 @@
     function peu(L) { if (revisant) L.push(boto('Ara no', 'text', function () { carta.sonava = false; carta.desfes && carta.desfes(); deixa(); })); return L; }
     function pregunta(q) { ({ compassos: preguntaCompassos, centre: preguntaCentre, dubte: preguntaAcord }[q.que])(q); }
 
+    // La targeta i «Més opcions» comparteixen una sola decisió. Cada nova
+    // edició comença en local. Fins a confirmar-la només se sent i canvia l'original.
+    function abast(co) {
+      var canvi = S.edicio(p, co), nums = canvi.altres, totes = false, el = null;
+      if (nums.length) {
+        el = T.crea('<div class="abast"></div>');
+        var titol = nums.length <= 2 ? 'També al ' + nums.join(' i al ') : 'També a ' + nums.length + ' més';
+        el.appendChild(A.commutador('On s’aplica el canvi', [['aqui', 'Només aquí'], ['altres', titol]], 'aqui', function (v) { totes = v === 'altres'; }));
+        if (nums.length > 2) {
+          var l = T.crea('<details><summary>Quins compassos?</summary><span></span></details>');
+          l.lastChild.textContent = llista(nums, 'i'); el.appendChild(l);
+        }
+      }
+      return { el: el, aplica: function () { canvi.aplica(totes); } };
+    }
+
     // Un acord: el d'un dubte, o el que s'ha tocat. q: { t: { b0, b1, a, greu }, grup? (els altres llocs que sonen igual), tots? (es veu tota la paleta) }
     // Mentre la targeta és oberta, cada opció es posa al seu lloc i se sent. El que hi havia es guarda per si es torna enrere
     function preguntaAcord(q) {
       var t = q.t, dub = !!q.grup, k = p.centre[t.b0], C = H.graella.compassos(p).filter(function (x) { return t.b0 < x.b1 && t.b1 > x.b0; }), co = C[0], abans = H.graella.compassos(p).filter(function (x) { return x.b1 === co.b0; })[0] || co, triat = p.acord[t.b0], vell = {}, L = [], sentit = false;
       ['acord', 'matis', 'baix', 'seguretat'].forEach(function (x) { vell[x] = p[x].slice(); });
-      (dub ? q.grup : [t]).concat([t]).forEach(function (u) { if (p.acord[u.b0] === undefined) return; S.llocs(p, u.b0, u.b1).forEach(function (l) { if (!L.some(function (y) { return y.b0 === l.b0; })) L.push({ b0: l.b0, b1: l.b1, to: S.puja(0, l.to + (p.acord[u.b0] % 12 - triat % 12 + 12) % 12) }); }); });
+      var ed = dub ? null : abast(co);
+      var titol = co.num ? 'Compàs ' + co.num : 'Abans del compàs 1';
+      if (!dub && (t.b0 !== co.b0 || t.b1 !== co.b1)) {
+        var primer = (t.b0 + p.fase) % p.compas + 1, ultimTemps = primer + t.b1 - t.b0 - 1;
+        titol += ' · temps ' + primer + (ultimTemps > primer ? '–' + ultimTemps : '');
+      }
+      if (!dub) L.push({ b0: t.b0, b1: t.b1, to: 0 });
+      else q.grup.concat([t]).forEach(function (u) { if (p.acord[u.b0] === undefined) return; S.llocs(p, u.b0, u.b1).forEach(function (l) { if (!L.some(function (y) { return y.b0 === l.b0; })) L.push({ b0: l.b0, b1: l.b1, to: S.puja(0, l.to + (p.acord[u.b0] % 12 - triat % 12 + 12) % 12) }); }); });
       var altres = L.map(function (l) { return H.graella.compassos(p).filter(function (x) { return l.b0 >= x.b0 && l.b0 < x.b1; })[0].num; }).filter(function (n, i, V) { return n && n !== co.num && V.indexOf(n) === i; }).sort(function (a, b) { return a - b; });
       function sona() { so.volta(p.temps[abans.b0], p.temps[C[C.length - 1].b1], sentit ? 'canço i acords' : 'canço'); }
       function posa(a, ferm) {
@@ -108,22 +131,46 @@
         var O = q.tots || !dub ? H.graus.paleta(k).slice(0, 8) : T.opcions(p, { altres: r.altres, greus: r.greus }, { a: vell.acord[t.b0], b0: t.b0, b1: t.b1, greu: t.greu }).slice(0, 3); if (O.indexOf(triat) < 0) O[O.length - 1] = triat; if (O.indexOf(vell.acord[t.b0]) < 0) O[O.length - 1 - (O[O.length - 1] === triat ? 1 : 0)] = vell.acord[t.b0];
         var B = O.map(function (a) { var seg = p.acord[t.b1], x = a === vell.acord[t.b0] ? T.fitxa(a, k, vell.matis[t.b0], vell.baix[t.b0], seg) : T.fitxa(a, k, '', 0, seg); x.setAttribute('aria-pressed', a === triat); x.addEventListener('click', function () { tria(a); }); return x; });
         carta.el = targeta({
-          titol: dub ? 'Quin acord hi sents?' : co.num ? 'Compàs ' + co.num : 'Abans del compàs 1', classe: q.tots || !dub ? 'moltes' : 'poques', opcions: B,
+          titol: dub ? 'Quin acord hi sents?' : titol, classe: q.tots || !dub ? 'moltes' : 'poques', opcions: B,
           text: dub ? compta() + 'Sona el compàs ' + (co.num || 1) + '. Toca un acord i el sentiràs a sobre de la cançó.' + (altres.length ? altres.length > 3 ? ' N\'hi ha ' + altres.length + ' més que sonen igual.' : altres.length > 1 ? ' Els compassos ' + llista(altres, 'i') + ' sonen igual.' : ' El compàs ' + altres[0] + ' sona igual.' : '') : 'Si hi sents un altre acord, toca\'l.',
           botons: peu([boto('Continua', 'gros', continua), dub && !q.tots ? boto('És un altre acord', 'text', function () { q.tots = true; pinta(); }) : boto('Més opcions', 'text', mes)])
-        }); pintaSota();
+        });
+        if (ed && ed.el) carta.el.querySelector('.opcions').after(ed.el);
+        pintaSota();
       }
-      function continua() { var tocat = triat !== vell.acord[t.b0]; if (dub || tocat) { posa(triat, true); S.llocs(p, t.b0, t.b1).forEach(function (l) { for (var b = l.b0; b < l.b1; b++) p.seguretat[b] = 1; }); if (tocat) c.revisio.tocada = true; compta2(); canvia(); } tancaCarta(dub ? C[C.length - 1].b1 : co.b0); }
+      function continua() {
+        var tocat = triat !== vell.acord[t.b0];
+        if (dub || tocat) {
+          posa(triat, true);
+          if (ed) ed.aplica();
+          if (tocat) c.revisio.tocada = true;
+          compta2(); canvia();
+        }
+        tancaCarta(dub ? C[C.length - 1].b1 : co.b0);
+      }
       // El full amb tot: els temps que canvien, sèptimes, el baix, un acord escrit i el centre
-      function mes() { posa(triat, triat !== vell.acord[t.b0]); if (triat !== vell.acord[t.b0]) { c.revisio.tocada = true; canvia(); } var s = carta.sonava; carta = null; revisant = null; pintaSota(); fullCompas(co, s); }
+      function mes() {
+        var tocat = triat !== vell.acord[t.b0], s = carta.sonava;
+        posa(triat, tocat);
+        if (dub && tocat) { c.revisio.tocada = true; canvia(); }
+        carta = null; revisant = null; pintaSota();
+        fullCompas(co, s, t, ed || abast(co), !dub && tocat);
+      }
       obreCarta({ el: null, b0: t.b0, torna: sona, desfes: function () { posa(vell.acord[t.b0]); } }); esc.mira(t.b0); pinta(); sona();
     }
     function compta2() { c.revisio.revisats = Math.max(0, c.revisio.dubtes - dubtes().length); }
     function obreCompas(co, i) { if (carta && carta.desfes) carta.desfes(); var x = H.graella.trossos(p, co)[i] || H.graella.trossos(p, co)[0]; revisant = null; preguntaAcord({ t: { b0: x.b0, b1: x.b1, a: x.a } }); }
-    function fullCompas(co, sonava) {
-      var L = S.llocs(p, co.b0, co.b1), tocat = false; esc.mira(co.b0);
-      var d = T.full({ peça: p, compas: co, baix: baix, escolta: function (a, b) { so.tros(a, b, 'canço i acords'); }, canvia: function (b0, b1) { if (b1 > b0) S.copiaA(p, L); tocat = true; esc.refes(p, info()); so.refes(); } });
-      d.enTancar = function () { esc.mira(null); if (tocat) { c.revisio.tocada = true; canvia(); } if (sonava) so.desDe(p.temps[co.b0]); else { so.atura(); so.situa(p.temps[co.b0]); } };
+    function fullCompas(co, sonava, t, ed, tocat) {
+      esc.mira(co.b0);
+      var d = T.full({ peça: p, compas: co, tros: t, abast: ed.el, baix: baix,
+        escolta: function (a, b) { so.tros(a, b, 'canço i acords'); },
+        canvia: function () { tocat = true; esc.refes(p, info()); so.refes(); }
+      });
+      d.enTancar = function () {
+        esc.mira(null);
+        if (tocat) { ed.aplica(); c.revisio.tocada = true; compta2(); canvia(); }
+        if (sonava) so.desDe(p.temps[co.b0]); else { so.atura(); so.situa(p.temps[co.b0]); }
+      };
     }
 
     // El centre. Cada opció el fa sentir i canvia els graus a l'instant

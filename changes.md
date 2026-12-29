@@ -259,6 +259,12 @@ The page set like a score, built that same morning, showed everything at once: f
 - Also gone: the map, the switch «Per parts | Sencera», the names of the parts and the sheet to rename them, the striped frame of the doubts, the box of the centre, the fact line and the button «Repassa la proposta».
 - Weight, in Chrome with the processor slowed down 6 times: a song of 8 minutes (192 bars) takes 22 % of the main thread while it plays; opening a card, 0.3 s; changing a chord, 0.6 s (0.8 s before repainting only the lines that change).
 
+## Manual edits, 2026-12-30 (experimental branch, engine .16 unchanged)
+
+Base `5c46241`. On this screen a manual correction still wrote to every matching occurrence. The detail sheet copied the entire bar, including unrelated confidence scores. Editing one occurrence is now the default. The implementation and scope rules are in README step 5.
+
+Run `node tests/test-edicio.js` for direct coverage of pickups, modulation, prior decisions, bar boundaries, loops and non-contiguous selections. For a browser check, use a repeated split bar in each mode. Change the second chord's modifier locally, then undo and repeat with the additional destinations selected. Reload and verify the chosen scope. Auditioning and then leaving the card must not write a correction.
+
 ## Short chords, 2026-12-29 (tried on .16, nothing shipped)
 
 883 excerpts of Billboard of 60 s, annotated beats, half of the songs decoded with the network trained on the other half; ± is the standard error of the difference, song by song. Published: 83.72 %.

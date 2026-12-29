@@ -145,6 +145,11 @@ main:has(.avenc) .tria, main:has(.avenc) #llista { display: none; }
 .oida > div { display: grid; grid-template-columns: 7.8rem minmax(0, 1fr); align-items: center; gap: .7rem; margin: .6rem 0; } .oida button { padding: .3rem .5rem; white-space: nowrap; } .oida .sona button { background: var(--tinta); color: #fff; } .oida .graella { grid-template-columns: repeat(auto-fit, minmax(3.4rem, 1fr)); } .oida .compas { min-height: 3.8rem; border-radius: .8rem; } .oida .tros { padding: .5rem .1rem .2rem; } .oida .tros b { font-size: calc(1.15rem * var(--z, 1)); }
 
 /* Corregir un compàs, i els compassos */
+.abast { margin: 0 0 .65rem; text-align: center; }
+.abast .commutador { background: var(--linia); }
+.abast button { font-size: .94rem; padding: .3rem .4rem; min-height: 2.75rem; line-height: 1.2; }
+.abast details { font-size: .9rem; margin-top: .25rem; }
+.abast summary { cursor: pointer; padding: .45rem; }
 .temps-tria { display: flex; gap: .4rem; align-items: center; margin-bottom: .8rem; } .temps-tria span { color: var(--gris); margin-right: .3rem; } .temps-tria button { min-width: 2.9rem; padding: 0; }
 .paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.3rem, 1fr)); gap: .5rem; } .paleta .triada { box-shadow: 0 0 0 3px var(--tinta); } .paleta .g0 { background: var(--suau); }
 .matisos { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; } .matisos button { min-width: 3.2rem; padding: .3rem .8rem; }

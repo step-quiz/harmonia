@@ -82,6 +82,7 @@ Taken by the owner. Do not propose them again.
 | Large type | The degree, unless the user changes it in the sheet: no switch in sight (2026-12-29) |
 | Discarded (2026-12-29) | Playing in another key and capo; dark mode; slower playback; printing |
 | Doubts | They come out where they sound, one at a time, and **the song does not stop**: a pill announces the question, and it leaves by itself (2026-12-29). A «?» marks the doubtful chords |
+| Manual edits | «Només aquí» by default. Allow an explicit opt-in for equivalent occurrences, on each edit (owner, 2026-12-30). See README step 5 for eligibility and commit semantics. |
 | Repeats | The song goes from beginning to end; each part once only in «Tota la cançó». A short recording that is a loop is shown there once, if all its laps are equal (2026-12-29) |
 | Player | ▶ and the chords on top; song, chords, beat and repeating the part, in «···» (2026-12-29) |
 | Reading at the piano | A view of its own, thought above all for the iPad (2026-12-29) |

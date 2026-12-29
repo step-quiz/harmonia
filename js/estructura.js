@@ -46,11 +46,24 @@
   function tros(p, b) { return p.parts.trossos.filter(function (t) { return b >= t[0] && b < t[1]; })[0]; }
   // El mateix lloc de la part, les altres vegades: [pulsació, semitons]
   function germanes(p, b) { var t = tros(p, b); return t ? p.parts.trossos.filter(function (s) { return s !== t && s[2] === t[2] && s[0] + b - t[0] < s[1]; }).map(function (s) { return [s[0] + b - t[0], s[3] - t[3]]; }) : []; }
+  function matis(p, i) { return p.matis && p.matis[i] || ''; }
+  function baix(p, i) { return p.baix && p.baix[i] || 0; }
+  function mateix(p, i, j, to) {
+    return puja(p.acord[i], to) === p.acord[j] && matis(p, i) === matis(p, j) && baix(p, i) === baix(p, j);
+  }
+  function revisat(p, a, b) {
+    return p.parts && (p.parts.clares || []).some(function (c) { return c[2] && c[0] < b && a < c[1]; });
+  }
   // On sona el mateix que de b0 a b1: aquell lloc i, a les altres vegades de la part (o a les altres voltes del bucle), els que hi porten els mateixos
   // acords. [{ b0, b1, to }]. Una vegada que és diferent es queda com està; una que s'acaba abans, fins on arriba
   function llocs(p, b0, b1) {
     var R = [{ b0: b0, b1: b1, to: 0 }], v = bucle(p), L = p.acord.length, x;
-    function mira(a, q, fi) { for (var b = Math.max(0, a), z = Math.min(fi, a + b1 - b0), i = b; i < z; i++) if (p.acord[i] !== puja(p.acord[b0 + i - a], q)) return; if (a !== b0 && a === b && z > b) R.push({ b0: b, b1: z, to: q }); }
+    function mira(a, q, fi) {
+      var z = Math.min(fi, a + b1 - b0);
+      if (a < 0 || a === b0 || a >= z || revisat(p, a, z)) return;
+      for (var i = a; i < z; i++) if (!mateix(p, b0 + i - a, i, q)) return;
+      R.push({ b0: a, b1: z, to: q });
+    }
     if (v) for (x = b0 % v.P; x < L; x += v.P) mira(x, 0, L); else if (te(p)) germanes(p, b0).forEach(function (g) { mira(g[0], g[1], tros(p, g[0])[1]); }); return R;
   }
   // El que s'ha canviat al primer d'aquests llocs val per a tots. Si n'hi ha cap que ja era diferent, a partir d'ara és perquè ho és
@@ -58,10 +71,46 @@
     var o = L[0], k, x; L.slice(1).forEach(function (l) { for (k = 0; k < l.b1 - l.b0; k++) { x = l.b0 + k; p.acord[x] = puja(p.acord[o.b0 + k], l.to); ['matis', 'baix', 'seguretat'].forEach(function (c) { if (p[c]) p[c][x] = p[c][o.b0 + k]; }); } });
     if (te(p) && germanes(p, o.b0).length > L.length - 1) marca(p, o.b0, o.b1);
   }
+  // L'abast d'una edició manual es decideix sobre la peça original. La primera
+  // previsualització pot trencar un bucle o fer que dos acords diferents coincideixin.
+  function edicio(p, c) {
+    var a = c.b0, b = c.b1, inici = [], altres = [], C = H.graella.compassos(p);
+    for (var i = a; i < b; i++) inici.push([p.acord[i], matis(p, i), baix(p, i)]);
+    // Un tros inicial incomplet pot desplaçar totes les repeticions mig compàs.
+    // Cal que els dos extrems siguin barres de compàs, també a l'altra passada.
+    if (b - a === p.compas) llocs(p, a, b).slice(1).forEach(function (l) {
+      var desti = C.find(function (x) { return x.b0 === l.b0 && x.b1 === l.b1; });
+      if (!desti || l.b1 - l.b0 !== p.compas) return;
+      for (var j = 0; j < p.compas; j++) if (puja(p.centre[a + j], l.to) !== p.centre[l.b0 + j]) return;
+      altres.push({ num: desti.num, b0: l.b0, to: l.to });
+    });
+
+    // Només es copien els temps modificats, fins i tot si no són consecutius.
+    // No s'hereta la seguretat dels temps veïns, ni es propaga un canvi de centre.
+    function canviat(i) {
+      var v = inici[i - a];
+      return p.acord[i] !== v[0] || matis(p, i) !== v[1] || baix(p, i) !== v[2];
+    }
+    function aplica(totes) {
+      var i = a;
+      while (i < b) {
+        if (!canviat(i)) { i++; continue; }
+        var des = i++;
+        while (i < b && canviat(i)) i++;
+        var L = [{ b0: des, b1: i, to: 0 }];
+        if (totes === true) altres.forEach(function (x) {
+          L.push({ b0: x.b0 + des - a, b1: x.b0 + i - a, to: x.to });
+        });
+        copiaA(p, L);
+      }
+    }
+    return { altres: altres.map(function (x) { return x.num; }), aplica: aplica };
+  }
+
   // L'usuari ha corregit només aquesta vegada, o ha dit que no sona com les altres: a partir d'ara, si és diferent, és perquè ho és
   function marca(p, b0, b1) { if (p.parts && b1 > b0) p.parts.clares.push([b0, b1, 1]); }
   // Aquesta pulsació ja es veu al model? (Llavors no cal preguntar-ne el dubte)
-  function repetida(p, b) { var t = tros(p, b), m = t && lletres(p).filter(function (x) { return x.l === t[2]; })[0].model, c = m && m[0] + b - t[0]; return !!m && m !== t && c < m[1] && puja(p.acord[c], t[3] - m[3]) === p.acord[b]; }
+  function repetida(p, b) { var t = tros(p, b), m = t && lletres(p).filter(function (x) { return x.l === t[2]; })[0].model, c = m && m[0] + b - t[0]; return !!m && m !== t && c < m[1] && mateix(p, c, b, t[3] - m[3]) && !revisat(p, b, b + 1); }
   // Si l'usuari mou el començament dels compassos, les parts hi van al darrere
   function quadra(p) {
     if (!p.parts) return; var L = p.acord.length, n = p.compas, a = (n - p.fase) % n, b = 0;
@@ -96,11 +145,26 @@
   // ── Textos ───────────────────────────────────────────────
   function vegades(n) { return n === 1 ? 'surt una vegada' : 'surt ' + n + ' vegades'; }
   function llista(L) { return L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' i ' + L[L.length - 1]; }
-  function graus(p, b0, b1) { var o = []; for (var b = b0; b < b1; b++) if (b === b0 || p.acord[b] !== p.acord[b - 1]) o.push(A.curt(p.acord[b], p.centre[b], H.graella.seguent(p, b))); return o.join(' '); }
+  function graus(p, b0, b1) {
+    var o = [];
+    for (var b = b0; b < b1; b++) if (b === b0 || !mateix(p, b - 1, b, 0)) {
+      var a = p.acord[b], k = p.centre[b], m = matis(p, b), z = baix(p, b);
+      o.push(A.val('gran') === 'acords' ? A.acord(a, k, m, z) : H.graus.ambMatis(A.curt(a, k, H.graella.seguent(p, b)), m, z));
+    }
+    return o.join(' ');
+  }
   function clara(p, b) { var L = p.parts.clares.filter(function (c) { return b >= c[0] && b < c[1]; }); return L.filter(function (c) { return c[2]; })[0] || L[0]; }
   // De la pulsació a a la b, la vegada t no fa el mateix que el model, i és clar. pendent: i l'usuari encara no ho ha dit
   function difereix(p, m, t, a, b, pendent) {
-    for (var k = a; k < b; k++) { var q = m[0] + k - t[0], L = [clara(p, k), clara(p, q)].filter(Boolean); if (L.length && p.acord[k] !== puja(p.acord[q], t[3] - m[3]) && !(pendent && L.some(function (c) { return c[2]; }))) return true; } return false;
+    var to = t[3] - m[3];
+    for (var k = a; k < b; k++) {
+      var q = m[0] + k - t[0], L = [clara(p, k), clara(p, q)].filter(Boolean);
+      if (!L.length) continue;
+      if (L.some(function (c) { return c[2]; })) {
+        if (!pendent && !mateix(p, q, k, to)) return true;
+      } else if (p.acord[k] !== puja(p.acord[q], to)) return true;
+    }
+    return false;
   }
   // En què és clarament diferent una vegada del model: { compas (del model), graus } de cada compàs que no és igual, i si acaba abans
   function diferencies(p, C, m, t) {
@@ -194,7 +258,7 @@
       A.forEach(function (v, j) { var e = T.crea('<div><button type="button">▶ ' + (v[0] + 1) + 'a vegada</button><div class="gra-part"></div></div>'); z.appendChild(e); H.graella.pinta(e.lastChild, p, { des: v[1], fins: v[3] }); e.firstChild.addEventListener('click', function () { sona(j); }); F.push(e); });
       function comModel() { for (var k = u.t0; k < u.t1; k++) posa(k, u.m0 + k - u.t0, q); }
       // Com l'altra: el model, i les vegades que feien el mateix que el model
-      function comAltra() { for (var k = u.t0; k < u.t1; k++) { var b = u.m0 + k - u.t0, vell = p.acord[b]; germanes(p, b).concat([[b, 0]]).forEach(function (g) { if (g[0] !== k && p.acord[g[0]] === puja(vell, g[1])) posa(g[0], k, g[1] - q); }); } }
+      function comAltra() { for (var k = u.t0; k < u.t1; k++) { var b = u.m0 + k - u.t0, vell = p.acord[b]; germanes(p, b).concat([[b, 0]]).forEach(function (g) { if (g[0] !== k && (g[0] === b || !revisat(p, g[0], g[0] + 1)) && p.acord[g[0]] === puja(vell, g[1])) posa(g[0], k, g[1] - q); }); } }
       [['No, són diferents', null]].concat(A.map(function (v) { return ['Sí, com la ' + (v[0] + 1) + 'a', v[0] === im ? comModel : comAltra]; })).forEach(function (r) { var b = T.crea('<button type="button">' + r[0] + '</button>'); b.addEventListener('click', function () { respon(r[1]); }); f.appendChild(b); });
       var e = T.crea('<button type="button" class="enllac">Torna-les a sentir</button>'); e.addEventListener('click', totes); f.appendChild(e);
       d.querySelector('[data-q=tanca]').addEventListener('click', function () { op.atura(); d.tanca(); op.acaba(); }); d.mostra(u.num); totes();
@@ -202,5 +266,5 @@
     seguent();
   }
 
-  H.estructura = { lletra: lletra, te: te, volta: volta, bucle: bucle, ambParts: ambParts, pintaVolta: pintaVolta, diuVolta: diuVolta, seguit: seguit, copia: copia, lletres: lletres, llocs: llocs, puja: puja, copiaA: copiaA, marca: marca, repetida: repetida, quadra: quadra, ajunta: ajunta, parteix: parteix, fusiona: fusiona, mogudes: mogudes, mou: mou, notes: notes, perComparar: perComparar, fullCompara: fullCompara, pinta: pinta, full: full };
+  H.estructura = { lletra: lletra, te: te, volta: volta, bucle: bucle, ambParts: ambParts, pintaVolta: pintaVolta, diuVolta: diuVolta, seguit: seguit, copia: copia, lletres: lletres, llocs: llocs, edicio: edicio, puja: puja, copiaA: copiaA, marca: marca, repetida: repetida, quadra: quadra, ajunta: ajunta, parteix: parteix, fusiona: fusiona, mogudes: mogudes, mou: mou, notes: notes, perComparar: perComparar, fullCompara: fullCompara, pinta: pinta, full: full };
 })(window.HARMONIA = window.HARMONIA || {});

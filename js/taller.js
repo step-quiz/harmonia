@@ -165,12 +165,14 @@
   // seg: l'acord que ve, si se sap: un Sol7 abans d'un Do és un V7/V
   function fitxa(a, k, matis, baix, seg) { var n = A.noms(a, k, seg, matis, baix); return crea('<button type="button" class="fitxa g' + (a < 0 ? 0 : G.numero(a, k, seg)) + '"><b>' + n.gran + '</b><small>' + (n.petit || 'cap acord') + '</small></button>'); }
 
-  // Corregir o matisar un compàs. op: { peça, compas, canvia(b0, b1), escolta(t0, t1), baix(b0, b1, acord) }
+  // Corregir o matisar un compàs. op: { peça, compas, tros?, abast?, canvia(b0, b1), escolta(t0, t1), baix(b0, b1, acord) }
   function full(op) {
-    var p = op.peça, c = op.compas, k = p.centre[c.b0], n = c.b1 - c.b0, tria = [], i; for (i = 0; i < n; i++) tria.push(true);
+    var p = op.peça, c = op.compas, k = p.centre[c.b0], n = c.b1 - c.b0, tria = [], i;
+    for (i = c.b0; i < c.b1; i++) tria.push(!op.tros || (i >= op.tros.b0 && i < op.tros.b1));
     var d = obreFull('<div class="full" role="dialog" aria-label="Corregeix el compàs"><div class="cap"><strong>' + (c.num ? 'Compàs ' + c.num : 'Abans del compàs 1') + '</strong><button type="button" class="enllac" data-q="escolta">Escolta\'l</button><button type="button" class="enllac" data-q="tanca">Fet</button></div><div class="temps-tria" role="group" aria-label="Temps que canvien"></div><div class="paleta"></div>' +
       '<div class="matisos" role="group" aria-label="Matisos"></div><form class="fila"><input class="curt" aria-label="Un altre acord" placeholder="V7/ii, ' + A.acord(18, 7, '7') + '…" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="submit">Posa\'l</button></form><label class="centre-aqui">A partir d\'aquest compàs, el centre és <select></select></label></div>');
     var tt = d.querySelector('.temps-tria'), pal = d.querySelector('.paleta'), mat = d.querySelector('.matisos'), sel = d.querySelector('select');
+    if (op.abast) tt.after(op.abast);
     function primer() { return c.b0 + tria.indexOf(true); }
     // Als temps triats o, si es diu un acord, només als que el porten: en un compàs amb dos acords, el matís i el baix són del que es veu marcat
     function cada(f, a) { for (var i = 0; i < n; i++) if (tria[i] && (a === undefined || p.acord[c.b0 + i] === a)) { f(c.b0 + i); if (p.seguretat) p.seguretat[c.b0 + i] = 1; } op.canvia(c.b0, c.b1); pinta(); }
