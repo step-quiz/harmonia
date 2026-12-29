@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════
 (function (H) {
   'use strict';
-  var G = H.graus, T = H.taller, M = H.magatzem, J = H.json, E = H.editor, CLAU = 'harmonia_learn';
+  var G = H.graus, A = H.ajustos, T = H.taller, M = H.magatzem, J = H.json, E = H.editor, CLAU = 'harmonia_learn';
 
   function aparell() {
     var ua = navigator.userAgent, tactil = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches), mena = !tactil ? 'ordinador' : Math.min(screen.width, screen.height) < 600 ? 'mòbil' : 'tauleta';
@@ -27,7 +27,7 @@
     var P = H.app.principal, ed = null, oberta = null; H.app.rotul.textContent = 'Mode learn';
     P.innerHTML = '<h1>Resol una cançó</h1><p>Tria una gravació i el web et farà una proposta: el centre, els compassos, les parts i els acords. Tu la confirmes, la corregeixes o la matises. Si pot ser, grava la cançó sencera: les parts només surten si es repeteixen.</p><div id="font"></div><div id="feina"></div><div id="llista"></div>';
     var feina = document.getElementById('feina'), lli = document.getElementById('llista');
-    T.font(document.getElementById('font'), { max: 480, bo: 90, te: nova }); pintaLlista();
+    T.font(document.getElementById('font'), { max: 480, bo: 90, te: nova }); pintaLlista(); document.addEventListener('ajustos', pintaLlista);
 
     function nova(g) {
       if (ed) ed.treu(); ed = null;
@@ -40,14 +40,14 @@
     // c: la cançó que s'edita; g: l'àudio, o null si aquest navegador ja no el té
     function obre(c, g) {
       if (ed) ed.treu(); oberta = c;
-      ed = E.obre(feina, c, { gravacio: g, desa: function (x) { desa(x, null); }, compara: function (x) { return x.punts ? alinea(x.resultat, x.peça) : null; }, extra: function (el, c, ui) { extra(el, c, ui, g); } });
+      ed = E.obre(feina, c, { gravacio: g, repassa: true, titol: function () { return nom(c); }, desa: function (x) { desa(x, null); }, compara: function (x) { return x.punts ? alinea(x.resultat, x.peça) : null; }, extra: function (el, c, ui) { extra(el, c, ui, g); } });
     }
 
     function extra(el, c, ui, g) {
       el.innerHTML = '<details class="escriu"><summary>Vols escriure tu una progressió?</summary><form class="prog"><label>Progressió<input name="text" placeholder="I V vi IV" autocapitalize="off" autocorrect="off" spellcheck="false"></label><label>Des del compàs<input name="des" class="curt" type="number" min="1" value="1"></label><label>Fins al compàs<input name="fins" class="curt" type="number" min="1" placeholder="el final"></label><button type="submit">Reparteix-la</button></form><p class="ajuda">Cada acord ocupa un compàs. Si n\'hi ha dos en un compàs, separa els compassos amb barres: I | V | vi | IV V.</p><p class="missatge" role="status"></p></details>' +
         '<h2>Quina cançó és?</h2><div class="dades"><label>Títol<input data-c="titol"></label><label>Artista<input data-c="artista"></label><label>Enllaç de YouTube<input data-c="url" type="url"></label><label>El fragment comença a<input data-c="inici" class="curt" placeholder="0:45"></label><label class="ample">Vols dir-me res més d\'aquesta cançó?<textarea data-c="notes" rows="2"></textarea></label></div><div class="fila"><button type="button" class="gros" data-q="desa">Confirma-ho i desa</button></div><div class="compara"></div>';
       function $(s) { return el.querySelector(s); }
-      ['titol', 'artista', 'notes'].forEach(function (k) { $('[data-c=' + k + ']').value = c[k] || ''; $('[data-c=' + k + ']').addEventListener('input', function () { c[k] = this.value; if (c.auto) delete c.auto[k]; desaAviat(c); }); });
+      ['titol', 'artista', 'notes'].forEach(function (k) { $('[data-c=' + k + ']').value = c[k] || ''; $('[data-c=' + k + ']').addEventListener('input', function () { c[k] = this.value; if (c.auto) delete c.auto[k]; ui.titol(); desaAviat(c); }); });
       $('[data-c=url]').value = c.video ? c.video.url : ''; $('[data-c=inici]').value = c.video && c.video.inici ? H.youtube.rellotge(c.video.inici) : '';
       function video() { var url = $('[data-c=url]').value.trim(), v = H.youtube.llegeix(url), t = $('[data-c=inici]').value, ini = t ? H.youtube.segons(t) : v ? v.inici : 0, vell = c.video; c.video = v ? { url: url, id: v.id, inici: vell && vell.id === v.id && Math.round(vell.inici) === Math.round(ini) ? vell.inici : ini } : null; }
       ['url', 'inici'].forEach(function (k) { $('[data-c=' + k + ']').addEventListener('input', function () { video(); desaAviat(c); if (k === 'url') omple(); }); });
@@ -57,7 +57,7 @@
         H.youtube.dades(id).then(function (d) {
           if (!d || !c.video || c.video.id !== id) return; var fet = false; c.auto = c.auto || {};
           ['titol', 'artista'].forEach(function (k) { if (d[k] && c[k] !== d[k] && (!String(c[k] || '').trim() || c.auto[k] === c[k])) { c[k] = c.auto[k] = d[k]; $('[data-c=' + k + ']').value = d[k]; fet = true; } });
-          if (fet) desa(c, null);
+          if (fet) { ui.titol(); desa(c, null); }
         });
       }
       omple();
@@ -102,7 +102,7 @@
       var L = totes(), n = confirmades().length; if (!L.length) { lli.innerHTML = ''; return; }
       lli.innerHTML = '<h2>Les cançons</h2><ul class="llista"></ul>' + (n ? '<div class="fila"><button type="button" class="gros" data-q="baixa">Baixa el JSON</button><button type="button" data-q="copia">Copia\'l</button><button type="button" data-q="repeteix">Torna a analitzar-les totes</button></div><p class="missatge" role="status"></p><p class="ajuda">Baixa el JSON i adjunta\'l al xat. També el pots copiar, però és un text tan llarg que el teclat del mòbil pot anar lent una estona.</p><p class="ajuda">Fes-ho sovint: Safari esborra aquestes dades si passen set dies sense obrir el web. L\'àudio no hi va.</p>' : '<p class="ajuda">Quan en confirmis una, aquí podràs copiar el JSON.</p>');
       L.forEach(function (c) {
-        lli.querySelector('ul').appendChild(T.fila(nom(c), c.estat === 'confirmada' && !E.repassada(c) ? 'Desada sense repassar' : c.estat === 'confirmada' ? G.nomCentre(E.centrePrincipal(c.peça)) + '. La proposta encertava: acords, ' + tant(c.punts && c.punts.acords) + '; centre, ' + tant(c.punts && c.punts.centre) : 'Per confirmar', function () { audio(c).then(function (g) { obre(c, g); }); }, function () { if (espera && espera.c.id === c.id) { clearTimeout(espera.t); espera = null; } if (ed && oberta.id === c.id) { ed.treu(); ed = null; } M.desaLlista(CLAU, M.llista(CLAU).filter(function (x) { return x.id !== c.id; })); M.esborraAudio(c.id).catch(function () { /* no hi era */ }); pintaLlista(); }));
+        lli.querySelector('ul').appendChild(T.fila(nom(c), c.estat === 'confirmada' && !E.repassada(c) ? 'Desada sense repassar' : c.estat === 'confirmada' ? A.centre(E.centrePrincipal(c.peça)) + '. La proposta encertava: acords, ' + tant(c.punts && c.punts.acords) + '; centre, ' + tant(c.punts && c.punts.centre) : 'Per confirmar', function () { audio(c).then(function (g) { obre(c, g); }); }, function () { if (espera && espera.c.id === c.id) { clearTimeout(espera.t); espera = null; } if (ed && oberta.id === c.id) { ed.treu(); ed = null; } M.desaLlista(CLAU, M.llista(CLAU).filter(function (x) { return x.id !== c.id; })); M.esborraAudio(c.id).catch(function () { /* no hi era */ }); pintaLlista(); }));
       });
       if (!n) return; var mis = lli.querySelector('.missatge'); if (!T.hiEs('baixa')) lli.querySelector('[data-q=baixa]').hidden = true;
       lli.querySelector('[data-q=copia]').addEventListener('click', function () {

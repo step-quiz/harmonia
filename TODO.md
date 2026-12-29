@@ -6,30 +6,20 @@
 
 The conversation that built everything up to .15 is closed for good, at the owner's wish. Nothing was left half done in the repository. Keep this section short and true at the end of every conversation.
 
-- **Two lines of work, one conversation each:** the interface («Next: the interface», below), which needs only this repository, and the engine («Open problems of the engine»).
+- **Two lines of work, one conversation each:** the interface («The interface», below), which needs only this repository, and the engine («Open problems of the engine»).
 - **For the engine, ask him first for `harmonia-PRIVAT-no-pujar-a-GitHub.zip`** (24 MB; only he has it). It holds his recordings, the timed answers, the list of closed songs and the scripts that measure a version against another; its README says how to set it up in five minutes and which figures must come out. **Tell him whether they do:** he keeps the old conversation until then. Unpack it outside the clone. Without it, only `corpus/` and Billboard can be measured.
 - **How he works.** On an Android phone nearly always: short messages, the result first. Send him a line every time something is finished; he complained once of an hour of silence. One to four decisions go in one multiple-choice dialog; five or more, in a review page (skill `artifact-revisio`). Deliveries: skill `web-step-quiz` (a ZIP for `_uploads/`, with the numbered steps every time). He plays the music through a Bluetooth speaker and records it with an app, and answers musical doubts by ear: give him the second, or a short MP3 of the place.
 - **Branches.** `MILLORES-MOTOR-CHATGPT` belongs to another AI. His words: «NO vull que les seves idees et facin influència». Do not fetch, read, search or list it. `MILLORES-MOTOR-OPENAI` he did open to us; what was useful came in with .14.
 - **Waiting for him:** nothing urgent. Two or three songs of batch 1 again, from the YouTube link, to settle a doubt of his («Page or recorder app?», below); `rwc100.json.gz`, when the tempo is touched.
 
-## Next: the interface
+## The interface
 
-He asked for it on 2026-12-29: «En algun moment voldré decidir amb tu quina UI UX ha de tenir l'usuari amb la app i les possibilitats de configurar (colors, notació musical, repeticions o no, suggeriments, com expressar dubtes, etc)».
+Decided by him on 2026-12-29, in a review page with a drawing of every option (23 answers: «Closed decisions»), and built the same day. What is left:
 
-How it was proposed to him: a review page where **every option is drawn**, so that he chooses by looking (his own song «Abril» can be used, its chords are public: `corpus/2026-12-29.json`). First question: what the user can change and what we decide once for everybody; few settings are better than many. `node tools/captura.js` gives six screenshots of the page as it is now, at phone width. Then one group of questions per row:
-
-| Topic | Today | Settled by him | Open |
-|---|---|---|---|
-| Colours | One per degree number: 1, 3, 6 blues; 4, 2, 5, 7 warm. A legend at the end of the page where each one can be changed, a switch to turn them off (`js/colors.js`, saved in the browser) | The grouping, by degree, also in minor | Seven pickers or a few palettes; colour-blind users; dark mode (there is none); whether colour could also say «not sure» |
-| Notation | Degree in large type (I, ♭II, V7), chord name small under it (Do, La m, Sol11). Lower case for minor | Names Do, La m; degrees from the centre found; minor degrees without flats; sevenths only when sure; «Sol11» | Only chords or only degrees; C, Am; both sizes swapped for whoever just wants to play; another key or a capo (nothing today) |
-| Repeats | Map of the song (I, V1, C, V2, B, O) and each part once; what changes in a repeat is told in a sentence, with «Compara-ho d'oïda»; a link shows the whole song | Parts once by default; names that he can change | What a short recording shows; whether the choice is remembered (today it is not) |
-| Suggestions | «Repassa la proposta»: centre, bars and doubts, one sheet each. A tapped bar offers the engine's alternatives | The site proposes, the person corrects | Whether an amateur in `?solution=1` wants to be asked at all, and how much |
-| Doubts | «?» after the degree when confidence < 0.6; their number on top; «Do major o La menor?» when the centre is not clear | Ask rather than guess | Other ways to draw them (paler, both chords, nothing); a threshold per user |
-| Playback | Song with synthetic chords, song alone, chords alone, song with a click. Cursor on the chart | — | Loop of a part; slower |
-| Chart | Four bars per row, numbers of the bar, half bars by width | — | Large type for reading at the piano; printing |
-| Quiz | Not built | See «Closed decisions» | It will inherit these settings |
-
-Texts of the page are drafts that he has not read: they can be reviewed in the same round (skill `estil-textos-mates`).
+- [ ] **He tries it on his phone and on the iPad.** «Al piano» has only been run in Chrome at iPad sizes, never on an iPad: full screen (the system's own close button may cover the top left corner), wake lock, a page-turner pedal.
+- [ ] **Texts of the pages**: drafts, none read by him. The new ones too: the box of the centre, the sentence of the striped frame, «Es repeteix 3 vegades, i al final torna a començar», «Com es corregeix?», the sheet of settings, «Al piano». Ask him whether he wants them in an artifact or on the site (`?frases=1`).
+- [ ] The stripes of a doubt are dark, not white as in the drawing he chose: white did not show on the pale palette nor without colours. He has not seen it yet.
+- [ ] The quiz will inherit the settings.
 
 ## Steps
 
@@ -83,10 +73,18 @@ Taken by the owner. Do not propose them again.
 | Duration | The learn mode must also find the shortest and the best length: long recordings, trimmed by the site |
 | Solution mode | Corrections stay in that browser |
 | Quiz | Embedded YouTube video. In steps: centre, then major or minor, then the degree of each bar. After a mistake the student compares by ear, without limit, and a button shows the solution. Short optional explanations: some users know what a degree is and some do not |
-| Colours | I, iii, vi alike; IV, V alike; ii between IV and V. By degree number, also in minor. The user can change them and turn them off |
+| Colours | I, iii, vi alike; IV, V alike; ii between IV and V. By degree number, also in minor. They fill the whole bar. Four palettes, one for colour-blind users and one without colour, and one of the user's own (2026-12-29) |
+| Page | Like a score: title, one line of facts, map, chords; the settings behind one button (2026-12-29) |
+| What the user can change | Degrees or chords in large type, Do or C, palette; and, on the page, parts or whole song. Nothing else: doubts, their threshold, sevenths, bars per row and light background are the same for everybody (2026-12-29) |
+| Large type | The degree, unless the user changes it in the sheet: no switch in sight (2026-12-29) |
+| Discarded (2026-12-29) | Playing in another key and capo; dark mode; slower playback; printing |
+| Doubts | A striped frame, with the inside in its colour. An amateur is asked nothing; each doubt can be tapped. In learn mode, the button «Repassa la proposta» stays (2026-12-29) |
+| Repeats | All the parts one after the other. The switch to the whole song is on top and is remembered. A short recording that is a loop is shown once, if all its laps are equal (2026-12-29) |
+| Player | Three switches (song, chords, beat) and a button that repeats the part that sounds (2026-12-29) |
+| Reading at the piano | A view of its own, thought above all for the iPad (2026-12-29) |
 | Audience | Amateur pianists by default; amateur singers with `?secondvoice=1` |
 | Name | `harmonia` |
-| Doubtful centre | The page asks between two centres (2026-12-27.6). What it proposes is the most probable one, also when that is the relative minor (2026-12-29; before, he had preferred not to touch the proposal) |
+| Doubtful centre | The page asks between two centres (2026-12-27.6), above the chords, with a button for each (2026-12-29). What it proposes is the most probable one, also when that is the relative minor (2026-12-29; before, he had preferred not to touch the proposal) |
 | Parts | Map of the song on top, each part once under it, with guessed names that he can change by tapping them (2026-12-28) |
 | Sevenths and suspended chords | Shown only when the engine is sure; in doubt, just major or minor (2026-12-28) |
 | Fa/Sol, Sol9sus4 | Written «Sol11» (2026-12-29) |
@@ -116,7 +114,6 @@ Most useful first. Figures and failed attempts: `changes.md`.
 
 ## Site: open and never checked
 
-- [ ] Texts of the pages: drafts, not read by the owner yet.
 - [ ] Licence: no `LICENSE` or `LLICENCIA.md`. Ask whether it is the one of the other sites.
 - [ ] Ask the owner: in his reviewed JSON of «Hello» (external speaker; not in `corpus/`) he confirmed bars that seem half a bar late against the chart. The corpus keeps the chart's.
 - [ ] Never checked on a real phone: tapping the bars with a finger; comparing by ear, moving and undoing (.14). Recording from the page worked on his Android.

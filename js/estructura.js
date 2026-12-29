@@ -5,11 +5,29 @@
 // «to» semitons respecte de la primera vegada. Els acords de la peça hi són sempre sencers, de cap a cap; aquí només es decideix què s'ensenya.
 // De cada part s'ensenya una vegada, el «model»: la que s'assembla més a totes les altres. Si una altra vegada és clarament diferent
 // (clares: trossos [b0, b1) on ho diu el so; [b0, b1, 1), on ho ha dit l'usuari, que l'ha corregida a part o ho ha comprovat d'oïda), es diu a sota.
+//
+// Una gravació curta sovint no té parts, o en té una de sola, i és el mateix bucle unes quantes vegades: «volta» el troba, i també s'ensenya un sol cop.
 // ════════════════════════════════════════════════════════
 (function (H) {
   'use strict';
-  var G = H.graus, T = H.taller, NOMS = ['Intro', 'Estrofa', 'Pretornada', 'Tornada', 'Pont', 'Instrumental', 'Final'];
+  var A = H.ajustos, T = H.taller, NOMS = ['Intro', 'Estrofa', 'Pretornada', 'Tornada', 'Pont', 'Instrumental', 'Final'];
   var SIGLES = { Intro: 'I', Estrofa: 'V', Pretornada: 'P', Tornada: 'C', Pont: 'B', Instrumental: 'S', Final: 'O' };
+
+  // Una peça que és sempre el mateix: { n (compassos), s (on comença la primera volta; −1 si al compàs 1 li falta el primer temps), P (pulsacions d'una
+  // volta), fi (on s'acaba la primera), vegades, resta (l'última torna a començar i no s'acaba) }, o null. Totes les voltes han de ser ben iguals
+  function volta(p) {
+    var L = p.acord.length, C = H.graella.compassos(p), s = !C.length ? 0 : C[0].num === 0 ? C[0].b1 : -p.fase, tot = Math.ceil((L - s) / p.compas), n, b;
+    function igual(a, b) { return p.acord[a] === p.acord[b] && p.centre[a] === p.centre[b] && (p.matis[a] || '') === (p.matis[b] || '') && (p.baix[a] || 0) === (p.baix[b] || 0); }
+    for (n = 1; n <= tot / 2; n++) { var P = n * p.compas; for (b = s + P; b < L; b++) if (!igual(b, Math.max(0, b - P))) break; if (b >= L) return { n: n, s: s, P: P, fi: s + P, vegades: Math.floor(tot / n), resta: tot % n > 0 }; }
+    return null;
+  }
+  // Una sola part que es va repetint també és un bucle, si totes les vegades són iguals: el mapa no hi diria res
+  function bucle(p) { return !te(p) || p.parts.trossos.every(function (t) { return t[2] === p.parts.trossos[0][2]; }) ? volta(p) : null; }
+  function ambParts(p) { return te(p) && !bucle(p); }
+  // La pulsació de la primera volta que correspon a la pulsació b
+  function aLaPrimera(v, b) { return b < v.fi ? b : Math.max(0, v.s + (b - v.s) % v.P); }
+  // El que s'ha canviat a la primera volta, de b0 a b1, val per a totes
+  function propagaVolta(p, v, b0, b1) { for (var b = Math.max(b0, v.s, 0); b < b1; b++) for (var x = b + v.P; x < p.acord.length; x += v.P) { p.acord[x] = p.acord[b]; p.matis[x] = p.matis[b]; p.baix[x] = p.baix[b]; if (p.seguretat) p.seguretat[x] = p.seguretat[b]; } }
 
   function te(p) { return !!(p.parts && p.parts.trossos.length > 1); }
   function copia(P) { return P ? { trossos: P.trossos.map(function (t) { return t.slice(); }), noms: P.noms.slice(), clares: (P.clares || []).map(function (t) { return t.slice(); }) } : null; }
@@ -70,7 +88,7 @@
   // ── Textos ───────────────────────────────────────────────
   function vegades(n) { return n === 1 ? 'surt una vegada' : 'surt ' + n + ' vegades'; }
   function llista(L) { return L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' i ' + L[L.length - 1]; }
-  function graus(p, b0, b1) { var o = []; for (var b = b0; b < b1; b++) if (b === b0 || p.acord[b] !== p.acord[b - 1]) o.push(G.nomGrau(p.acord[b], p.centre[b], H.graella.seguent(p, b))); return o.join(' '); }
+  function graus(p, b0, b1) { var o = []; for (var b = b0; b < b1; b++) if (b === b0 || p.acord[b] !== p.acord[b - 1]) o.push(A.curt(p.acord[b], p.centre[b], H.graella.seguent(p, b))); return o.join(' '); }
   function clara(p, b) { var L = p.parts.clares.filter(function (c) { return b >= c[0] && b < c[1]; }); return L.filter(function (c) { return c[2]; })[0] || L[0]; }
   // De la pulsació a a la b, la vegada t no fa el mateix que el model, i és clar. pendent: i l'usuari encara no ho ha dit
   function difereix(p, m, t, a, b, pendent) {
@@ -106,13 +124,19 @@
   }
 
   // ── El dibuix ────────────────────────────────────────────
+  function sigla(x, i) { var w = x.nom.split(' '), s = SIGLES[w[0]] || w[0].charAt(0).toUpperCase(); return s + (w[1] && SIGLES[w[0]] ? '′' : s === 'V' && x.I.length > 1 ? i + 1 : ''); }
+  // Tot el que sona, per ordre: { b0, b1, nom, sigla }. Les parts; si no n'hi ha, les voltes del bucle; si no, la peça sencera
+  function seguit(p) {
+    if (ambParts(p)) { var per = {}; lletres(p).forEach(function (x) { per[x.l] = x; }); return p.parts.trossos.map(function (t) { var x = per[t[2]]; return { b0: t[0], b1: t[1], nom: x.nom, sigla: sigla(x, x.I.indexOf(t)) }; }); }
+    var v = volta(p), L = p.acord.length, R = [], i; if (!v) return [{ b0: 0, b1: L, nom: '', sigla: '' }];
+    for (i = 0; v.s + i * v.P < L; i++) R.push({ b0: i ? v.s + i * v.P : 0, b1: Math.min(L, v.s + (i + 1) * v.P), nom: (i + 1) + 'a volta', sigla: String(i + 1), volta: true }); return R;
+  }
   // op: { compara, toca(compas), segueix(element), salta(segon), escolta(segon, segon), edita(lletra), compara2(lletra) }. Torna { posa(segon o null) }, com
   // H.graella.pinta
   function pinta(el, p, op) {
     el.innerHTML = '<div class="mapa" role="group" aria-label="Mapa de la cançó"></div><p class="ajuda">Toca una part per sentir la cançó des d\'allà.</p><div class="parts"></div>'; el.classList.remove('graella');
     var L = lletres(p), C = H.graella.compassos(p), S = p.parts.trossos, M = el.firstChild, P = el.lastChild, per = {}, blocs = [], ara = null, linia = document.createElement('span'); linia.className = 'cursor';
     function quants(t) { return Math.max(1, Math.round((t[1] - t[0]) / p.compas)); }
-    function sigla(x, i) { var w = x.nom.split(' '), s = SIGLES[w[0]] || w[0].charAt(0).toUpperCase(); return s + (w[1] && SIGLES[w[0]] ? '′' : s === 'V' && x.I.length > 1 ? i + 1 : ''); }
     L.forEach(function (x) {
       per[x.l] = x; var d = T.crea('<section class="part"><div class="cap-part"><button type="button" class="nom-part"><b>' + T.net(sigla(x, -1).replace('0', '')) + '</b><span>' + T.net(x.nom) + '</span></button><span class="ajuda">' + vegades(x.I.length) + '</span><button type="button" class="enllac">Escolta-la</button></div><div class="gra-part"></div></section>');
       x.gr = H.graella.pinta(d.querySelector('.gra-part'), p, { compara: op.compara, toca: op.toca, segueix: op.segueix, des: x.model[0], fins: x.model[1] }); x.el = d;
@@ -139,6 +163,17 @@
       }
     };
   }
+
+  // El bucle, un sol cop. Torna { posa(segon o null) }, com els altres
+  function pintaVolta(el, p, v, op) {
+    el.innerHTML = ''; el.classList.remove('graella'); var d = document.createElement('div'); el.appendChild(d);
+    var gr = H.graella.pinta(d, p, { compara: op.compara, toca: op.toca, segueix: op.segueix, des: 0, fins: v.fi });
+    return { posa: function (s) {
+      if (s === null || s < p.temps[Math.max(0, v.fi)]) return gr.posa(s); var b = v.fi, L = p.acord.length; while (b < L - 1 && p.temps[b + 1] <= s) b++; var q = aLaPrimera(v, b);
+      gr.posa(p.temps[q] + (p.temps[q + 1] - p.temps[q]) * Math.min(0.999, (s - p.temps[b]) / (p.temps[b + 1] - p.temps[b])));
+    } };
+  }
+  function diuVolta(v) { return 'Es repeteix ' + v.vegades + ' vegades' + (v.resta ? ', i al final torna a començar' : ''); }
 
   // El full d'una part: com es diu, i on comença i s'acaba. canvia(t): s'ha canviat alguna cosa; t, si s'ha mogut on comença, el segon d'ara
   function full(p, l, canvia) {
@@ -191,5 +226,5 @@
     seguent();
   }
 
-  H.estructura = { NOMS: NOMS, te: te, copia: copia, lletres: lletres, propaga: propaga, marca: marca, repetida: repetida, quadra: quadra, posaNom: posaNom, ajunta: ajunta, parteix: parteix, fusiona: fusiona, mogudes: mogudes, mou: mou, notes: notes, perComparar: perComparar, fullCompara: fullCompara, pinta: pinta, full: full };
+  H.estructura = { NOMS: NOMS, te: te, volta: volta, bucle: bucle, ambParts: ambParts, propagaVolta: propagaVolta, pintaVolta: pintaVolta, diuVolta: diuVolta, seguit: seguit, copia: copia, lletres: lletres, propaga: propaga, marca: marca, repetida: repetida, quadra: quadra, posaNom: posaNom, ajunta: ajunta, parteix: parteix, fusiona: fusiona, mogudes: mogudes, mou: mou, notes: notes, perComparar: perComparar, fullCompara: fullCompara, pinta: pinta, full: full };
 })(window.HARMONIA = window.HARMONIA || {});

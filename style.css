@@ -1,7 +1,7 @@
 /* ════════════════════════════════════════════════════════
    style.css — Harmonia
    Tot és neutre menys els graus: el color només vol dir harmonia.
-   Els colors --g1…--g7 (fons) i --t1…--t7 (text) els posa js/colors.js.
+   Els colors --g1…--g7 (fons) i --t1…--t7 (text) els posa js/colors.js. La pàgina és sempre clara, també amb l'aparell en mode fosc.
 ════════════════════════════════════════════════════════ */
 :root {
   --tinta: #1c2333; --gris: #596174; --linia: #c8cedb; --fons: #ffffff; --suau: #f3f5f9; --error: #a8231b;
@@ -63,43 +63,57 @@ label > .curt { display: block; }
 .video { width: 100%; max-width: 32rem; aspect-ratio: 16 / 9; min-height: 200px; background: var(--suau); }
 .video > * { width: 100%; height: 100%; border: 0; }
 
-/* ── Resultat ── */
+/* ── La proposta, com una partitura: títol, dades, i els acords ── */
 .resultat { padding-top: 1rem; }
-.centre select { display: block; width: auto; font-size: 1.5rem; font-weight: 650; padding: .2rem .5rem; }
-.llegenda { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 .3rem; }
-.fitxa { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 3rem; min-height: 2.75rem; padding: .25rem .6rem; border: 1.5px solid var(--tinta); border-radius: 0; font: 1.15rem/1.15 var(--romans); cursor: pointer; }
-.llegenda .fitxa input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; padding: 0; margin: 0; }
-.llegenda .fitxa:focus-within { outline: 3px solid #3b6fe0; outline-offset: 2px; }
-.peu-llegenda { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem 1rem; color: var(--gris); font-size: .85rem; }
-.commuta { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; cursor: pointer; }
-.commuta input { width: 1.2rem; height: 1.2rem; min-height: 0; margin: 0; accent-color: var(--tinta); }
-.g0 { background: var(--fons); color: var(--gris); }
-.g1 { background: var(--g1); color: var(--t1); } .g2 { background: var(--g2); color: var(--t2); } .g3 { background: var(--g3); color: var(--t3); }
-.g4 { background: var(--g4); color: var(--t4); } .g5 { background: var(--g5); color: var(--t5); } .g6 { background: var(--g6); color: var(--t6); }
-.g7 { background: var(--g7); color: var(--t7); }
+.cap-canço { display: flex; align-items: center; gap: .75rem; } .titol-canço { flex: 1; min-width: 0; }
+.titol-canço h2, .titol-canço input { width: 100%; margin: 0; padding: 0; min-height: 2.75rem; border: 0; border-bottom: 1.5px dotted transparent; border-radius: 0; font-size: 1.5rem; line-height: 1.25; font-weight: 650; text-overflow: ellipsis; }
+.titol-canço input { border-bottom-color: var(--linia); } .titol-canço input::placeholder { color: var(--gris); opacity: 1; }
+.obre-ajustos { flex: none; width: 2.75rem; padding: 0; }
+.obre-ajustos svg, .icona svg, .al-piano svg { width: 1.35rem; height: 1.35rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.linia-dades { display: flex; flex-wrap: wrap; align-items: center; column-gap: .45rem; color: var(--gris); }
+.linia-dades button { min-height: 2.75rem; padding: 0; border: 0; gap: .4rem; color: inherit; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: .25em; }
+.linia-dades .mostra { width: 1.05rem; height: 1.05rem; border: 4px solid transparent; background: linear-gradient(var(--fons), var(--fons)) padding-box, repeating-linear-gradient(135deg, var(--tinta) 0 2px, var(--fons) 2px 4px) border-box; }
+.repas:empty, .quin-centre:empty, .marcats:empty { display: none; }
+.quin-centre { border: 1.5px solid var(--tinta); padding: .7rem .8rem .5rem; margin: .5rem 0 .9rem; } .quin-centre .fila { margin: .5rem 0 .2rem; } .quin-centre [aria-pressed=true] { background: var(--tinta); color: #fff; font-weight: 600; }
+.vista { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin: .5rem 0 1rem; } .vista p { margin: 0; } .vista .enllac { min-height: 2rem; } .al-piano { gap: .5rem; margin-left: auto; }
+.marcats { margin-top: .8rem; }
 
-/* La proposta: tres dades que es poden tocar, i la graella */
-.dades3 { display: flex; border: 1.5px solid var(--tinta); }
-.dada { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: flex-start; border: 0; border-radius: 0; padding: .5rem .6rem; text-align: left; line-height: 1.25; }
-.dada + .dada { border-left: 1.5px solid var(--tinta); }
-.dada small { color: var(--gris); font-size: .8rem; } .dada strong { font-size: 1.05rem; }
-.dada:not(.feta) strong { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: .25em; }
-.repas:empty { display: none; }
+/* Uns quants botons junts, i un de triat */
+.commutador { display: inline-flex; } .commutador button { border-radius: 0; padding: .4rem .9rem; } .commutador button + button { border-left: 0; }
+.commutador button:first-child { border-radius: .3rem 0 0 .3rem; } .commutador button:last-child { border-radius: 0 .3rem .3rem 0; } .commutador [aria-pressed=true] { background: var(--tinta); color: #fff; font-weight: 600; }
+
+/* ── «Com ho vols veure» ── */
+.ajustos-vista { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .9rem .6rem; align-items: center; margin: .8rem 0 .4rem; } .ajustos-vista > span:last-of-type { align-self: start; padding-top: .3rem; }
+.paletes { display: flex; flex-wrap: wrap; gap: .5rem; } .paletes button { flex-direction: column; gap: .15rem; padding: .35rem; border-color: transparent; font-size: .85rem; line-height: 1.2; }
+.paletes i { display: flex; width: 5rem; height: 2rem; border: 1.5px solid var(--tinta); } .paletes u { flex: 1; } .paletes button[aria-pressed=true] { border-color: var(--tinta); box-shadow: inset 0 0 0 1.5px var(--tinta); font-weight: 600; }
+.llegenda { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 .3rem; }
+.fitxa { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 3rem; min-height: 2.75rem; padding: .25rem .6rem; border: 1.5px solid var(--tinta); border-radius: 0; font: 1.15rem/1.15 var(--romans); cursor: pointer; }
+.llegenda .fitxa { min-width: 2.75rem; padding: .25rem .3rem; } .llegenda .fitxa input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; padding: 0; margin: 0; }
+.llegenda .fitxa:focus-within { outline: 3px solid #3b6fe0; outline-offset: 2px; }
+.g0 { background: var(--fons); color: var(--gris); --c: var(--fons); --t: var(--gris); }
+.g1 { background: var(--g1); color: var(--t1); --c: var(--g1); --t: var(--t1); } .t1 { color: var(--t1); }
+.g2 { background: var(--g2); color: var(--t2); --c: var(--g2); --t: var(--t2); } .t2 { color: var(--t2); }
+.g3 { background: var(--g3); color: var(--t3); --c: var(--g3); --t: var(--t3); } .t3 { color: var(--t3); }
+.g4 { background: var(--g4); color: var(--t4); --c: var(--g4); --t: var(--t4); } .t4 { color: var(--t4); }
+.g5 { background: var(--g5); color: var(--t5); --c: var(--g5); --t: var(--t5); } .t5 { color: var(--t5); }
+.g6 { background: var(--g6); color: var(--t6); --c: var(--g6); --t: var(--t6); } .t6 { color: var(--t6); }
+.g7 { background: var(--g7); color: var(--t7); --c: var(--g7); --t: var(--t7); } .t7 { color: var(--t7); }
 
 /* La partitura: quatre compassos per fila, separats per barres de compàs */
 .graella { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: .9rem; margin: 1rem 0 .5rem; }
 .compas { position: relative; display: flex; align-items: stretch; min-height: 4.4rem; padding: 0; border: 0; border-left: 1.5px solid var(--tinta); border-radius: 0; background: var(--fons); text-align: center; }
 .compas::after { content: ""; position: absolute; right: -1.5px; top: 0; bottom: 0; border-right: 1.5px solid var(--tinta); }
 .anacrusi { grid-column: 4; min-height: 3rem; border-left-style: dashed; }
-.num { position: absolute; left: .3rem; top: .1rem; font-size: .7rem; line-height: 1.4; color: var(--tinta); opacity: .65; z-index: 1; }
+.num { position: absolute; left: .3rem; top: .1rem; font-size: .7rem; line-height: 1.4; opacity: .7; z-index: 1; } .num.dins { left: .5rem; top: .35rem; }
 .tros { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: .8rem .1rem .35rem; overflow: hidden; border-top: 1px solid var(--linia); border-bottom: 1px solid var(--linia); }
 .tros + .tros { border-left: 1px dashed rgba(28, 35, 51, .45); }
 /* --z: el que s'encongeix un nom que no hi cap (js/graella.js, «encabeix») */
 .tros b { font: 600 calc(clamp(1.05rem, 5.2vw, 1.7rem) * var(--z, 1))/1.1 var(--romans); white-space: nowrap; }
-.tros b i { font: 600 .6em var(--lletra); vertical-align: super; margin-left: .1em; }
-.tros b sup { font-size: .58em; line-height: 0; vertical-align: .55em; }
+.tros sup { font-size: .58em; line-height: 0; vertical-align: .55em; } .tros small sup { font-size: .75em; vertical-align: .4em; }
+/* Un acord dubtós: el marc, ratllat; l'interior, del color del grau */
+.tros.dubte, .tros + .tros.dubte { border: 5px solid transparent; padding: .6rem 0 .15rem; background: linear-gradient(var(--c), var(--c)) padding-box, repeating-linear-gradient(135deg, var(--t) 0 1.5px, var(--c) 1.5px 5px) border-box; }
 .tros small { font-size: calc(.74rem * var(--z, 1)); line-height: 1.3; white-space: nowrap; }
-.tros.curt b { font-size: calc(clamp(.95rem, 4.2vw, 1.45rem) * var(--z, 1)); } .tros.curt small { font-size: calc(.62rem * var(--z, 1)); letter-spacing: -.01em; } .tros.un small { display: none; } .tros.un b { font-size: calc(clamp(.8rem, 3.5vw, 1.3rem) * var(--z, 1)); letter-spacing: -.02em; }
+.tros.curt b { font-size: calc(clamp(.95rem, 4.2vw, 1.45rem) * var(--z, 1)); } .tros.curt small { font-size: calc(.62rem * var(--z, 1)); letter-spacing: -.01em; } .tros.un small { display: none; } .tros.un b { white-space: normal; } .tros.un b { font-size: calc(clamp(.8rem, 3.5vw, 1.3rem) * var(--z, 1)); letter-spacing: -.02em; }
 .tros em { font: 600 .8rem/1.2 var(--romans); color: var(--error); background: #fff; margin: .15rem auto 0; padding: 0 .3rem; }
 .canvi { position: absolute; left: 0; top: -.95rem; font-size: .72rem; line-height: 1.2; font-weight: 650; white-space: nowrap; }
 .compas.ara .tros { box-shadow: inset 0 -5px 0 var(--tinta); }
@@ -130,10 +144,32 @@ label > .curt { display: block; }
 .tocs:active { filter: brightness(.88); }
 
 /* ── Reproductor: fix a baix ── */
-.reproductor { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; gap: .75rem; align-items: center; justify-content: center; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); background: var(--fons); border-top: 1.5px solid var(--tinta); }
-.reproductor select { width: auto; min-width: 0; flex: 0 1 18rem; }
+.reproductor { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; gap: .4rem; align-items: center; justify-content: center; padding: .5rem .5rem calc(.5rem + env(safe-area-inset-bottom)); background: var(--fons); border-top: 1.5px solid var(--tinta); }
 .rodo { width: 3rem; height: 3rem; flex: none; padding: 0; border-radius: 50%; background: var(--tinta); color: #fff; font-size: 1rem; }
+.fonts { display: flex; gap: .3rem; flex: 3 1 9.3rem; max-width: 13rem; min-width: 0; margin: 0 .2rem; }
+.icona { flex: 1 1 3.1rem; max-width: 4.1rem; min-width: 0; flex-direction: column; min-height: 3rem; padding: .2rem .25rem; font-size: .72rem; line-height: 1.2; } .icona[aria-pressed=true] { background: var(--tinta); color: #fff; }
 .hora { font-variant-numeric: tabular-nums; min-width: 2.6rem; color: var(--gris); }
+@media (max-width: 30rem) { .reproductor .hora { display: none; } .icona { font-size: .69rem; padding: .2rem 0; } }
+
+/* ── «Al piano»: tota la pantalla. La lletra creix amb el compàs, i el compàs, amb la pantalla ── */
+.amb-piano { overflow: hidden; }
+.piano { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: .6rem; height: 100dvh; padding: .6rem max(1rem, env(safe-area-inset-right)) max(.8rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); background: var(--fons); }
+.cap-piano { display: flex; align-items: center; gap: .6rem; } .cap-piano > * { flex: none; }
+.piano .qui { flex: 0 1 auto; min-width: 0; margin-right: auto; order: 1; line-height: 1.25; } .qui strong { display: block; font-size: 1.5rem; } .qui span { color: var(--gris); } .qui > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.piano .passa { width: 3.2rem; min-height: 3.2rem; padding: 0; font-size: 1.8rem; line-height: 1; } .cap-piano .reproductor { order: 2; } .cap-piano [data-q=tanca] { order: 3; min-height: 3rem; }
+.piano .reproductor { position: static; padding: 0; border: 0; } .piano [data-q=desfes] { display: none; }
+.piano .mapa { margin: 0; } .piano .mapa > div { margin: 0; } .piano .mapa button { min-height: 2.5rem; }
+.part-gran { flex: 1 1 auto; min-height: 0; overflow: auto; } .part-gran .graella { height: 100%; margin: 0; padding: 1rem 2px 2px 0; row-gap: 1rem; grid-auto-rows: minmax(6rem, 17rem); }
+.part-seguent { flex: none; border-top: 1.5px solid var(--tinta); padding-top: .4rem; } .part-seguent p { margin: 0; color: var(--gris); max-width: none; } .part-seguent .graella { margin: .3rem 0 0; grid-auto-rows: 5.4rem; opacity: .85; }
+.piano .graella { margin-left: 0; margin-right: 0; } .piano .compas { container-type: size; min-height: 0; } .piano .num { font-size: .9rem; } .piano .num.dins { left: .7rem; top: .5rem; }
+.piano .tros { padding: .9rem .1rem .3rem; }
+.piano .tros b { font-size: calc(min(40cqh, 34cqw) * var(--z, 1)); } .piano .tros small { font-size: calc(min(18cqh, 14cqw) * var(--z, 1)); }
+.piano .tros.curt b { font-size: calc(min(38cqh, 22cqw) * var(--z, 1)); } .piano .tros.curt small { font-size: calc(min(17cqh, 10cqw) * var(--z, 1)); } .piano .tros.un b { font-size: calc(min(30cqh, 12cqw) * var(--z, 1)); }
+.piano .cursor { width: 3px; } .piano .tros.dubte { border-width: 7px; }
+@media (max-height: 30rem) { .piano { gap: .3rem; padding-top: .3rem; } .piano .mapa, .piano .fonts, .piano .hora, .part-seguent { display: none; } .part-gran .graella { grid-auto-rows: minmax(5.4rem, 15rem); } }
+@media (max-width: 47rem) { .cap-piano { flex-wrap: wrap; } .piano .fonts, .piano .hora { display: none; } .piano .qui { flex: 1 1 40%; } }
+/* A l'iPad, el botó del sistema per sortir de la pantalla completa cau a dalt a l'esquerra */
+@supports (-webkit-touch-callout: none) { :fullscreen .cap-piano { padding-left: 4rem; } }
 
 /* ── Full per corregir un compàs ── */
 .full { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; max-width: 46rem; max-height: 85vh; overflow: auto; margin: 0 auto; padding: .5rem 1rem calc(1rem + env(safe-area-inset-bottom)); background: var(--fons); border: 1.5px solid var(--tinta); border-bottom: 0; }
@@ -152,7 +188,6 @@ label > .curt { display: block; }
 .llista { list-style: none; padding: 0; margin: .5rem 0; border-top: 1px solid var(--linia); }
 .llista li { display: flex; align-items: center; border-bottom: 1px solid var(--linia); }
 .llista .nom { flex: 1; flex-direction: column; align-items: flex-start; border: 0; padding: .5rem 0; text-align: left; } .llista small { color: var(--gris); }
-.titol { max-width: 24rem; margin-top: 1rem; }
 .prog { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; } .prog label:first-child { flex: 1 1 14rem; }
 .prog input[name=text] { font: 1.15rem var(--romans); }
 .dades { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .6rem; } .ample { grid-column: 1 / -1; }

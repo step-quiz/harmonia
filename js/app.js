@@ -10,7 +10,7 @@
 // ════════════════════════════════════════════════════════
 (function (H) {
   'use strict';
-  var G = H.graus, T = H.taller, M = H.magatzem, E = H.editor, CLAU = 'harmonia_solucions', q = new URLSearchParams(location.search), fixat = document.documentElement.getAttribute('data-mode');
+  var A = H.ajustos, T = H.taller, M = H.magatzem, E = H.editor, CLAU = 'harmonia_solucions', q = new URLSearchParams(location.search), fixat = document.documentElement.getAttribute('data-mode');
   var P = document.getElementById('principal'), rotul = document.getElementById('mode');
 
   function portada() {
@@ -30,14 +30,14 @@
     function nom(c) { var d = new Date(c.quan); return c.titol || 'Cançó del ' + d.getDate() + '/' + (d.getMonth() + 1) + ', ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
     function pintaLlista() {
       var L = M.llista(CLAU); lli.innerHTML = L.length ? '<h2>Les teves cançons</h2><ul class="llista"></ul><p class="ajuda">Es desen en aquest navegador i enlloc més.</p>' : '';
-      L.forEach(function (c) { lli.querySelector('ul').appendChild(T.fila(nom(c), G.nomCentre(E.centrePrincipal(c.peça)), function () { obre(c, null); }, function () { if (ed && actual.id === c.id) { ed.treu(); ed = null; } M.desaLlista(CLAU, M.llista(CLAU).filter(function (x) { return x.id !== c.id; })); pintaLlista(); })); });
+      L.forEach(function (c) { lli.querySelector('ul').appendChild(T.fila(nom(c), A.centre(E.centrePrincipal(c.peça)), function () { obre(c, null); }, function () { if (ed && actual.id === c.id) { ed.treu(); ed = null; } M.desaLlista(CLAU, M.llista(CLAU).filter(function (x) { return x.id !== c.id; })); pintaLlista(); })); });
     }
     function obre(c, g) {
       if (ed) ed.treu(); actual = c;
-      ed = E.obre(res, c, { gravacio: g, desa: desa, extra: function (el) { el.innerHTML = '<label class="titol">Títol<input value="' + T.net(c.titol) + '" placeholder="' + T.net(nom(c)) + '"></label>'; el.querySelector('input').addEventListener('input', function () { c.titol = this.value; desa(c); }); } });
-      if (g && g.video && !c.titol) H.youtube.dades(g.video.id).then(function (d) { if (!d || c.titol) return; c.titol = d.titol + (d.artista ? ', ' + d.artista : ''); var x = actual === c && res.querySelector('.titol input'); if (x) x.value = c.titol; desa(c); });
+      ed = E.obre(res, c, { gravacio: g, desa: desa, titol: function () { return c.titol; }, buit: nom(Object.assign({}, c, { titol: '' })), escriuTitol: function (t) { c.titol = t; desa(c); } });
+      if (g && g.video && !c.titol) H.youtube.dades(g.video.id).then(function (d) { if (!d || c.titol) return; c.titol = d.titol + (d.artista ? ', ' + d.artista : ''); if (actual === c && ed) ed.titol(); desa(c); });
     }
-    pintaLlista();
+    pintaLlista(); document.addEventListener('ajustos', pintaLlista);
   }
 
   H.app = { principal: P, rotul: rotul };

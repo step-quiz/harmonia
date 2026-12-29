@@ -29,7 +29,7 @@ const V = 'I IV vi V', C = 'IV V iii vi', B = 'ii V iii vi ii II V V';
 }
 // La pàgina (js/estructura.js), sense navegador: canviar, partir, ajuntar i batejar
 {
-  global.window = { HARMONIA: { graus: G, taller: {} } }; require('../js/graella.js'); require('../js/estructura.js'); const H = window.HARMONIA, E = H.estructura;
+  global.window = { HARMONIA: { graus: G, taller: {} } }; require('../js/ajustos.js'); require('../js/graella.js'); require('../js/estructura.js'); const H = window.HARMONIA, E = H.estructura;
   const nova = () => { const t = [], a = [], F = [[16, 'I'], [32, 'IV'], [32, 'V'], [32, 'IV'], [32, 'V'], [32, 'V']]; F.forEach(([n, g]) => { for (let i = 0; i < n; i++) a.push(g === 'I' ? 0 : [g === 'IV' ? 5 : 7, 0, 21, 2][Math.floor(i / 8)]); }); a.forEach((x, i) => t.push(i / 2)); t.push(a.length / 2);
     for (let i = 144; i < 176; i++) a[i] = P.puja(a[i], 2); return { temps: t, acord: a, centre: a.map((x, i) => i < 144 ? 0 : 2), matis: a.map(() => ''), baix: a.map(() => 0), compas: 4, fase: 0, parts: { trossos: [[0, 16, 0, 0], [16, 48, 1, 0], [48, 80, 2, 0], [80, 112, 1, 0], [112, 144, 2, 0], [144, 176, 2, 2]], noms: ['Intro', 'Estrofa', 'Tornada'], clares: [] } }; };
   const mapa = p => p.parts.trossos.map(t => p.parts.noms[t[2]] + ':' + (t[1] - t[0]) / 4).join(' ');
