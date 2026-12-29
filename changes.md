@@ -1,6 +1,6 @@
 # Harmonia: engine history
 
-History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 to .14: 2026-12-29). Site changes only where they shipped with an engine version.
+History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 to .15: 2026-12-29). Site changes only where they shipped with an engine version.
 
 ## Same recordings, every version
 
@@ -16,7 +16,8 @@ Whole files, no user input, each published version run on the same audio. Chords
 | .7 | same | same | same | La♭ major (wrong) |
 | .8 | same | same | same | asks «La♭ major o Fa menor?» |
 | .9 to .11 | same* | same* | same* | same* |
-| .12 to .14 | 1 point more* | same* | 1 point more* | same* |
+| .12 to .14 | 89.4 %* | 96.3 %* | 94.9 %* | same* |
+| .15 | 88.9 %* | 93.6 %* | 94.9 %* | same* |
 
 *Checked on the stored analysis (`detall` or beat chroma) of the corpus, not again on the audio.
 
@@ -28,12 +29,62 @@ Three songs are few, and .4 to .8 were developed while looking at them. The Bill
 
 445 real songs not used for training, one random excerpt each, annotated beats (so tempo errors do not show here). Chords / centre (tonic only) / both.
 
-| Seconds | .1 and .3 | .4 to .11 | .12 to .14 |
+| Seconds | .1 and .3 | .4 to .11 | .12 to .14 | .15 |
+|---|---|---|---|---|
+| 10 | 79.4 / 63.2 / 53.2 | 80.1 / 65.5 / 54.9 | 80.8 / 65.9 / 56.0 | 81.4 / 67.3 / 57.5 |
+| 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 | 83.4 / 75.4 / 65.5 | 83.8 / 76.3 / 66.5 |
+| 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 | 84.8 / 80.2 / 70.3 | 85.2 / 80.7 / 71.0 |
+| 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 | 84.7 / 81.3 / 71.1 | 85.1 / 82.1 / 72.0 |
+
+## .15: the loudspeaker
+
+Reason: with .14 the first three songs of batch 2 gave 64 % of the chords and 84 % of the roots, against 86 and 88 % in batch 1. The owner's speaker, measured with a sweep (+12 dB at B2, −22 at E2, −40 at D2), turns every kick drum into a Si: Re m + Si is read as Re, Sol m + Si as Sol, a break as Si7. 44 s of «Darío» filtered with that response match his recording (chroma correlation 0.97 and 0.98): the speaker explains it.
+
+Two ideas and everything refitted with them; and a third one, apart, for the centre.
+
+- **The colour of the recording is undone before whitening** (`color`, in `senyal.js`), blindly.
+- **The network also sees the mean of the song** (`context`), and is trained with a gain per note that lasts the whole song (sd 0.3), a parasitic note that is always there (in half of the songs), beats without bass (0.2) and songs without context (half of the times). It looks twice, with and without context, 0.25 and 0.75.
+- **The most probable centre is proposed** (`dubtaCentre`), not the one of the path, if the path does not visit it elsewhere.
+
+% of the time with the right triad, his recordings and answers (private):
+
+| | .14 | .14 + colour undone | .15 |
 |---|---|---|---|
-| 10 | 79.4 / 63.2 / 53.2 | 80.1 / 65.5 / 54.9 | 80.8 / 65.9 / 56.0 |
-| 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 | 83.4 / 75.4 / 65.5 |
-| 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 | 84.8 / 80.2 / 70.3 |
-| 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 | 84.7 / 81.3 / 71.1 |
+| Bench, batch 1 (5 songs) | 85.4 | 85.6 | 85.5 |
+| Bench, batch 2 (5) | 68.2 | 74.7 | 78.8 |
+| Carole King (3) | 80.9 | 78.4 | 79.6 |
+| Jorge Drexler (5) | 79.6 | 80.1 | 80.2 |
+| Bench, the open ones of batches 3 and 4 (2) | 88.0 | 90.4 | 90.1 |
+| **The 20 open recordings** | **79.2** | **80.9** | **82.1** |
+| Their roots | 84.3 | 85.0 | 85.4 |
+| **The exam: the 8 closed songs** | **79.8** | **85.9** | **88.9** |
+| Their roots | 83.1 | 89.1 | 89.0 |
+| The owner's six, from the files | 79.5 | 78.6 | 80.2 |
+| The same six through the measured speaker | 69.4 | 76.2 | 76.3 |
+
+| Billboard, songs not seen | .14 | .15 |
+|---|---|---|
+| Chords, centre and both, 30 s | 83.4, 75.4, 65.5 % | 83.8, 76.3, 66.5 % |
+| The same, 90 s | 84.7, 81.3, 71.1 % | 85.1, 82.1, 72.0 % |
+| Chords, 890 whole songs | 82.2 % | 82.7 % |
+| Chords, `corpus/` (18 recordings, not Billboard) | 84.2 % | 84.9 % |
+| Parts: exact cuts, within a bar, pairs, names | 62.3, 65.9, 74.9, 66 % | 62.5, 66.3, 75.0, 65 % |
+| Sevenths: right, found | 68, 57 % | 68, 58 % |
+| Suspended: right, found | 55, 28 % | 57, 29 % |
+| Sevenths on the 18 recordings: right, found | 73, 48 % | 82, 54 % |
+
+- **What the correction gives by itself**, with .14's network: more than half of the gain, in the open songs and in the exam. Undoing the *measured* response of the speaker gives the same as finding it blindly.
+- **What the context gives by itself.** Used alone it raises Billboard, beat by beat, from 72.7 to 76.1 %, but after decoding it loses 5 points in Drexler, 6 in Carole King and 4 in the owner's songs: the chords outside the key are pulled into it. Mixed, every weight from 0.15 to 0.5 gives the same on Billboard within 0.15 points; 0.25 is the best for the recordings.
+- **Floor and limits of the colour.** From 0.1 to 2 times the noise floor, and from ±6 to −14/+6 dB, the same on real recordings; the strong limits are better for the simulated speaker (76.8 against 74.2 %).
+- **The centre.** Two halves of Billboard, excerpts of 30 and 60 s (3533): main centre right 76.2 → 77.6 % (MIREX 82.5 → 83.6); natural minor 49 → 63 %, minor with V 60 → 64, major 84.2 → 83.4, Mixolydian 41 → 43. Minor songs gain and major ones lose a little. The same idea was dropped in .6 (it lost up to 2 points): what makes it work is leaving modulations alone.
+- **`PES_SUSPES` −1 → −0.5.** The new network says «suspended» with a lower voice. On Billboard they tie (82.47 and 82.49 % of the triads, whole songs) and more are found; 0 loses 0.1. On invented songs with sus4 the engine finds fewer than .14 (68 against 80 % over 24 songs), so `test-setimes.js` now counts twelve songs instead of one of each kind.
+- **Sevenths.** The refitted trees are better on real recordings and worse on one invented loop: in «I vi IV V7» they say the 7 in one song out of four, always right (.14, in all). That test counts eight songs now. With .14's trees and the new network, 59 % right and 40 % found on the recordings.
+- **Dropped:** smoothing the colour by one semitone (much worse); a line fitted to the treble as reference; the octave trick alone; subtracting the constant background; note profiles filtered by the measured response; other slopes for the overtones (0.6–0.9); averaging the chroma with and without correction; using only the frames that sound; 128 units (same); a gain of 0.5 per note or a parasitic note in 80 % of the songs (worse).
+- **The exam.** Batches 3 and 4 of the bench arrived when the version was finished: nine points more in the eight closed songs. Seen afterwards too, and never used to tune: «Someone Like You», 80 → 88 % (the verse had F♯ major for F♯ minor), «Torn», 87 → 91, «Don't Leave Me This Way», 89 → 89, and «Piano Man», 65 → 63 %: its problem is the metre (`TODO.md`).
+- Tempo, metre and bar line did not change in any recording. The centre of «Violeta» is now Do major (it was Fa major, by a hair): its Fmaj7 over a C pedal is read as Do.
+- **Compression of the private audio.** Opus at 32 kb/s changes up to 12 % of the chords of a song; MP3 at 11,025 Hz, under 1 % at 32 kb/s, and at 24 the means move half a point.
+- `corpus/2026-12-28-3.json` and `corpus/2026-12-29.json` were analysed again from the audio, because `detall` keeps the chroma after the correction. In the older files the sound is as an earlier engine heard it. «Natural Woman» is new (`2026-12-29-2.json`): 89.7 → 93.6 %.
+- New tool: `tools/entrenament/refes.sh` retrains and refits everything in order.
 
 ## .14: the parts, by ear and by hand
 

@@ -8,7 +8,7 @@ M.forEach((s, j) => {
   const r = atzar(7919 * (parseInt(s.id) + 1)), b = s.b, fi = b[b.length - 1][0], t0 = b[0][0] + 8 + r() * Math.max(0, fi - b[0][0] - SEG - 16), i0 = Math.max(0, b.findIndex(x => x[0] >= t0));
   let i1 = i0; while (i1 < b.length && b[i1][0] < b[i0][0] + SEG) i1++;
   const L = i1 - i0; if (L < 16) return;
-  const Y = X.subarray((s.off + i0) * 24, (s.off + i1) * 24), z = D.descodifica(Y, L, T), g = D.fiabilitatGreus(Y, L, T), A = D.barreja(D.provaAcords(Y, L, T.xarxa, false), g, () => D.provaAcords(Y, L, T.xarxa, true));
+  const Y = X.subarray((s.off + i0) * 24, (s.off + i1) * 24), z = D.descodifica(Y, L, T, { triaCentre: false }), g = D.fiabilitatGreus(Y, L, T), A = D.barreja(D.provaAcords(Y, L, T.xarxa, false), g, () => D.provaAcords(Y, L, T.xarxa, true));
   D.dubta(Y, L, A, z.probabilitats.acords, z.acord, z.centre, z.compas, z.fase, (b0, b1, tr) => {
     let n = 0, e = 0; for (let i = b0; i < b1; i++) { const q = b[i0 + i][5]; if (q < 24) { n++; if (q !== z.acord[i]) e++; } }
     if (n) files.push([j, e / n >= 0.5 ? 1 : 0, ...tr, 1]);

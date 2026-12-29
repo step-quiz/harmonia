@@ -5,6 +5,7 @@
 //   → espectre (finestra de 4.096 mostres, salt de 1.024)
 //   → escala logarítmica: 3 bandes per semitò, de MIDI 21 a 104
 //   → afinació (es corregeix fins a mig semitò)
+//   → color: es desfà el que hi posa l'altaveu, que surt de la mateixa gravació
 //   → blanqueig: a cada banda se li resta la mitjana de l'octava i es divideix per la desviació
 //   → notes: mínims quadrats no negatius amb un diccionari de notes i harmònics
 //   → croma d'aguts i de greus (12 + 12)
@@ -83,6 +84,29 @@
     for (var b = 0; b < BANDES; b++) { var m = M[b], s = 0; for (var i = 0; i < m.p.length; i++) s += mag[desde + m.k0 + i] * m.p[i]; y[b] = s; }
   }
 
+  // ── El color de la gravació ──────────────────────────────
+  // Un altaveu petit fa més fortes unes notes i se'n menja d'altres. El de David ressona a Si2 (12 dB), i cada cop de bombo hi sona com un Si: un Re m
+  // semblava un Re. Es corregeix a cegues, sense saber quin altaveu és. El nivell mitjà de cada banda (en dB) és una tendència suau, més les notes de la
+  // cançó, que es repeteixen a cada octava, més el color. Torna el guany de cada banda per desfer-lo. En un disc gairebé no canvia res.
+  // Amb la resposta de l'altaveu mesurada de debò no s'hi guanya més
+  var TENDENCIA = 18, COLOR = 3, DETALL = 1, PES_DETALL = 0.7, MES_FLUIX = -14, MES_FORT = 6;       // amplades en semitons, i límits en dB
+  function suavitza(L, semitons) {
+    var w = semitons * BPS, R = new Float64Array(BANDES), b, i, s, t, p;
+    for (b = 0; b < BANDES; b++) { s = t = 0; for (i = Math.max(-w, -b); i <= w && b + i < BANDES; i++) { p = 0.5 + 0.5 * Math.cos(Math.PI * i / (w + 1)); s += p * L[b + i]; t += p; } R[b] = s / t; }
+    return R;
+  }
+  function color(Y, n, terra) {
+    var L = new Float64Array(BANDES), D = new Float64Array(BANDES), N = new Float64Array(12 * BPS), Q = new Float64Array(12 * BPS), G = new Float64Array(BANDES), b, f, o = 12 * BPS;
+    function banda(midi) { return (midi - MIDI0) * BPS + 1; }
+    for (b = 0; b < BANDES; b++) { for (f = 0; f < n; f++) L[b] += Math.log(Y[f * BANDES + b] + terra); L[b] *= 20 / Math.LN10 / n; }
+    var T = suavitza(L, TENDENCIA), S = suavitza(L, COLOR);
+    for (b = 0; b < BANDES; b++) { D[b] = L[b] - S[b]; if (b >= banda(52) && b <= banda(88)) { N[b % o] += D[b]; Q[b % o]++; } }
+    for (b = 0; b < BANDES; b++) D[b] -= N[b % o] / Q[b % o];                    // el que queda si se'n treu el que es repeteix a cada octava
+    D = suavitza(D, DETALL);
+    for (b = 0; b < BANDES; b++) G[b] = Math.pow(10, Math.max(MES_FLUIX, Math.min(MES_FORT, T[b] - S[b] - (b > banda(34) && b < banda(92) ? PES_DETALL * D[b] : 0))) / 20);
+    return G;
+  }
+
   // Resta la mitjana i divideix per la desviació de les bandes veïnes (±mitja octava)
   var MIG = 18, PES = (function () { var w = []; for (var i = -MIG; i <= MIG; i++) w.push(0.54 + 0.46 * Math.cos(Math.PI * i / MIG)); return w; })();
   function blanqueja(y, z, terra) {
@@ -148,10 +172,10 @@
       if (a) { cx += a * Math.cos(2 * Math.PI * (b - 1) / BPS); cy += a * Math.sin(2 * Math.PI * (b - 1) / BPS); }
     }
     var to = op.afinacio !== undefined ? op.afinacio : Math.atan2(cy, cx) / (2 * Math.PI);
-    M = mapa(to);
+    M = mapa(to); var C = op.color === false ? null : color(Y, n, terra);
     var A = new Float32Array(n * 12), G = new Float32Array(n * 12), nota = new Float64Array(NOTES);
     for (f = 0; f < n; f++) {
-      aBandes(mag, f * kMax, M, y); blanqueja(y, z, terra);
+      aBandes(mag, f * kMax, M, y); if (C) for (b = 0; b < BANDES; b++) y[b] *= C[b]; blanqueja(y, z, terra);
       nnls(z, nota, 12);
       for (i = 0; i < NOTES; i++) if (nota[i] > 0) { k = (MIDI0 + i) % 12; A[f * 12 + k] += nota[i] * PA[i]; G[f * 12 + k] += nota[i] * PG[i]; }
     }

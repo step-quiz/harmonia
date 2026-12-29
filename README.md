@@ -32,7 +32,7 @@ js/youtube.js         IFrame player, URL parsing, title and artist of a video
 js/magatzem.js        localStorage lists and IndexedDB recordings
 js/worker.js          Runs the engine off the main thread and closes after 10 s without work; if the browser refuses it, taller.js runs it in the page
 js/motor/             The engine. No browser APIs: the same files run in Node
-  senyal.js             resampling, FFT, log spectrum, tuning, whitening, NNLS, chroma
+  senyal.js             resampling, FFT, log spectrum, tuning, colour of the recording, whitening, NNLS, chroma
   ritme.js              onset curve, tempo, beat tracking
   descodifica.js        joint Viterbi over (centre, chord); PER_DEFECTE holds every parameter. Bass, suspended chords and stretches of drums too
   taules.js             GENERATED weights and degree tables (tools/entrenament/entrena.py)
@@ -45,6 +45,7 @@ js/motor/             The engine. No browser APIs: the same files run in Node
   json.js               learn JSON: write and read
 corpus/               learn JSON files sent by the owner (chroma and answers, never audio)
 tools/avalua-corpus.js  Accuracy of the current engine on the corpus; with flags, parts and useful duration
+tools/captura.js      Screenshots of the page at phone width with a song (invented, or --audio), page errors and overflow. Needs Playwright and Chrome
 tools/copia-prova.js  Not in use (private test copy)
 tools/entrenament/    Training and evaluation with the McGill Billboard
 tests/                node tests/run-all.js
@@ -84,16 +85,16 @@ The JSON is long (30 kB per song). Offer the download before the copy: with a te
 At most the first 8 minutes (`DURADA_MAX`). A 4-minute song takes 2–3 s on a computer; `motor.trigat` in the JSON says how long on his phone.
 
 1. Mono, 11,025 Hz. STFT 4096/1024 (372 ms, hop 93 ms). 3 bands per semitone, MIDI 21–104. Global tuning from the phase of the 3-band pattern.
-2. Each band minus the local mean (±6 semitones), over the local deviation plus a noise floor. NNLS per frame against 84 notes with 20 partials (0.7^h). Two 12-bin chromas: treble and bass. Same scheme as Mauch & Dixon's NNLS chroma (ISMIR 2010), written from scratch.
+2. **Colour of the recording** (`color`). A small speaker makes some notes louder and swallows others: the owner's rings at B2 (+12 dB), so every kick drum sounded like a Si, and Re m was read as Re. It is undone blindly, with one gain per band for the whole recording (−14 to +6 dB): the mean log level of each band is a smooth trend (±18 semitones), plus the notes of the song, which repeat in every octave, plus the colour. On a record it changes next to nothing, and the measured response of his speaker gives nothing more. Then each band minus the local mean (±6 semitones), over the local deviation plus a noise floor. NNLS per frame against 84 notes with 20 partials (0.7^h). Two 12-bin chromas: treble and bass. Same scheme as Mauch & Dixon's NNLS chroma (ISMIR 2010), written from scratch.
 3. Beats: 36-band flux and autocorrelation give up to five tempos (`ritme.prepara`); Ellis-style dynamic programming tracks each of them (`pulsacions`). Chroma averaged per beat.
    - **Beat or off-beat** (`graelles`, `triaGraella`): below 95 bpm it tracks the subdivision and keeps every other beat, because the tracker slips to the off-beat. Harmony plus 12 × log of the onset strength choose the half. With loud off-beat strumming both halves are close.
    - **Choice of tempo** (`triaTempo`): syncopation makes 4/3 of the tempo look as good as the tempo. Harmony votes between families that are not octaves of each other (`encaix`: with the right grid chords change on the downbeat and no beat holds two chords), plus 8 × log of the onset support; a candidate needs 40 % of the best support. Inside a family (68 or 137) only onsets decide, and the user has «la meitat» and «el doble».
-4. Emission: a small network over the square-rooted, L2-normalised chroma (24 inputs, 96 ReLU units, 3 outputs: major, minor and suspended), applied from each of the 12 roots; softmax over the 36 chords. For the decoder a suspended chord is one more way of playing the major chord of its root: its probability, times e^−1 (`PES_SUSPES`), is added to it, so «Sol sus4», «Fa/Sol» and «Re m7/Sol» go where Sol would go. Run again without bass and blended when the bass cannot be trusted (`fiabilitatGreus`, small speakers).
+4. Emission: a small network over the square-rooted, L2-normalised chroma (48 inputs: the beat and the mean of the whole song, `context`; 96 ReLU units; 3 outputs: major, minor and suspended), applied from each of the 12 roots; softmax over the 36 chords. The mean of the song says which notes are always there (a pedal, a drum with a pitch: not to be believed) and which ones the song uses (that settles a third that hardly sounds), but it pulls into the key the chords that leave it, such as V/ii. So the network looks twice, with and without it, and log-probabilities are mixed, 0.25 for the look with context (`PES_CONTEXT`). For the decoder a suspended chord is one more way of playing the major chord of its root: its probability, times e^−0.5 (`PES_SUSPES`), is added to it, so «Sol sus4», «Fa/Sol» and «Re m7/Sol» go where Sol would go. Run again without bass and blended when the bass cannot be trusted (`fiabilitatGreus`, small speakers).
 5. Beats that look alike during ±4 beats share evidence (`plega`): pop repeats its loop, the voice does not.
 6. Viterbi over 24 centres × 24 triads. Score = chord evidence + `kappa`·centre evidence + degree prior and transitions inside the centre + chance of a change at that position of the bar + fixed cost of modulating. Run once per hypothesis of metre (3 or 4) and phase: the best path decides where the bar starts.
 7. Extra cues for major against relative minor: the first chord (`pesInici`; hence "start recording at the start of a verse or a chorus") and the leading tone (`sensible`, a reward for V→i in minor).
-8. Forward–backward on the winning hypothesis gives the alternatives of each beat. The confidence of a chunk (same chord inside a bar) is 1 − P(error), a logistic regression on ten features (`dubta`): that posterior, the margin of the raw sound evidence, how the strongest bass note fits the chord, position, length. Calibrated on songs the network had not seen; below 0.6 it is a doubt («?»). It marks 12.5 % of the chunks and catches 38 % of the errors; the posterior alone, marking as many, caught 33 % (before .12), because it is sure of itself exactly where grammar overrules sound.
-9. **Probability of the centre** (`dubtaCentre`): conditional logit over the 24 centres (`PES_CENTRE`: four figures of the Viterbi, two of mode, share of time of each degree), fitted on songs the network had not seen (`tools/entrenament/centre.js`). It never changes the proposal: it says when to ask, and between which ones (`dubteCentre` in the result; `motor.pregunta` in the JSON). It asks when P < 0.65, or when the centre is major and the 4-bar groups start on vi (and none on I) or on V (and V hardly ever goes to I): those are La m–Fa–Do–Sol and Sol–Fa–Do. If starting the bar half a bar later scores almost the same (less than 10 apart), the groups are also read from there. Do not use the Viterbi posterior for this: 0.95 means 7 right out of 10.
+8. Forward–backward on the winning hypothesis gives the alternatives of each beat. The confidence of a chunk (same chord inside a bar) is 1 − P(error), a logistic regression on ten features (`dubta`): that posterior, the margin of the raw sound evidence, how the strongest bass note fits the chord, position, length. Calibrated on songs the network had not seen; below 0.6 it is a doubt («?»). It marks 11.7 % of the chunks and catches 37 % of the errors; the posterior alone, marking as many, caught 33 % (before .12), because it is sure of itself exactly where grammar overrules sound.
+9. **Probability of the centre** (`dubtaCentre`): conditional logit over the 24 centres (`PES_CENTRE`: four figures of the Viterbi, two of mode, share of time of each degree), fitted on songs the network had not seen (`tools/entrenament/centre.js`). Two uses. *It chooses the centre*: if the most probable one is not the main centre of the path, it takes its place, unless the path visits it somewhere else (then it is a modulation and nothing is touched). Two times out of three that means a relative minor instead of its major. *It says when to ask*, and between which ones (`dubteCentre` in the result; `motor.pregunta` in the JSON). It asks when P < 0.65, or when the centre is major and the 4-bar groups start on vi (and none on I) or on V (and V hardly ever goes to I): those are La m–Fa–Do–Sol and Sol–Fa–Do. If starting the bar half a bar later scores almost the same (less than 10 apart), the groups are also read from there. Do not use the Viterbi posterior for this: 0.95 means 7 right out of 10.
 10. **Silence at both ends** (`musica`): with only room noise the whitened chroma falls 8 dB or more under the level of the song; inside music it never fell 7 (five whole songs). Beats outside are dropped, so `temps[0]` is where the music starts. A quiet stretch of less than 30 s with 8 s of music on both sides stays in: it may be a drum break.
     **Only drums** (`buits`): bars where nothing has a pitch carry no chord (−1, «—» in the page). Four cues per bar: level of the treble and of the bass chroma against the song's, entropy of the chord posterior, likeness of consecutive beats; logistic weights (`PES_BUIT`, `tools/entrenament/buits.js`) and a two-state Viterbi, so that it takes several bars to start or stop. The stretch must also have the treble 5 dB under the song on average; without that, rap falls in it. The song is then decoded again with those beats muted, so that the drums say nothing about the centre or the chords beside them.
 11. **Parts** (`parts.js`), when there are 8 bars or more:
@@ -118,49 +119,57 @@ Half of the McGill Billboard (445 real songs, 1958–1991) never seen in trainin
 
 | Seconds | Chords | Centre | Both |
 |---|---|---|---|
-| 10 | 80.8 % | 65.9 % | 56.0 % |
-| 15 | 82.1 % | 70.3 % | 60.5 % |
-| 20 | 82.7 % | 73.8 % | 63.4 % |
-| 30 | 83.4 % | 75.4 % | 65.5 % |
-| 45 | 84.2 % | 78.4 % | 68.2 % |
-| 60 | 84.8 % | 80.2 % | 70.3 % |
-| 90 | 84.7 % | 81.3 % | 71.1 % |
+| 10 | 81.4 % | 67.3 % | 57.5 % |
+| 15 | 82.1 % | 70.5 % | 60.9 % |
+| 20 | 83.2 % | 74.7 % | 64.6 % |
+| 30 | 83.8 % | 76.3 % | 66.5 % |
+| 45 | 84.5 % | 79.1 % | 69.2 % |
+| 60 | 85.2 % | 80.7 % | 71.0 % |
+| 90 | 85.1 % | 82.1 % | 72.0 % |
 
-With automatic beats (another tracker's) chords drop by about 3 points.
+The other half, with a network trained on the first one: 82.2 % of the chords and 80.5 % of the centre with 60 s. With automatic beats (another tracker's) chords drop by about 3 points.
 
-**Parts**, 890 whole Billboard songs, annotated bars, weights fitted without the song: 62 % of the cuts at the exact bar and 66 % within one (F-measure); pairs of bars rightly put together or apart, 75 %; names, 66 % of the time. The chart to learn goes from 96 bars to 33 (medians) and its chords, unfolded, are as right as bar by bar (82.2 %). `node tools/entrenament/parts.js avalua`.
+**Parts**, 890 whole Billboard songs, annotated bars, weights fitted without the song: 62 % of the cuts at the exact bar and 66 % within one (F-measure); pairs of bars rightly put together or apart, 75 %; names, 65 % of the time. The chart to learn goes from 96 bars to 32 (medians) and its chords, unfolded, are as right as bar by bar (82.7 %). `node tools/entrenament/parts.js avalua`.
 
-**Sevenths**, on 890 Billboard songs, chords decoded and trees fitted without the song, where the triad is right: 68 % of what it says is what the annotator wrote (dominant 65, maj7 82, minor 69) and it finds 57 % of the sevenths (50, 45, 75). Through invented loudspeakers, 66 and 54 %. In one song out of four, more than 5 % of the time carries one that is not written. `node tools/entrenament/setimes.js avalua`.
+**Sevenths**, on 890 Billboard songs, chords decoded and trees fitted without the song, where the triad is right: 68 % of what it says is what the annotator wrote (dominant 65, maj7 82, minor 68) and it finds 58 % of the sevenths (53, 41, 74). Through invented loudspeakers, 66 and 55 %. In one song out of four, more than 5 % of the time carries one that is not written. `node tools/entrenament/setimes.js avalua`.
 
-**Suspended chords**, same songs and tool (4.5 % of the time, in 43 % of the songs): the root is right 71 % of the time (59 % before .12). 55 % of what it says is annotated as suspended on that root, and it finds 28 %. Of the other 45, 14 are written as the major chord of that root and 7 as the minor one; most of the rest had the wrong root anyway. Musicians hardly agree here either: 27 % in CASD.
+**Suspended chords**, same songs and tool (4.5 % of the time, in 43 % of the songs): 57 % of what it says is annotated as suspended on that root, and it finds 29 %. Most of the rest is written as the plain chord of that root, or had the wrong root anyway. Musicians hardly agree here either: 27 % in CASD.
 
-**Only drums**, same songs, weights fitted without the song: it says so 0.2 % of the time, and 75 % of that is annotated without chord. It finds 41 % of the breaks of 8 bars or more and 26 % of those of 4 or more. More than 4 s wrong in 6 songs of 890. In the owner's fifteen recordings, the end of «Abril» and nothing else.
+**Only drums**, same songs, weights fitted without the song: it says so 0.2 % of the time, and 74 % of that is annotated without chord. It finds 41 % of the breaks of 8 bars or more and 28 % of those of 4 or more. More than 4 s wrong in 6 songs of 890. In the owner's recordings, the end of «Abril» and the last five seconds of two others.
 
 **RWC Popular** (not run since .9: it needs the owner's `rwc100.json.gz`), 93 studio recordings with the engine's own beats, first 120 s, .9: chords 79 % (50 songs) and 81 % (43 songs), tempo right in 91 of 93 (octaves count as right), centre in 31 of 46. By the bass of the chord, on the 50 development songs: root 83 %, 3rd 69 %, 5th 46 %.
 
-**Through a loudspeaker and a microphone**: nine songs, twelve recordings, in `corpus/`; figures with `node tools/avalua-corpus.js --parts`. An external speaker gives 86–98 % of the chords, with a separate recorder app or with the page's own recorder (90 %, one song), except «I Want You Back» (68 %: a chord per beat, and the wrong tempo). The recorder used until 2026-12-28 gave 73 % of one song; the phone's own speaker, 61 % of another. By length of the chord, without that song (.10): 94 % if it lasts a bar or more, 86 % two beats, 74 % one beat.
+**Through a loudspeaker and a microphone**, whole songs that the owner recorded with his phone, against answers that are private (`TODO.md`, «Recordings»):
 
-**Jorge Drexler**, five whole songs through his speaker, never used to tune anything, against a published songbook (`TODO.md`, «Second group»): 87, 82, 81, 76 and 68 % of the chords, 79 % on average. Tempo right in the five, centre in four.
+| Songs | Chords | Roots |
+|---|---|---|
+| **Closed songs of the bench, never heard while the version was made (8)** | **88.9 %** | **89.0 %** |
+| Bench, batch 1: soul and pop, 1960–1971 (5) | 85.5 % | 87.9 % |
+| Bench, batch 2: 1973–2013 (5) | 78.8 % | 84.5 % |
+| Bench, the open ones of batches 3 and 4 (2) | 90.1 % | 91.5 % |
+| Carole King, «Tapestry» (3) | 79.6 % | 84.2 % |
+| Jorge Drexler (5) | 80.2 % | 82.0 % |
+| The 20 open songs | 82.1 % | 85.4 % |
+| The owner's own six, from the files | 80.2 % | 80.8 % |
+| The same six through the measured response of his loudspeaker | 76.3 % | 78.0 % |
 
-**The owner's own songs**, six, from his files and against his scores (`corpus/2026-12-29.json`): 80 % of the chords (68–92 %), below pop because of long solos and pedal notes. Sevenths: 98 % of what it says is right, and it finds 70 %. Suspended chords: 80 and 52 %.
-
-**«Tapestry» (Carole King)**, three songs through his speaker, never used to tune anything, against the Isophonics annotations (`TODO.md`, «Fourth group»): 81, 82 and 80 % of the chords. Suspended chords: 94 % of what it says is right (43 of 46 s) and it finds 69 %, always with the right kind.
+The two groups of the bench were drawn from the same list; the open one is lower because of «I Want You Back» (67 %) and «Piano Man». The version was chosen while looking at the open songs, all but four that arrived later: «Someone Like You» (88 %), «Don't Leave Me This Way» (89 %), «Torn» (91 %) and «Piano Man» (63 %, wrong metre). Tempo or metre are wrong in four of the 26 open songs («I Want You Back», «All of Me», «Piano Man», «Alto el fuego»; `TODO.md`). By length of the chord (.10): 94 % if it lasts a bar or more, 86 % two beats, 74 % one beat. Sevenths, where the triad is right: 82 % of what it says is written there, and it finds 54 %. The page's own recorder and a separate app give the same in the one song compared (91 and 90 %); the phone's own speaker gave 61 % of another.
 
 The centre has a ceiling: loops such as La m–Fa–Do–Sol are heard as major or as minor by different people, and the chords alone do not settle it.
 
-**Where the centre fails.** Same songs, two excerpts of 60 s each; centre = tonic and mode of the excerpt. Last column: if the user always picks well between the centres offered.
+**Where the centre fails.** Both halves of Billboard, two excerpts of 60 s of each song; centre = tonic and mode of the excerpt. Last column: if the user always picks well between the centres offered.
 
-| Kind of song | Excerpts | Right | Asks in | Right after asking |
-|---|---|---|---|---|
-| Major | 704 | 85.7 % | 19.2 % | 88.9 % |
-| Natural minor (V major < 5 % of the time) | 85 | 49.4 % | 36.5 % | 71.8 % |
-| Minor with V major | 47 | 66.0 % | 34.0 % | 83.0 % |
-| Mixolydian (♭VII ≥ 10 %, V < 12 %) | 48 | 52.1 % | 47.9 % | 66.7 % |
-| All | 884 | 79.3 % | 23.2 % | 85.7 % |
+| Kind of song | Excerpts | Path alone | Proposed | Asks in | Right after asking |
+|---|---|---|---|---|---|
+| Major | 1358 | 86.5 % | 85.3 % | 17.8 % | 89.4 % |
+| Natural minor (V major < 5 % of the time) | 213 | 51.2 % | 65.2 % | 31.9 % | 72.8 % |
+| Minor with V major | 95 | 62.1 % | 67.4 % | 28.4 % | 80.0 % |
+| Mixolydian (♭VII ≥ 10 %, V < 12 %) | 101 | 43.5 % | 41.6 % | 51.5 % | 71.3 % |
+| All | 1767 | 78.5 % | 79.5 % | 22.0 % | 85.9 % |
 
-Natural minor is taken for its relative major, and Mixolydian for the major key a 4th up. The owner prefers to be asked rather than to lean towards minor.
+Natural minor is taken for its relative major, and Mixolydian for the major key a 4th up.
 
-**Against other methods**, whole songs, MIREX weighted score (exact 1, fifth 0.5, relative 0.3, parallel 0.2): this engine 87.0; Krumhansl–Kessler profiles with Pearson correlation on the same chroma 81.8 at best (4–6 points below at every length, and worth nothing as an extra feature); Korzeniowski and Widmer's CNN (ISMIR 2018) reports 85.1 on another split, from audio: only a reference.
+**Against other methods**, whole songs, MIREX weighted score (exact 1, fifth 0.5, relative 0.3, parallel 0.2), engine .6: 87.0; Krumhansl–Kessler profiles with Pearson correlation on the same chroma 81.8 at best (4–6 points below at every length, and worth nothing as an extra feature); Korzeniowski and Widmer's CNN (ISMIR 2018) reports 85.1 on another split, from audio: only a reference.
 
 ## Data formats
 

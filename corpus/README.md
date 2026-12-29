@@ -6,7 +6,11 @@ A song may carry `contrast`: his answer was checked against published charts and
 
 `2026-12-28-3.json` was not made by the page: the first five songs of the bench (`TODO.md`), recorded whole with an app, with the chords and parts of McGill Billboard (CC0) fitted to each recording; `contrast` says how, and which chords he decided by ear.
 
-`2026-12-29.json` was not made by the page either: six songs that he wrote, analysed from his MP3 files, with his scores as the answer (`TODO.md`, «Third group»). «—» marks what the score does not cover. Suspended chords go with their root, and the nuance says what they are.
+`2026-12-29-2.json`: «Natural Woman», recorded with an app through his speaker and corrected by him on the page, starting from the proposal of .14; four kinds of places were decided by ear later (`contrast`). A high score there says less than in a song with a published answer.
+
+`2026-12-29.json` was not made by the page either: six songs that he wrote, analysed from his MP3 files, with his scores as the answer (`TODO.md`, «Recordings»). «—» marks what the score does not cover. Suspended chords go with their root, and the nuance says what they are.
+
+**Sound.** `detall` and `croma` keep what the engine heard after `senyal.js`. The three files of 2026-12-28-3, 2026-12-29 and 2026-12-29-2 were analysed again from the audio with .15, which undoes the colour of the recording; the rest are as an older engine heard them, and there is no audio here to repeat them. His recordings are in a private kit (`TODO.md`, «Start here»): with it, whole versions are compared on the sound itself.
 
 When he sends one:
 

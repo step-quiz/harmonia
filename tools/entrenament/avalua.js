@@ -10,7 +10,7 @@ for (const seg of (process.argv.slice(3).length ? process.argv.slice(3) : ['10',
     const r = atzar(7919 * (parseInt(s.id) + 1)), b = s.b, fi = b[b.length - 1][0], t0 = b[0][0] + 8 + r() * Math.max(0, fi - b[0][0] - seg - 16);
     const i0 = Math.max(0, b.findIndex(x => x[0] >= t0)); let i1 = i0; while (i1 < b.length && b[i1][0] < b[i0][0] + seg) i1++;
     if (i1 - i0 < 6) continue;
-    const L = i1 - i0, z = D.descodifica(X.subarray((s.off + i0) * 24, (s.off + i1) * 24), L, T, { confiança: false }); let a = 0, c = 0, g = 0, w = 0, wa = 0;
+    const L = i1 - i0, z = D.descodifica(X.subarray((s.off + i0) * 24, (s.off + i1) * 24), L, T, {}); let a = 0, c = 0, g = 0, w = 0, wa = 0;
     for (let i = 0; i < L; i++) { const y = b[i0 + i], k = z.centre[i] % 12 === y[4]; w += y[1]; if (k) c += y[1]; if (y[5] < 24) { wa += y[1]; if (z.acord[i] === y[5]) { a += y[1]; if (k) g += y[1]; } } }
     if (!wa) continue; n++; A += a / wa; C += c / w; G += g / wa;
   }

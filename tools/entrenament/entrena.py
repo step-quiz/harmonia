@@ -120,20 +120,29 @@ def pesos(S):
     def sg(E): E = E.copy(); E[:, 12:] = 0; return E                      # el joc de pesos per a gravacions sense greus
     return dict(centre=ajusta(ce, yc, 3e-4, 100), centreSG=ajusta(sg(ce), yc, 3e-4, 100), xarxa=xarxa(S))
 
-# ── Acords: una xarxa petita que mira el croma des de cada fonamental (24 entrades girades → NEURONES → major, menor, suspès) i softmax dels 36 ──
-# Descens per gradient (Adam) amb dues dificultats afegides: guanys a l'atzar a cada nota (EQ), perquè el croma del navegador no és el de
-# Chordino, i mostres sense greus (SENSE), perquè la mateixa xarxa serveixi quan un altaveu petit no en fa.
-NEURONES, VOLTES, LOT, EQ, SENSE, L2 = 96, 60, 1024, .35, .2, 1e-3
+# ── Acords: una xarxa petita que mira la pulsació i la mitjana de la cançó des de cada fonamental (24 + 24 entrades girades → NEURONES → major, menor,
+# suspès) i softmax dels 36. Descens per gradient (Adam) amb dificultats afegides, perquè el croma d'una gravació no és el de Chordino:
+#   EQ        guanys a l'atzar a cada nota, a cada mostra
+#   EQ_CANÇO  guanys que duren tota la cançó: els mateixos a la pulsació i a la mitjana. Així aprèn a comparar-les
+#   PARASITA  a la meitat de les cançons, una nota que hi és sempre, sobretot al baix: el bombo en un altaveu que ressona
+#   SENSE     mostres sense greus, perquè serveixi quan un altaveu petit no en fa
+#   SOLA      mostres sense la mitjana de la cançó: el motor la mira de les dues maneres (PES_CONTEXT, a descodifica.js)
+NEURONES, VOLTES, LOT, EQ, EQ_CANÇO, PARASITA, SENSE, SOLA, L2 = 96, 60, 1024, .3, .3, .5, .2, .5, 1e-3
+GIR2 = np.concatenate([GIR, 24 + GIR], axis=1)
 def xarxa(S):
-    X = np.concatenate([s['X'][[b[6] >= 0 for b in s['b']]] for s in S]); y = np.array([b[6] for s in S for b in s['b'] if b[6] >= 0])
-    r = np.random.default_rng(0); n = len(X); I = np.eye(36, dtype=np.float32); d, h = 24, NEURONES
+    hi = [np.array([b[6] >= 0 for b in s['b']]) for s in S]; Z = [s['X'] / (s['X'][:, :12].sum(1, keepdims=True) + 1e-6) for s in S]
+    X = np.concatenate([z[h] for z, h in zip(Z, hi)]); M = np.stack([z.mean(0) for z in Z]); de = np.repeat(np.arange(len(S)), [h.sum() for h in hi]); y = np.array([b[6] for s in S for b in s['b'] if b[6] >= 0])
+    r = np.random.default_rng(0); n = len(X); I = np.eye(36, dtype=np.float32); d, h = 48, NEURONES
     P = [r.normal(0, 1.5 / np.sqrt(d), (d, h)).astype(np.float32), np.zeros(h, np.float32), r.normal(0, .1, (h, 3)).astype(np.float32), np.array([0, 0, -1.5], np.float32)]
     m = [np.zeros_like(x) for x in P]; v = [np.zeros_like(x) for x in P]; t = 0
     for e in range(VOLTES):
         o = r.permutation(n); pas = 1e-3 * (1 + np.cos(np.pi * e / VOLTES)) + 2e-5
+        gc = np.exp(r.normal(0, EQ_CANÇO, (len(S), 24))).astype(np.float32); pn = r.integers(0, 12, len(S)); pf = np.where(r.random(len(S)) < .5, r.uniform(0, PARASITA, len(S)), 0).astype(np.float32)
         for i in range(0, n - LOT + 1, LOT):
-            j = o[i:i + LOT]; F = norma(X[j] * np.exp(r.normal(0, EQ, (LOT, 24))).astype(np.float32)); F[r.random(LOT) < SENSE, 12:] = 0
-            R = F[:, GIR].reshape(-1, d); H = np.maximum(R @ P[0] + P[1], 0); q = (H @ P[2] + P[3]).reshape(LOT, 12, 3).transpose(0, 2, 1).reshape(LOT, 36)
+            j = o[i:i + LOT]; s = de[j]; A = X[j] * gc[s]; C = M[s] * gc[s]; k = np.arange(LOT); p = pn[s]; f = pf[s] * r.uniform(.4, 1.3, LOT).astype(np.float32)
+            A[k, 12 + p] += f * A[:, 12:].max(1); A[k, p] += .5 * f * A[:, :12].max(1); C[k, 12 + p] += .85 * pf[s] * C[:, 12:].max(1); C[k, p] += .43 * pf[s] * C[:, :12].max(1)
+            F = np.concatenate([norma(A * np.exp(r.normal(0, EQ, (LOT, 24))).astype(np.float32)), norma(C)], axis=1); g = r.random(LOT) < SENSE; F[g, 12:24] = 0; F[g, 36:] = 0; F[r.random(LOT) < SOLA, 24:] = 0
+            R = F[:, GIR2].reshape(-1, d); H = np.maximum(R @ P[0] + P[1], 0); q = (H @ P[2] + P[3]).reshape(LOT, 12, 3).transpose(0, 2, 1).reshape(LOT, 36)
             q = np.exp(q - q.max(1, keepdims=True)); q /= q.sum(1, keepdims=True); g = ((q - I[y[j]]) / LOT).reshape(LOT, 3, 12).transpose(0, 2, 1).reshape(-1, 3).astype(np.float32); gh = (g @ P[2].T) * (H > 0)
             t += 1
             for k, G in enumerate([R.T @ gh, gh.sum(0), H.T @ g, g.sum(0)]):
@@ -199,7 +208,7 @@ def main():
         for s in P: M.append(dict(titol=s['titol'], artista=s['artista'], id=s['id'], off=off, b=s['b'])); off += len(s['b'])
         np.concatenate([s['X'] for s in P]).tofile(d + '/croma.f32'); json.dump(M, open(d + '/cancons.json', 'w')); print('exportades', len(P), 'cançons a', d); return
     T = pesos(S); T['baix'] = pesosBaix(S); T['graus'] = graus(S); T = arrodoneix(T, 2)
-    cap = '// GENERAT per tools/entrenament/entrena.py: no l\'editis a mà.\n// centre: [major, menor] × (12 pesos d\'aguts, 12 de greus, 1 constant), des de la tònica. SG: sense greus.\n// xarxa: acords. w[entrada][neurona], b[neurona], v[neurona][major, menor, suspès], c[major, menor, suspès]; 24 entrades des de la fonamental: 12 d\'aguts i 12 de greus.\n// baix: [fonamental, tercera, quinta] × (24 trets, 24 trets si és menor, constant, menor).\n// graus (logaritmes de probabilitat): ini[mode][grau], primer[mode][grau], tr[mode][de][a]; grau = semitons des de la tònica + 12·(acord menor).\n'
+    cap = '// GENERAT per tools/entrenament/entrena.py: no l\'editis a mà.\n// centre: [major, menor] × (12 pesos d\'aguts, 12 de greus, 1 constant), des de la tònica. SG: sense greus.\n// xarxa: acords. w[entrada][neurona], b[neurona], v[neurona][major, menor, suspès], c[major, menor, suspès]; 48 entrades des de la fonamental: 12 d\'aguts i 12 de greus de la pulsació, i els mateixos de la mitjana de la cançó.\n// baix: [fonamental, tercera, quinta] × (24 trets, 24 trets si és menor, constant, menor).\n// graus (logaritmes de probabilitat): ini[mode][grau], primer[mode][grau], tr[mode][de][a]; grau = semitons des de la tònica + 12·(acord menor).\n'
     js = cap + '(function (arrel) {\n  var TAULES = ' + json.dumps(T, separators=(',', ':')).replace('"graus"', '\n"graus"').replace('"baix"', '\n"baix"').replace('"xarxa"', '\n"xarxa"').replace('"tr"', '\n"tr"').replace(']],"', ']],\n"') + ';\n  if (typeof module !== \'undefined\' && module.exports) module.exports = TAULES;\n  else (arrel.HARMONIA = arrel.HARMONIA || {}).taules = TAULES;\n})(typeof self !== \'undefined\' ? self : this);\n'
     open(os.path.join(ARREL, 'js', 'motor', 'taules.js'), 'w').write(js); print('escrit js/motor/taules.js', len(js), 'caràcters')
 if __name__ == '__main__': main()

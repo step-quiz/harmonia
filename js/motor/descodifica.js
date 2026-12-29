@@ -44,21 +44,44 @@
     for (i = 0; i < 12; i++) sor[posicio + i] /= s;
   }
 
+  // La mitjana de la cançó sencera, sense les pulsacions callades: cada una, portada al mateix volum
+  function context(X, T) {
+    var M = new Float64Array(24), R = new Float32Array(24), t, k, s, n = 0;
+    for (t = 0; t < T; t++) { s = 0; for (k = 0; k < 12; k++) s += X[t * 24 + k]; if (s < 1e-6) continue; n++; for (k = 0; k < 24; k++) M[k] += X[t * 24 + k] / s; }
+    for (k = 0; k < 24; k++) M[k] /= n || 1;
+    normalitza(M, 0, R, 0); normalitza(M, 12, R, 12); return R;
+  }
+
   // log P(acord | croma) per a cada pulsació. X: T×24 (12 aguts, 12 greus), Do = 0.
-  // La mateixa xarxa mira el croma des de cada una de les 12 fonamentals: 24 entrades, N.b.length neurones i 3 sortides (major, menor, suspès).
-  // Aprèn el que un model lineal no pot dir: «si el baix diu La♭, no et creguis la nota que canta la veu».
+  // La mateixa xarxa mira el croma des de cada una de les 12 fonamentals: 48 entrades (la pulsació i la mitjana de la cançó), N.b.length neurones i 3
+  // sortides (major, menor, suspès). Aprèn el que un model lineal no pot dir: «si el baix diu La♭, no et creguis la nota que canta la veu».
+  // El context diu quines notes hi són sempre (i no se les creu) i quines fa servir la cançó (i decideix la tercera quan no es veu clara), però empeny cap
+  // al to els acords que en surten, com un V/ii. Per això es mira dues vegades, amb context i sense, i el context només pesa PES_CONTEXT.
   // Un suspès és una altra manera de fer l'acord major de la mateixa fonamental: Sol sus4 i Fa/Sol van allà on aniria Sol. Hi pesa PES_SUSPES (logaritme):
   // amb 0 troba més suspesos i espatlla més tríades. sus (T×12), si es dona, s'omple amb quant més probable és el suspès que el major (logaritme)
-  var PES_SUSPES = -1;
+  var PES_SUSPES = -0.5, PES_CONTEXT = 0.25;
   function provaAcords(X, T, N, senseGreus, sus) {
-    var F = new Float32Array(24), L = new Float64Array(T * 24), h = N.b.length, S = new Float64Array(h), t, r, f, i, x, w, m, z, k, a, b, c;
+    var amb = passada(X, T, N, senseGreus, context(X, T), sus), altre = sus && new Float64Array(T * 12), sol = passada(X, T, N, senseGreus, null, altre), w = PES_CONTEXT, t, k, z;
+    for (t = 0; t < T; t++) {
+      z = 0; for (k = 0; k < 24; k++) z += Math.exp(amb[t * 24 + k] = w * amb[t * 24 + k] + (1 - w) * sol[t * 24 + k]);
+      z = Math.log(z); for (k = 0; k < 24; k++) amb[t * 24 + k] -= z;
+      if (sus) for (k = 0; k < 12; k++) sus[t * 12 + k] = w * sus[t * 12 + k] + (1 - w) * altre[t * 12 + k];
+    }
+    return amb;
+  }
+  // M: la mitjana de la cançó, o null
+  function passada(X, T, N, senseGreus, M, sus) {
+    var F = new Float32Array(24), L = new Float64Array(T * 24), h = N.b.length, S = new Float64Array(h), B = [], t, r, f, i, x, w, m, z, k, a, b, c;
+    function gira(f, r) { return f < 12 ? (f + r) % 12 : 12 + (f + r) % 12; }
+    // el que hi posa el context és igual a totes les pulsacions
+    for (r = 0; r < 12; r++) { B.push(Float64Array.from(N.b)); if (M) for (f = 0; f < (senseGreus ? 12 : 24); f++) for (x = M[gira(f, r)], w = N.w[24 + f], i = 0; i < h; i++) B[r][i] += x * w[i]; }
     for (t = 0; t < T; t++) {
       normalitza(X, t * 24, F, 0); normalitza(X, t * 24 + 12, F, 12);
       if (senseGreus) for (f = 12; f < 24; f++) F[f] = 0;
       m = -1e9;
       for (r = 0; r < 12; r++) {
-        for (i = 0; i < h; i++) S[i] = N.b[i];
-        for (f = 0; f < 24; f++) { x = F[f < 12 ? (f + r) % 12 : 12 + (f + r) % 12]; if (x) { w = N.w[f]; for (i = 0; i < h; i++) S[i] += x * w[i]; } }
+        S.set(B[r]);
+        for (f = 0; f < 24; f++) { x = F[gira(f, r)]; if (x) { w = N.w[f]; for (i = 0; i < h; i++) S[i] += x * w[i]; } }
         a = N.c[0]; b = N.c[1]; c = N.c[2]; for (i = 0; i < h; i++) if (S[i] > 0) { a += S[i] * N.v[i][0]; b += S[i] * N.v[i][1]; c += S[i] * N.v[i][2]; }
         if (sus) sus[t * 12 + r] = c - a;
         c += PES_SUSPES; z = Math.max(a, c); a = z + Math.log(Math.exp(a - z) + Math.exp(c - z));
@@ -254,7 +277,8 @@
       // Amb dos acords per compàs, començar-lo mig compàs més tard sona gairebé igual: si la nota és semblant, també es mira així
       var rival = -1; if (millor.n === 4) tots.forEach(function (h) { if (h[0] === 4 && h[1] === (millor.fase + 2) % 4 && millor.punts - h[2] < 10) rival = h[1]; });
       var un = {}; for (i in p) un[i] = p[i]; un.modula = 1e9;
-      dc = dubtaCentre(viterbi(L, K, T, TA, un, millor.n, millor.fase).perCentre, pCentre, centre, acord, T, millor.n, millor.fase, rival);
+      dc = dubtaCentre(viterbi(L, K, T, TA, un, millor.n, millor.fase).perCentre, pCentre, centre, acord, T, millor.n, millor.fase, rival, p.triaCentre !== false);
+      if (dc.canvia) for (t = 0; t < T; t++) if (centre[t] === dc.canvia[0]) centre[t] = dc.canvia[1];
     }
     return { centre: centre, acord: acord, prova: sola, seguretat: seg, pCentre: dc ? dc.p : pCentre, dubteCentre: dc ? dc.altres : [], tretsCentre: dc && dc.trets, probabilitats: pr, compas: millor.n, fase: millor.fase, punts: millor.punts, greus: g, hipotesis: tots };
   }
@@ -274,7 +298,7 @@
   // Probabilitat que un tros (el mateix acord dins d'un compàs) sigui un error. Regressió logística sobre 10 trets, ajustada amb cançons
   // que la xarxa no havia vist (tools/entrenament/dubtes.js). Troba força més errors que la probabilitat del Viterbi sola, que es refia
   // massa de la gramàtica: allà on la veu i el baix es contradiuen, posa el I i n'està segura.
-  var PES_DUBTE = [-0.341, -0.599, 0.111, -0.533, -0.389, -0.258, 0.293, 0.26, 0.422, -0.173, 0.083];
+  var PES_DUBTE = [-0.283, -0.662, 0.137, -0.576, -0.446, -0.27, 0.316, 0.125, 0.461, -0.157, 0.214];
   function dubta(X, T, L, P, acord, centre, n, fase, fes) {
     var B = new Float64Array(12), A = new Float64Array(24), b0 = 0, i, b, k, m, m2, p, d, e, x, a, tr, s;
     function talla(v) { return Math.max(-5, Math.min(5, v)); }
@@ -296,10 +320,10 @@
   // (tools/entrenament/centre.js). La del Viterbi sola enganya: quan deia 0,99, l'encertava 9 vegades de cada 10; quan deia 0,95, 7.
   // Trets de cada candidat: 4 del Viterbi, 2 de mode i quina part del temps sona cada grau (9 si és major i 9 si és menor:
   // I ii iii IV V vi ♭VII iv altres, i III iv IV v V VI VII altres).
-  var PES_CENTRE = [0.0072, 0.1057, 0.3043, 0.6371, -0.3036, 0.155, 3.2537, 3.9933, 3.9557, 0.5499, 0.3655, 1.8739, -1.6004, 2.2852, 0.1689, 6.8961, 1.3314, 0.8595, 0.0273, -1.933, -0.526, -0.7033, -2.281, -0.4107];
+  var PES_CENTRE = [0.0073, 0.1078, 0.2897, 0.6337, -0.3162, 0.1382, 3.1053, 4.0774, 4.0948, 0.5217, 0.5297, 2.2871, -1.6173, 3.1721, 0.157, 7.0584, 0.8936, 1.1894, 0.3441, -1.8638, -0.3263, -0.6979, -2.3481, -0.4391];
   var LLINDAR_CENTRE = 0.65;
   var GRAUS_MAJOR = { 0: 0, 14: 1, 16: 2, 5: 3, 7: 4, 21: 5, 10: 6, 17: 7 }, GRAUS_MENOR = { 12: 0, 3: 1, 17: 2, 5: 3, 19: 4, 7: 5, 8: 6, 10: 7 };
-  function dubtaCentre(perCentre, P, centre, acord, T, n, fase, rival) {
+  function dubtaCentre(perCentre, P, centre, acord, T, n, fase, rival, tria) {
     var d = new Float64Array(24), h = new Float64Array(24), p = new Float64Array(24), tr = [], t, k, a, j, x, m = -1e18, z = 0, e = 0, rT = Math.sqrt(T), altres = [], s = 0;
     for (t = 0; t < T; t++) { d[acord[t]] += 1 / T; h[centre[t]] += 1 / T; }
     for (k = 0; k < 24; k++) { if (perCentre[k] > m) m = perCentre[k]; if (h[k] > h[e]) e = k; }
@@ -313,8 +337,10 @@
     // La segona és el bucle La m–Fa–Do–Sol (Do major o La menor?) i el Sol–Fa–Do (Do major o Sol major?): el corpus, que és
     // del 1958 al 1991, en té pocs, i la probabilitat sola no els veu. Quan hi són, el motor només encerta cap a la meitat.
     a = comencaPer(e, acord, T, n, fase); if (a < 0 && rival >= 0) a = comencaPer(e, acord, T, n, rival); if (a >= 0) altres.push(a);
+    // El centre del camí, el canvia el més probable, si no surt enlloc més de la cançó: si hi surt, és una modulació i es deixa com està
+    var canvia = null; j = p.indexOf(Math.max.apply(null, p)); if (tria && j !== e && !h[j]) { canvia = [e, j]; altres = a >= 0 ? [e] : []; e = j; }
     if (p[e] < LLINDAR_CENTRE) { s = -1; for (k = 0; k < 24; k++) if (k !== e && (s < 0 || p[k] > p[s])) s = k; if (altres.indexOf(s) < 0) altres.push(s); }
-    return { p: p, altres: altres, trets: tr };
+    return { p: p, altres: altres, trets: tr, canvia: canvia };
   }
   // Per quin acord comencen els grups de 4 compassos (des del primer compàs sencer) d'un centre major e, si això fa dubtar; si no, −1.
   //   el vi, si comença la meitat o més dels grups i cap no comença pel I
@@ -343,7 +369,7 @@
   // compàs) } · greus: 0–1, si són de fiar
   // Es mira a cada tros (el mateix acord dins d'un compàs) si la xarxa hi troba el suspès prou probable. Un compàs només es parteix per la meitat
   // quan les dues són ben diferents (La sus4 – La). Torna, de cada pulsació, '', 'sus4' o '11': Fa/Sol i Re m7/Sol són Sol11, i es coneixen perquè hi
-  // sona la sèptima, de mitjana a tota la cançó. A Billboard, el 55 % dels que diu hi estan anotats, i en troba el 28 %; a «Tapestry», el 94 i el 69 %
+  // sona la sèptima, de mitjana a tota la cançó. A Billboard, el 57 % dels que diu hi estan anotats, i en troba el 29 %
   var LLINDAR_SUSPES = -1, MEITATS_SUSPES = 3.5, SETIMA_SUSPES = 0.28;
   function suspesos(d, greus, taules) {
     var T = d.L, ac = d.acord, S = new Float64Array(T * 12), Z = new Float64Array(T * 12), F = new Float32Array(12), N = {}, R = [], b0 = 0, i;
@@ -365,7 +391,7 @@
   // (entropia) i com s'assemblen les pulsacions seguides. Una regressió logística diu com de probable és, i un tros només s'obre o es tanca si val la pena.
   // Es diu poques vegades i segur: a Billboard, 3 de cada 4 segons que diu no porten acord, i troba 4 de cada 10 trossos de vuit compassos o més. El rap,
   // que deixa la xarxa igual d'indecisa, hi cauria si no es demanés que els aguts baixin (AGUTS_BUIT). Ajust: tools/entrenament/buits.js
-  var PES_BUIT = [-0.072, -0.365, 3.065, 4.3, -12.6], CANVI_BUIT = 4, AGUTS_BUIT = -5;
+  var PES_BUIT = [-0.082, -0.378, 2.97, 4.468, -12.47], CANVI_BUIT = 4, AGUTS_BUIT = -5;
   function tretsBuits(d) {
     var L = d.L, F = new Float32Array(L * 24), M = [new Float64Array(L), new Float64Array(L)], R = [], t, k, z, b0 = 0;
     for (t = 0; t < L; t++) for (z = 0; z < 2; z++) { normalitza(d.X, t * 24 + 12 * z, F, t * 24 + 12 * z); for (k = 0; k < 12; k++) M[z][t] = Math.max(M[z][t], d.X[t * 24 + 12 * z + k]); }

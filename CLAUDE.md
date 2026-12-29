@@ -44,7 +44,7 @@ Rules of this repository:
 
 - **One step at a time, with the owner deciding.** He asked for "step by step and always human in the loop": finish the current step of `TODO.md`, show it, and wait.
 - He knows music, mathematics and algorithms: explain neither harmony nor Viterbi to him. He asks for opinions and expects a reasoned one.
-- Never commit audio, nor any data copied from Hooktheory/TheoryTab (its terms forbid copying it and using it to train or evaluate models).
+- Never commit audio, nor any data copied from Hooktheory/TheoryTab (its terms forbid copying it and using it to train or evaluate models), nor anything from the owner's private kit of recordings and answers (`TODO.md`, «Start here»): only figures.
 - Any change that alters results: bump `VERSIO` in `js/motor/analisi.js`, run the tests and `node tools/avalua-corpus.js`, and give him the numbers before and after. Add the version to `changes.md`. If a change helps one song and hurts the average, do not ship it.
 - Texts that users read follow the skill `estil-textos-mates` (second person singular, no generic masculine, no exam vocabulary). He reviews them.
 - No variable or function may be called `claude` (owner's rule for every page). The site is the only copy: do not publish it as an artifact again unless he asks.
