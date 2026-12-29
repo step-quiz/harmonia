@@ -1,6 +1,6 @@
 # Harmonia
 
-Finds the harmony of a pop song from a 30–60 s recording: tonal centre, chord of every beat as a scale degree, and harmonic rhythm. Static HTML + CSS + JavaScript, no build, no server, no libraries. Audio never leaves the device. Published at <https://harmonia.step-quiz.net>.
+Estimates tonal centre, beat-level scale degrees, harmonic rhythm and recurring sections from a recording. Short excerpts work for harmony. A local file can cover up to 360 s for song form. Static HTML + CSS + JavaScript, no build, no server, no libraries. Audio never leaves the device. Published at <https://harmonia.step-quiz.net>.
 
 > Written for an AI assistant that starts cold. Order: `CLAUDE.md` (rules) → this file (map, engine, formats) → `TODO.md` (closed decisions, next steps). Everything the user sees is in Catalan.
 
@@ -19,11 +19,17 @@ Finds the harmony of a pop song from a 30–60 s recording: tonal centre, chord 
 
 ```
 index.html            Shell; js/app.js draws everything inside <main>
-style.css             All styles. Neutral on purpose: colour only means harmony
+style.css             Base styles. Neutral on purpose: colour only means harmony
 js/app.js             Mode routing, landing page, ?solution=1
 js/learn.js           ?learn=1
 js/editor.js          Shared by both: the whole proposal at once (centre, bars, chords) and its review
 js/taller.js          Its parts: audio sources, worker calls, player, sheet to correct a bar, one-by-one doubts, bar adjustments
+js/forma/             Form analysis and compact view shared by the two editors
+  detector.js           Chroma features, boosted trees, boundary selection and repeat alignment
+  model.js              GENERATED form classifier, loaded asynchronously in the editors only
+  patrons.js            Reversible chord projection including exact loops and variant bars
+  estat.js              Grid identity, machine partitions, local edits, labels and cursor mapping
+  vista.js, mapa.css    Part selection, playback, review, grouping and original grid switch
 js/graella.js         The chord chart: 4 bars per row, cursor, differences
 js/colors.js          Degree colours: default palette, editable legend, on/off
 js/so.js              Microphone, file decoding, WAV, chord and click synthesis, mix
@@ -42,6 +48,7 @@ corpus/               learn JSON files sent by the owner (chroma and answers, ne
 tools/avalua-corpus.js  Replay with exact grid overlap, reference provenance and historical curves
 tools/copia-prova.js  Built the private test copy (artifact). Not in use since 2026-12-27.6
 tools/entrenament/    Training and evaluation with the McGill Billboard
+tools/mapa/           Form export and grouped validation (offline dependencies in its README)
 tests/                node tests/run-all.js
 ```
 
@@ -53,9 +60,18 @@ The owner's rule: **the site proposes everything first; he confirms, corrects or
 2. «Repassa la proposta» asks only what is still open, one sheet each, bars first, because the centre and the chords depend on them: centre (plays 8 s that end on a tonic chord, then the chord alone; another centre asks the same question again; when the engine doubts, `fullTriaCentre` asks «Do major o La menor?» instead of proposing one, and the fact on top shows the question too), bars (plays the click; if they are wrong, the user taps the first beat of a few bars with a finger, or picks another tempo), doubts one by one with the engine's alternatives. Doubts that sound alike (correlation of their chroma > 0.8, same chord, same length and same strongest bass note) are asked once.
 3. Any bar can be tapped: beats, chord, nuance (7, maj7, sus4, 11, add9; «Si♭/Do» is read as Do11), bass (3rd or 5th), free text («V7/ii», «Fa♯ m7»), change of centre from there on. A new chord gets its bass proposed again (`T.baix`), so re-picking a chord for the whole bar does not lose an inversion.
 4. Other bars or tempo: the engine runs again with `op` (options of `analitza`: `ppm`, `meitat`, `compassos`, `fase`, or `uns`, the tapped instants). Moving the bar line after corrections only moves it; changing metre or tempo after corrections warns first.
-5. Learn mode only: the song is saved as a draft at once, with its audio. «Confirma-ho i desa» scores the engine against the answer and queues the duration curve, which runs on a worker of its own and resumes by itself if the page was closed (`mesura` in `learn.js`). Only confirmed songs go into the JSON. A song saved as it came out is «sense repassar» (`E.repassada`): no duration curve, no accuracy on show, and a later «Torna a analitzar-les totes» replaces it with the new proposal, because its answer was only the old one.
+5. Learn mode only: the song is saved as a draft at once, with its audio. «Confirma-ho i desa» scores the engine against the answer and queues the duration curve, which runs on a worker of its own and resumes by itself if the page was closed (`mesura` in `learn.js`). Only confirmed songs go into the JSON. A song saved as it came out is «sense repassar» (`E.repassada`): no duration curve, no accuracy on show, and a later «Torna a analitzar-les totes» replaces the untouched proposal unless the user edited the form. Preserve the original chart when reviewed form boundaries depend on it.
 
 `primer` keeps metre, tempo and centre of the first proposal, and `revisio` what he did with it: without them, a song whose bars he had to fix would look like a success.
+
+## Form and playback (006, engine 2026-12-29.1)
+
+Both editors default to the compact view from three complete bars. «Tots els compassos» opens the original editor. Select an occurrence in «Mapa de parts» to review its role or change its boundaries. A pattern may serve several roles. A prime marks a variant. A question mark on a section means its name is pending. A question mark on a chord retains the original harmonic uncertainty semantics.
+
+- File decoding offers a choice above the original limits (90 s solution, 120 s learn). The long path analyses up to 360 s. `retallat` flags a truncated file. Microphone and video capture limits are unchanged. Long imports still require browser memory to decode the input.
+- «Ajusta les parts» supports split, join, shared boundary shift, separate sheet and switching between initial and repeat-aligned cuts. Undo is session-local. A changed span loses its old role. A changed bar grid invalidates the partition. No form action confirms the harmony.
+- The player uses the selected recording interval and mix. It supports a section, a bar, beat pairs in 4/4 and individual beats in 3/4. The player reports the actual bar and beat while highlighting the corresponding displayed cell. On reopening a saved solution only synthesized chords are available.
+- [Implementation, evaluation and replay](tools/mapa/README.md) document the grouped benchmark, its limitations and the independent review fields. The chord decoder and its weights are unchanged from 2026-12-27.8.
 
 ## Engine
 
@@ -115,6 +131,8 @@ Natural minor is taken for its relative major, and Mixolydian for the major key 
 ## Data formats
 
 Piece (in memory and in `localStorage`): `{ temps: [L+1 s], acord: [L], centre: [L], matis: [L strings], baix: [L], seguretat: [L], compas: 3|4, fase }`; `matis` and `baix` are missing in pieces saved before 2026-12-27.2 (`H.editor.completa` adds them); `fase` is the position in the bar of beat 0. Learn JSON: header of `js/motor/json.js`. The result of the engine also carries `ppm` and `meitat` (to rebuild the same grid) and `tempos` (the other candidates). Chroma: 12 characters per beat, 3 bits per value (`empaqueta`); decoding from it gives the same accuracy. `detall` (learn JSON, since .7; `detalla`, `desdetalla` in `analisi.js`) is the chroma of every frame plus the onset curve, 240 characters per second: `analitza(desdetalla(d))` repeats the whole analysis, tempo included, without the audio, which cannot be rebuilt from it.
+
+The two local lists and `harmonia-learn/1` accept optional song-level `forma` and `retallat`. The current partition is `forma.ordre`. Only a row's `nom` records a human role. Preserve `rol` as a prediction and keep form review out of harmonic scoring. Legacy entries without chroma can still be split and labelled manually.
 
 | Browser key | Contents |
 |---|---|

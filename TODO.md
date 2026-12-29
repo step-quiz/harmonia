@@ -44,7 +44,13 @@ The odd songs have now been used once as a test: do not tune on them.
 
 ## Offline experiment 003 (2026-12-28) · engine unchanged
 
-See [paired results and replay](tools/greus/README.md). Local continuous bass weighting before pooling improved some inversion strata but reduced overall triad accuracy by 0.24 / 0.20 points at 30 / 60 s. A separate auxiliary inversion loss gave no reliable degree gain. Keep the 002 control. The next proposed check is a missed change on beat three of an otherwise confident four-beat chord, with the owner reviewing any suggested split. No approval to change the UI is implied.
+Pack 003 includes the paired results and replay in `tools/greus/README.md`. Local continuous bass weighting before pooling improved some inversion strata but reduced overall triad accuracy by 0.24 / 0.20 points at 30 / 60 s. A separate auxiliary inversion loss gave no reliable degree gain. Keep the 002 control. The next proposed check is a missed change on beat three of an otherwise confident four-beat chord, with the owner reviewing any suggested split. No approval to change the UI is implied.
+
+## Song form · prototype 005 and editor integration 006 (2026-12-29)
+
+- [x] Add an independent, editable song map to both editors. Keep one card per harmonic pattern, display changed bars, preserve the original grid and allow occurrence-specific listening. See [the form contract](tools/mapa/README.md). The earlier numbered roadmap item on second voices remains open.
+- [ ] Verify on the branch Preview with the owner. Check an actual phone, a long file, half-bar replay against the original, repeated sections with different words and reopening saved edits. Collect corrections to boundaries separately from function names. Repeated harmony alone cannot establish verse or chorus.
+- [ ] Evaluate on new recordings with human-reviewed bar lines, boundaries and roles before changing thresholds. No automatic chord, bass or section label propagation. Keep unreviewed names pending.
 
 ## Never checked
 

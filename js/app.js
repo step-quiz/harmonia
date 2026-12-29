@@ -19,14 +19,14 @@
 
   // ── ?solution=1 ──────────────────────────────────────────
   function solucio() {
-    P.innerHTML = '<h1>Quina harmonia té aquesta cançó?</h1><p>Grava\'n uns 45 segons, des que comença una estrofa o una tornada. El web et proposarà el centre tonal i el grau de cada compàs, i tu ho podràs corregir.</p><div id="font"></div><div id="resultat"></div><div id="llista"></div>';
+    P.innerHTML = '<h1>Quina harmonia té aquesta cançó?</h1><p>Grava\'n uns 45 segons, des que comença una estrofa o una tornada. Amb un fitxer pots estudiar fins a sis minuts. Veuràs les parts que es repeteixen i podràs corregir els acords de cada passada.</p><div id="font"></div><div id="resultat"></div><div id="llista"></div>';
     var res = document.getElementById('resultat'), lli = document.getElementById('llista'), ed = null;
     T.font(document.getElementById('font'), { max: 90, bo: 45, te: function (g) {
       if (ed) ed.treu(); ed = null; res.innerHTML = '<p class="ajuda" role="status">Analitzant…</p>';
-      T.analitza(g, {}).then(function (r) { obre({ id: Date.now().toString(36), titol: '', quan: new Date().toISOString(), resultat: r }, g); desa(actual); }).catch(function () { res.innerHTML = '<p class="avis" role="alert">L\'anàlisi ha fallat. Torna-ho a provar amb una altra gravació.</p>'; });
+      T.analitza(g, {}).then(function (r) { obre({ id: Date.now().toString(36), titol: '', quan: new Date().toISOString(), resultat: r, retallat: !!g.retallat }, g); desa(actual); }).catch(function () { res.innerHTML = '<p class="avis" role="alert">L\'anàlisi ha fallat. Torna-ho a provar amb una altra gravació.</p>'; });
     } });
     var actual = null;
-    function desa(c) { var L = M.llista(CLAU).filter(function (x) { return x.id !== c.id; }); L.unshift({ id: c.id, titol: c.titol, quan: c.quan, peça: c.peça, revisio: c.revisio }); M.desaLlista(CLAU, L.slice(0, 60)); pintaLlista(); }
+    function desa(c) { var L = M.llista(CLAU).filter(function (x) { return x.id !== c.id; }); L.unshift({ id: c.id, titol: c.titol, quan: c.quan, peça: c.peça, revisio: c.revisio, forma: c.forma, retallat: c.retallat }); M.desaLlista(CLAU, L.slice(0, 60)); pintaLlista(); }
     function nom(c) { var d = new Date(c.quan); return c.titol || 'Cançó del ' + d.getDate() + '/' + (d.getMonth() + 1) + ', ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
     function pintaLlista() {
       var L = M.llista(CLAU); lli.innerHTML = L.length ? '<h2>Les teves cançons</h2><ul class="llista"></ul><p class="ajuda">Es desen en aquest navegador i enlloc més.</p>' : '';
@@ -40,6 +40,15 @@
   }
 
   H.app = { principal: P, rotul: rotul };
+  // Only the two editors need the form classifier. A failed download leaves a usable chart.
+  if (fixat === 'learn' || fixat === 'solution' || q.get('learn') === '1' || q.get('solution') === '1') {
+    H.formaCarregada = new Promise(function (done) {
+      var tag = document.createElement('script');
+      tag.onload = tag.onerror = function () { done(); };
+      tag.src = 'js/forma/model.js';
+      document.head.appendChild(tag);
+    });
+  }
   if (fixat === 'learn' || q.get('learn') === '1') { ['js/motor/json.js', 'js/motor/analisi.js', 'js/learn.js'].reduce(function (a, u) { return a.then(function () { return new Promise(function (si) { var s = document.createElement('script'); s.src = u; s.onload = si; document.body.appendChild(s); }); }); }, Promise.resolve()).then(function () { H.learn(); }); }
   else if (fixat === 'solution' || q.get('solution') === '1') solucio();
   else portada();

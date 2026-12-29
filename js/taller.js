@@ -91,7 +91,20 @@
     s.querySelector('[data-q=micro]').addEventListener('click', function () { feina.innerHTML = ''; panell({ quan: function (ja) { ja(); }, fi: function (g) { g.origen = 'micro'; lliura(g); } }); });
     s.querySelector('input[type=file]').addEventListener('change', function () {
       var f = this.files[0]; this.value = ''; if (!f) return; feina.innerHTML = '<p class="ajuda">Llegint el fitxer…</p>';
-      H.so.fitxer(f, op.max).then(function (g) { g.origen = 'fitxer'; g.nom = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(); lliura(g); }).catch(function () { avis('Aquest fitxer no es pot llegir. Prova-ho amb un MP3, un M4A o un WAV.'); });
+      tria.hidden = true;
+      H.so.fitxer(f, 360).then(function (g) {
+        g.origen = 'fitxer'; g.nom = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        if (g.mostres.length <= op.max * g.freq) return lliura(g);
+        var choice = crea('<div><p></p><div class="fila"><button class="gros" type="button" data-q="llarg"></button><button type="button" data-q="curt"></button><button type="button" class="enllac" data-q="cancela">Cancel·la</button></div></div>');
+        feina.innerHTML = ''; feina.appendChild(choice);
+        choice.querySelector('p').textContent = g.retallat ? 'El fitxer supera els sis minuts. Tria quin fragment vols analitzar.' : 'Pots veure totes les parts de la cançó o analitzar només el començament.';
+        var llarg = choice.querySelector('[data-q=llarg]'), curt = choice.querySelector('[data-q=curt]');
+        llarg.textContent = g.retallat ? 'Primers 6 minuts' : 'Cançó sencera · ' + Y.rellotge(g.mostres.length / g.freq);
+        curt.textContent = 'Primers ' + op.max + ' s';
+        llarg.onclick = function () { lliura(g); };
+        curt.onclick = function () { g.mostres = g.mostres.slice(0, op.max * g.freq); g.retallat = true; lliura(g); };
+        choice.querySelector('[data-q=cancela]').onclick = function () { feina.innerHTML = ''; tria.hidden = false; };
+      }).catch(function () { avis('Aquest fitxer no es pot llegir. Prova-ho amb un MP3, un M4A o un WAV.'); });
     });
     s.querySelector('[data-q=youtube]').addEventListener('click', function () {
       feina.innerHTML = ''; var f = crea('<form class="yt"><label>Enllaç del vídeo<input name="url" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" required></label><label>Comença a<input name="inici" class="curt" placeholder="0:45"></label><button type="submit" class="gros">Carrega el vídeo</button></form>');
@@ -124,24 +137,38 @@
   // op: { gravacio, peça(), graella(), menes: [[clau, text]…] }. La mescla sencera es refà només quan cal sentir-la.
   function reproductor(el, op) {
     var d = crea('<div class="reproductor"><button type="button" class="rodo" aria-label="Escolta">▶</button><select aria-label="Què vols sentir">' + op.menes.map(function (m) { return '<option value="' + m[0] + '">' + m[1] + '</option>'; }).join('') + '</select><span class="hora">0:00</span></div>');
-    el.appendChild(d); var au = new Audio(), b = d.querySelector('button'), sel = d.querySelector('select'), hora = d.querySelector('.hora'), url = null, feta = null, zero = 0, lloc = 0, fi = Infinity; au.preload = 'auto';
-    function posa(blob, z) { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); au.src = url; zero = z; }
+    el.appendChild(d); var au = new Audio(), b = d.querySelector('button'), sel = d.querySelector('select'), hora = d.querySelector('.hora'), url = null, feta = null, zero = 0, lloc = 0, fi = Infinity, tall = null, frame = 0; au.preload = 'auto';
+    function neteja() {
+      cancelAnimationFrame(frame);
+      var chart = op.graella();
+      if (chart) chart.posa(null);
+    }
+    function posa(blob, z) { au.loop = false; tall = null; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); au.src = url; zero = z; }
     function sencera() { if (feta !== sel.value) { posa(H.so.munta(op.gravacio, op.peça(), sel.value), 0); fi = Infinity; feta = sel.value; au.currentTime = lloc; } }
-    function bat() { var t = zero + au.currentTime, g = op.graella(); if (feta) lloc = au.currentTime; if (g) g.posa(t < fi ? t : null); hora.textContent = Y.rellotge(Math.min(t, fi)); if (!au.paused) requestAnimationFrame(bat); }
+    function bat() { var t = zero + au.currentTime, g = op.graella(); if (feta) lloc = au.currentTime; if (g) g.posa(t < fi ? t : null); hora.textContent = Y.rellotge(Math.min(t, fi)); if (!au.paused) frame = requestAnimationFrame(bat); }
     function toca() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* només Safari */ } au.play().catch(function () { /* cal un toc */ }); }
-    au.addEventListener('play', function () { b.textContent = '❚❚'; b.setAttribute('aria-label', 'Atura'); requestAnimationFrame(bat); });
-    au.addEventListener('pause', function () { b.textContent = '▶'; b.setAttribute('aria-label', 'Escolta'); });
+    au.addEventListener('play', function () { b.textContent = '❚❚'; b.setAttribute('aria-label', 'Atura'); cancelAnimationFrame(frame); frame = requestAnimationFrame(bat); });
+    au.addEventListener('pause', function () { if (au.paused) neteja(); b.textContent = '▶'; b.setAttribute('aria-label', 'Escolta'); });
     au.addEventListener('ended', function () { if (feta) { lloc = 0; au.currentTime = 0; } var g = op.graella(); if (g) g.posa(null); });
     b.addEventListener('click', function () { if (!au.paused) return au.pause(); sencera(); toca(); });
-    sel.addEventListener('change', function () { var sona = !au.paused; if (sona) { sencera(); toca(); } });
+    sel.addEventListener('change', function () {
+      if (au.paused) return;
+      if (tall) return tram(tall[0], tall[1], au.loop);
+      sencera(); toca();
+    });
+    function tram(a, b, loop) {
+      posa(H.so.munta(op.gravacio, op.peça(), sel.value, a, b), a);
+      lloc = a; fi = b; feta = null; tall = [a, b]; au.loop = !!loop; toca();
+    }
     return {
-      refes: function () { var sona = !au.paused && feta; feta = null; if (sona) { sencera(); toca(); } },
+      tram: tram,
+      refes: function () { if (tall) { au.pause(); au.loop = false; tall = null; neteja(); } var sona = !au.paused && feta; feta = null; if (sona) { sencera(); toca(); } },
       // Un tros curt, barrejat a l'instant: no espera la mescla sencera. final: un acord que sona sol després del tros
       tros: function (t0, t1, mena, final) { posa(H.so.munta(op.gravacio, op.peça(), mena || sel.value, Math.max(0, t0), t1, final), Math.max(0, t0)); fi = t1; feta = null; lloc = Math.max(0, t0); toca(); },
       desDe: function (t, mena) { if (mena) sel.value = mena; lloc = t; feta = null; sencera(); toca(); },
       ara: function () { return zero + au.currentTime; }, sona: function () { return !au.paused; },
-      tria: function (m) { sel.value = m; }, atura: function () { au.pause(); }, el: d,
-      treu: function () { au.pause(); if (url) URL.revokeObjectURL(url); d.remove(); }
+      tria: function (m) { sel.value = m; }, atura: function () { au.pause(); au.loop = false; neteja(); }, el: d,
+      treu: function () { au.pause(); au.loop = false; neteja(); if (url) URL.revokeObjectURL(url); d.remove(); }
     };
   }
 

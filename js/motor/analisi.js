@@ -13,8 +13,8 @@
   var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), taules: require('./taules.js') } : arrel.HARMONIA;
 
   // Canvia-la cada vegada que canviï el resultat: el mode learn compara versions
-  var VERSIO = '2026-12-27.8';
-  var DURADA_MAX = 120, DURADA_MIN = 8;
+  var VERSIO = '2026-12-29.1';
+  var DURADA_MAX = 360, DURADA_MIN = 8;
 
   function prepara(mostres, freq, avisa) {
     var x = H.senyal.remostreja(mostres.length > DURADA_MAX * freq ? mostres.subarray(0, DURADA_MAX * freq) : mostres, freq, H.senyal.FS), i, s = 0;

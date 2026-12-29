@@ -25,9 +25,9 @@
   function altresCentres(k, r) { var rel = k < 12 ? (k + 9) % 12 + 12 : (k - 9) % 12, L = [rel]; (r ? r.centres : []).forEach(function (c) { if (c[0] !== k && L.indexOf(c[0]) < 0) L.push(c[0]); }); return L.slice(0, 3); }
 
   function obre(el, c, op) {
-    var g = op.gravacio, r = c.resultat, gr = null, so = null; c.peça = completa(c.peça || proposta(r)); c.op = c.op || {}; c.revisio = c.revisio || revisioNova();
+    var g = op.gravacio, r = c.resultat, gr = null, so = null, mapa = null; c.peça = completa(c.peça || proposta(r)); c.op = c.op || {}; c.revisio = c.revisio || revisioNova();
     var p = c.peça, k0 = centrePrincipal(p); if (!c.primer && r) c.primer = { versio: r.versio, bpm: r.bpm, compas: r.compas, fase: r.fase, centre: centrePrincipal(r), tempos: r.ppm ? [r.ppm].concat(r.tempos || []) : null }; if (c.revisio.dubtes === null) c.revisio.dubtes = quants();
-    el.innerHTML = '<section class="resultat"><div class="dades3"></div><div class="fila repas"></div><p class="avis consell" hidden></p><div class="gra"></div><p class="ajuda">Toca un compàs per corregir-lo o matisar-lo.</p><div class="lle"></div><div class="extra"></div></section>';
+    el.innerHTML = '<section class="resultat"><div class="dades3"></div><div class="fila repas"></div><p class="avis consell" hidden></p><div class="forma"></div><div class="gra"></div><p class="ajuda pista-graella">Toca un compàs per corregir-lo o matisar-lo.</p><div class="lle"></div><div class="extra"></div></section>';
     function $(s) { return el.querySelector(s); }
     var sec = el.firstChild;
 
@@ -96,6 +96,7 @@
       s.setAttribute('aria-label', 'Un altre centre'); s.appendChild(new Option('Un altre…', '')); for (i = 0; i < 24; i++) s.appendChild(new Option(G.nomCentre(i), i)); s.addEventListener('change', function () { if (s.value !== '') fullCentre(seg, +s.value); }); h.appendChild(s);
       sentCentre(k);
     }
+    function formaEditada() { return !!(c.forma && c.forma.editada); }
     function sentPols() { so.tros(p.temps[0], Math.min(p.temps[p.temps.length - 1], p.temps[0] + 20), 'pols'); }
     function fullCompassos(seg) {
       var d = pregunta('Els compassos quadren?', '<p class="ajuda" data-q="diu">El so agut ha de caure al primer temps de cada compàs.</p>'), f = d.querySelector('.fila');
@@ -104,7 +105,7 @@
     }
     // Els compassos, marcats amb el dit: sona la cançó i cada toc és un primer temps. L'instant es pren en prémer, no en deixar anar
     function fullMarca(seg) {
-      var U = [], d = pregunta('Marca els compassos', '<p class="ajuda">Sona la cançó. Toca el botó cada vegada que comenci un compàs. Amb cinc o sis tocs n\'hi ha prou.' + (c.revisio.tocada ? ' Es tornarà a fer la proposta i es perdran les teves correccions.' : '') + '</p><button type="button" class="tocs">Comença un compàs</button><p class="ajuda" role="status"></p>'), b = d.querySelector('.tocs'), diu = d.querySelector('[role=status]'), f = d.querySelector('.fila');
+      var U = [], d = pregunta('Marca els compassos', '<p class="ajuda">Sona la cançó. Toca el botó cada vegada que comenci un compàs. Amb cinc o sis tocs n\'hi ha prou.' + (c.revisio.tocada || formaEditada() ? ' Quan canviï la graella es refaran la proposta i el mapa de parts.' : '') + '</p><button type="button" class="tocs">Comença un compàs</button><p class="ajuda" role="status"></p>'), b = d.querySelector('.tocs'), diu = d.querySelector('[role=status]'), f = d.querySelector('.fila');
       var fi = boto('Fet', function () { var x = (U[U.length - 1] - U[0]) / (U.length - 1); if (x < 0.8 || x > 8) { diu.textContent = 'Els tocs no semblen compassos: n\'hi ha un cada ' + String(Math.round(x * 10) / 10).replace('.', ',') + ' segons. Torna a començar.'; return; } c.op = { uns: U, compassos: [p.compas] }; so.atura(); fi.disabled = true; diu.textContent = 'Refent la proposta…'; torna(function () { fullCompassos(seg); }); }, 'gros');
       function compta() { fi.disabled = U.length < 4; diu.textContent = !U.length ? 'Encara no has marcat cap compàs.' : U.length === 1 ? '1 compàs' : U.length + ' compassos'; }
       function comença() { U = []; compta(); so.tros(0, p.temps[p.temps.length - 1], 'canço'); }
@@ -113,13 +114,15 @@
       f.appendChild(fi); f.appendChild(boto('Torna a començar', comença)); comença();
     }
     function fullAcords() {
+      if (mapa) mapa.grid();
       T.revisa({ peça: p, resultat: r, grups: grups(), canvia: toca, baix: baix, escolta: function (a, b, m) { so.tros(a, b, m); }, corregeix: corregeix, acaba: function () { var n = quants(); c.revisio.revisats = Math.max(0, c.revisio.dubtes - n); so.atura(); desa(); pintaPassos(); if (!n && c.revisio.centre && c.revisio.compassos) acabat(); } });
     }
     function toca() { c.revisio.tocada = true; canvia(); }
-    function corregeix(co) { return T.full({ peça: p, compas: co, canvia: toca, baix: baix, escolta: function (a, b) { so.tros(a, b, g ? 'tot' : 'acords'); } }); }
+    function corregeix(co) { if (mapa) mapa.grid(); return T.full({ peça: p, compas: co, canvia: toca, baix: baix, escolta: function (a, b) { so.tros(a, b, g ? 'tot' : 'acords'); } }); }
     function pinta() {
       H.colors.llegenda($('.lle'), H.graella.grausDe(p));
       gr = H.graella.pinta($('.gra'), p, { compara: op.compara && op.compara(c), toca: corregeix, segueix: T.acompanya });
+      if (mapa) mapa.refresh();
     }
     function desa() { op.desa(c); }
     function canvia() { k0 = centrePrincipal(p); pinta(); pintaPassos(); if (so) so.refes(); desa(); }
@@ -127,7 +130,13 @@
     var avisat = null;
     function ajusta(que, avis, fet) {
       var mou = que === 'abans' || que === 'despres' || que === 'mig', f = (p.fase + (que === 'abans' ? 1 : que === 'mig' ? 2 : p.compas - 1)) % p.compas;
-      if (mou && c.revisio.tocada) { p.fase = f; canvia(); return fet(); }
+      if (formaEditada() && avisat !== que) {
+        avisat = que;
+        avis.textContent = 'Si canvia la graella, es perdran els límits i els noms que has editat.' +
+          (c.revisio.tocada && !mou ? ' També es perdran les correccions dels acords.' : '') + ' Torna a prémer el botó per continuar.';
+        return;
+      }
+      if (mou && c.revisio.tocada) { avisat = null; p.fase = f; canvia(); return fet(); }
       if (c.revisio.tocada && avisat !== que) { avisat = que; avis.textContent = 'Es tornarà a fer la proposta i es perdran les teves correccions. Torna a prémer el botó si és el que vols.'; return; }
       avisat = null; var vell = c.op, nou = vell.uns ? { uns: vell.uns } : { ppm: r.ppm || r.bpm }; if (!vell.uns && r.meitat !== undefined) nou.meitat = r.meitat;
       if (mou) { nou.compassos = [p.compas]; nou.fase = f; } else if (que === 'compas') nou.compassos = [p.compas === 4 ? 3 : 4]; else { nou = { ppm: que }; if (p.compas === 3) nou.compassos = [3]; }
@@ -139,10 +148,14 @@
     }
 
     var mut = { mostres: new Float32Array(Math.ceil(p.temps[p.temps.length - 1] * H.so.FREQ)), freq: H.so.FREQ };
-    so = T.reproductor(sec, { gravacio: g || mut, peça: function () { return p; }, graella: function () { return gr; }, menes: g ? [['tot', 'La cançó i els acords'], ['canço', 'Només la cançó'], ['acords', 'Només els acords'], ['pols', 'La cançó i la pulsació']] : [['acords', 'Els acords']] });
+    so = T.reproductor(sec, { gravacio: g || mut, peça: function () { return p; }, graella: function () { return mapa || gr; }, menes: g ? [['tot', 'La cançó i els acords'], ['canço', 'Només la cançó'], ['acords', 'Només els acords'], ['pols', 'La cançó i la pulsació']] : [['acords', 'Els acords']] });
+    if (H.vistaForma) mapa = H.vistaForma.open($('.forma'), c, {
+      so: so, audio: !!g, grid: $('.gra'), hint: $('.pista-graella'),
+      edit: corregeix, save: desa, cursor: function (t) { if (gr) gr.posa(t); }
+    });
     pinta(); pintaPassos(); consell(); if (op.extra) op.extra($('.extra'), c, { repinta: function () { pinta(); pintaPassos(); }, peça: function () { return p; }, canvia: toca, tria: function (m) { so.tria(m); } });
     el.scrollIntoView({ block: 'start' });
-    return { treu: function () { so.treu(); var f = document.querySelector('.full'); if (f) f.tanca(); el.innerHTML = ''; } };
+    return { treu: function () { so.treu(); if (mapa) mapa.close(); var f = document.querySelector('.full'); if (f) f.tanca(); el.innerHTML = ''; } };
   }
 
   function revisioNova() { return { centre: null, compassos: null, dubtes: null, revisats: 0, tocada: false }; }

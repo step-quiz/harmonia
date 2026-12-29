@@ -26,14 +26,14 @@
 
   H.learn = function () {
     var P = H.app.principal, ed = null, oberta = null, obertaSo = null, mesurant = null, saltades = {}; H.app.rotul.textContent = 'Mode learn';
-    P.innerHTML = '<h1>Resol una cançó</h1><p>Tria una gravació i el web et farà una proposta sencera: el centre, els compassos i els acords. Tu la confirmes, la corregeixes o la matises. Si dura uns 90 segons, també servirà per mesurar quina durada cal.</p><div id="font"></div><div id="feina"></div><div id="llista"></div>';
+    P.innerHTML = '<h1>Resol una cançó</h1><p>Tria una gravació i el web et farà una proposta sencera: el centre, els compassos, els acords i un mapa de les parts. Amb un fitxer pots estudiar fins a sis minuts. Tu la confirmes, la corregeixes o la matises. Si dura uns 90 segons, també servirà per mesurar quina durada cal.</p><div id="font"></div><div id="feina"></div><div id="llista"></div>';
     var feina = document.getElementById('feina'), lli = document.getElementById('llista');
     T.font(document.getElementById('font'), { max: 120, bo: 90, te: nova }); pintaLlista(); mesura();
 
     function nova(g) {
       if (ed) ed.treu(); ed = null; feina.innerHTML = '<p class="ajuda" role="status">Analitzant…</p>';
       T.analitza(g, {}).then(function (r) {
-        var c = { id: Date.now().toString(36), titol: g.nom || '', artista: '', notes: '', quan: new Date().toISOString(), origen: g.origen, so: g.ajustos || null, video: g.video || null, durada: r.durada, resultat: r, estat: 'esborrany' };
+        var c = { id: Date.now().toString(36), titol: g.nom || '', artista: '', notes: '', quan: new Date().toISOString(), origen: g.origen, so: g.ajustos || null, video: g.video || null, durada: r.durada, resultat: r, retallat: !!g.retallat, estat: 'esborrany' };
         obre(c, g); desa(c, g); return T.detall().then(function (d) { c.detall = d; desa(c, null); }).catch(function () { /* el JSON anirà sense detall */ });
       }).catch(function () { feina.innerHTML = '<p class="avis" role="alert">L\'anàlisi ha fallat. Torna-ho a provar amb una altra gravació.</p>'; });
     }
@@ -113,7 +113,11 @@
             if (!g) { sense++; return; }
             return T.analitza(g, c.op || {}).then(function (r) {
               // si no s'havia repassat, la «resposta» era la proposta vella: ara, la nova
-              if (!E.repassada(c)) { noves++; c.peça = E.proposta(r); c.primer = null; c.revisio = E.revisioNova(); }
+              if (!E.repassada(c) && !(c.forma && c.forma.editada)) {
+                noves++; c.peça = E.proposta(r); c.primer = null; c.revisio = E.revisioNova();
+                var bars = H.graella.compassos(c.peça).filter(function (b) { return b.b1 - b.b0 === c.peça.compas; });
+                c.forma = H.estatForma.forma(c.peça, r, bars, null, H.modelForma);
+              }
               return T.detall().then(function (d) { c.detall = d; }).catch(function () { /* sense detall */ }).then(function () { return r; });
             }).then(function (r) { return T.corba(g, c.peça).then(function (R) { var vell = c.punts; c.resultat = r; c.corba = R; c.punts = H.analisi.puntua(r, c.peça); if (E.repassada(c) && vell && vell.acords !== null && c.punts.acords !== null) { k++; abans += vell.acords; ara += c.punts.acords; } desa(c, null); }); });
           });

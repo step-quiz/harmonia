@@ -5,6 +5,8 @@
 //   temps    { t0, d } — t0 en segons i les durades de cada pulsació en mil·lisegons, separades per espais
 //   graus    «I:4 V7/3:2 vi:4 IVadd9:4» — grau, matís, baix (/3, /5, /7) i quantes pulsacions dura; «—» vol dir que no hi ha acord
 //   centres  [[pulsació, «La menor»], …] — on comença cada centre
+//   forma    mapa de parts opcional, amb noms revisats i propostes separades
+//   retallat true si només s'ha analitzat el començament del fitxer
 //   revisio  què n'ha fet l'usuari de la proposta: centre i compassos, «confirmat», «canviat» o «acceptat» (l'ha desada sense mirar-s'ho);
 //            dubtes, quants n'hi havia; revisats, quants n'ha mirat un per un; tocada, si ha canviat algun acord
 //   motor.primer  el compàs i el centre de la primera proposta, si després s'ha tornat a fer amb un altre compàs o tempo
@@ -44,6 +46,7 @@
       id: c.id, titol: c.titol || '', artista: c.artista || '', notes: c.notes || '', video: c.video || null, revisio: c.revisio ? Object.assign({}, c.revisio, { centre: c.revisio.centre || 'acceptat', compassos: c.revisio.compassos || 'acceptat' }) : null, quan: c.quan, origen: c.origen, so: c.so || null, ajustos: c.op && Object.keys(c.op).length ? c.op : null, durada: Math.round(c.durada * 10) / 10,
       temps: escriuTemps(p.temps), real: { compas: p.compas, fase: p.fase, centres: escriuCentres(p), graus: escriuGraus(p) },
       motor: { versio: r.versio, bpm: r.bpm, compas: r.compas, fase: r.fase, afinacio: r.afinacio, greus: r.greus, volum: Math.round(r.volum * 1e4) / 1e4, centres: escriuCentres(r), dubte: r.centres.map(function (x) { return [G.nomCentre(x[0]), x[1]]; }), pregunta: r.dubteCentre && r.dubteCentre.length ? r.dubteCentre.map(G.nomCentre) : null, graus: escriuGraus(r), temps: iguals(r.temps, p.temps) ? null : escriuTemps(r.temps), primer: c.primer ? { versio: c.primer.versio, bpm: c.primer.bpm, compas: c.primer.compas, fase: c.primer.fase, centre: G.nomCentre(c.primer.centre) } : null },
+      forma: c.forma || undefined, retallat: c.retallat || undefined,
       punts: c.punts || null, corba: c.corba || null, croma: r.croma, detall: c.detall || null
     };
   }
@@ -52,7 +55,7 @@
   // Del JSON a dades: { real: peça, motor: peça }
   function llegeix(o) {
     var t = llegeixTemps(o.temps), L = t.length - 1, a = llegeixGraus(o.real.graus, o.real.centres, L), tm = o.motor.temps ? llegeixTemps(o.motor.temps) : t, m = llegeixGraus(o.motor.graus, o.motor.centres, tm.length - 1);
-    return { real: { temps: t, acord: a.acord, centre: a.centre, matis: a.matis, baix: a.baix, compas: o.real.compas, fase: o.real.fase }, motor: { temps: tm, acord: m.acord, centre: m.centre, matis: m.matis, baix: m.baix, compas: o.motor.compas, fase: o.motor.fase } };
+    return { forma: o.forma, retallat: !!o.retallat, real: { temps: t, acord: a.acord, centre: a.centre, matis: a.matis, baix: a.baix, compas: o.real.compas, fase: o.real.fase }, motor: { temps: tm, acord: m.acord, centre: m.centre, matis: m.matis, baix: m.baix, compas: o.motor.compas, fase: o.motor.fase } };
   }
 
   var API = { FORMAT: FORMAT, escriu: escriu, llegeix: llegeix, escriuGraus: escriuGraus, escriuCentres: escriuCentres };
