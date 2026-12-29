@@ -31,6 +31,7 @@ js/graella.js         The chord chart: 4 bars per row, cursor, differences, stri
 js/colors.js          Degree colours: four palettes and one made by the user
 js/so.js              Microphone and recorder, file decoding, sound colour, WAV, chord and click synthesis, mix
 js/youtube.js         IFrame player, URL parsing, title and artist of a video
+js/video.js           A YouTube video as the recording: the clock that the cursor and the synthetic chords follow
 js/magatzem.js        localStorage lists and IndexedDB recordings
 js/worker.js          Runs the engine off the main thread and closes after 10 s without work; if the browser refuses it, taller.js runs it in the page
 js/motor/             The engine. No browser APIs: the same files run in Node
@@ -50,7 +51,7 @@ tools/avalua-corpus.js  Accuracy of the current engine on the corpus; with flags
 tools/captura.js      Screenshots of the page with a song (invented, or --audio) at phone size or any other (--amplada, --alt; iPad: 1180 × 745 and 768 × 954), page errors and overflow. Needs Playwright and Chrome
 tools/copia-prova.js  Not in use (private test copy)
 tools/entrenament/    Training and evaluation with the McGill Billboard
-tests/                node tests/run-all.js. test-interficie.js: names and loops; everything else on screen is only checked by looking (captura.js)
+tests/                node tests/run-all.js. test-interficie.js: names, loops and the video clock; everything else on screen is only checked by looking (captura.js)
 ```
 
 ## Flow of a song
@@ -59,7 +60,7 @@ The owner's rule: **the site proposes everything first; he confirms, corrects or
 
 1. Audio arrives (file, microphone or video) → analysis → `editor.js` draws it like a score: title (editable there in `?solution=1`), one line of facts that can be tapped (centre, bars, number of doubts), and the chart. With two different parts or more, the chart is the map of the song plus each part once (`estructura.js`); the switch «Per parts | Sencera» shows every bar, and the browser remembers it. When the whole piece is one loop with identical laps (`bucle`: no parts, or a single part that repeats), only the first lap is drawn, with how many times it sounds, and what is changed there changes in every lap. How to correct things is folded under the chart. Under the facts, advice to record again when the microphone clipped (`senyal.saturat` ≥ 8 % of the samples) or when more than 35 % of the beats are doubtful.
 2. When the engine doubts about the centre, the question is a box above the chords, because every degree and colour hangs on it: each button plays that centre and renames the degrees at once, «Confirma-ho» closes it, and nothing is blocked meanwhile. A doubtful chord has a striped frame, plain inside; tapping it opens its question (`tocaCompas`). In `?solution=1` nothing else is asked. In `?learn=1` (`op.repassa`), «Repassa la proposta» asks only what is still open, one sheet each, bars first, because the centre and the chords depend on them: centre (plays 8 s that end on a tonic chord, then the chord alone; another centre asks the same question again; when the engine doubts, `fullTriaCentre` asks «Do major o La menor?» instead of proposing one, and the fact on top shows the question too), bars (plays the click; if they are wrong, the user taps the first beat of a few bars with a finger, or picks another tempo), doubts one by one with the engine's alternatives. Doubts that sound alike (correlation of their chroma > 0.8, same chord, same length and same strongest bass note) are asked once.
-3. Any other bar can be tapped: beats, chord, nuance (7, maj7, sus4, 11, add9; «Si♭/Do» is read as Do11), bass (3rd or 5th), free text («V7/ii», «Fa♯ m7»), change of centre from there on. In a bar with two chords, nuance and bass change only the chord that is marked, the first of the chosen beats. A new chord gets its bass proposed again (`T.baix`), so re-picking a chord for the whole bar does not lose an inversion. In the view by parts the change goes to every repeat (`propaga`, transposed if the repeat is in another key); in the whole-song view, only to that bar, which becomes a difference worth telling (`marca`). Tapping the name of a part opens the sheet to rename it, change the bar where it starts (in all its repeats or in one; the part before gains or loses those bars, `mou`), cut it, join it with the next one, or say that it is the same as another. Tapping the map plays the song from there. In the player, three switches (song, chords, beat; one stays on always; `H.so.munta` takes their names) and «Repeteix», which loops the part that is sounding, or the lap.
+3. Any other bar can be tapped: beats, chord, nuance (7, maj7, sus4, 11, add9; «Si♭/Do» is read as Do11), bass (3rd or 5th), free text («V7/ii», «Fa♯ m7»), change of centre from there on. In a bar with two chords, nuance and bass change only the chord that is marked, the first of the chosen beats. A new chord gets its bass proposed again (`T.baix`), so re-picking a chord for the whole bar does not lose an inversion. In the view by parts the change goes to every repeat (`propaga`, transposed if the repeat is in another key); in the whole-song view, only to that bar, which becomes a difference worth telling (`marca`). Tapping the name of a part opens the sheet to rename it, change the bar where it starts (in all its repeats or in one; the part before gains or loses those bars, `mou`), cut it, join it with the next one, or say that it is the same as another. Tapping the map plays the song from there. In the player (`reproductor`, `taller.js`), three switches (song, chords, beat; one stays on always; `H.so.munta` takes their names) and «Repeteix», which loops the part that is sounding, or the lap.
    When a repeat differs from the one on show, «Compara-ho d'oïda» (`fullCompara`) plays both places one after the other, song only, with one bar before if it belongs to the part, and he says whether they do the same: like the first, like the second, or different. A difference he has confirmed is not asked again. «Desfés», in the player bar, takes back any change, up to 60: `canvia` (`editor.js`) stores the whole piece before each one.
 4. Other bars or tempo: the engine runs again with `op` (options of `analitza`: `ppm`, `meitat`, `compassos`, `fase` with `t0`, the beat it refers to, or `uns`, the tapped instants), and the parts are searched again. Moving the bar line after corrections only moves it; changing metre or tempo after corrections warns first.
 5. Learn mode only: the song is saved as a draft at once, with its audio. «Confirma-ho i desa» scores the engine against the answer. Only confirmed songs go into the JSON. A song saved as it came out is «sense repassar» (`E.repassada`): no accuracy on show, and a later «Torna a analitzar-les totes» replaces it with the new proposal, because its answer was only the old one.
@@ -71,6 +72,16 @@ The owner's rule: **the site proposes everything first; he confirms, corrects or
 - **Settings** (`ajustos.js`; sheet «Com ho vols veure», button at the top right): degrees or chords in large type, names Do, La m or C, Am, and the palette. Everything else was decided once for everybody (`TODO.md`). They only change what is on screen: the engine, the player and the JSON always use `js/motor/graus.js`. **Any name shown must come from `H.ajustos`** (`acord`, `centre`, `noms`, `curt`), never from `H.graus`. `document` gets the event `ajustos` when a name setting changes.
 - **Palettes** (`colors.js`): «Suau», «Viva», «Contrast», «Sense color» and «La teva». The first three keep the owner's grouping. «Contrast» was simulated (Machado 2009, severity 1): with deuteranopia the closest pair is at 13.6 (100 × ΔE in OKLab), against 0.7 in «Suau» (I and vi). `tinta` picks the ink with more contrast: 4.5 : 1 or better in the three. The page is always light.
 - **«Al piano»** (`piano.js`), made for the iPad: one part at a time, as it sounds that time (not the model), type that grows with the bar (container query units), the first row of the next part underneath if there is room, wake lock, full screen where the browser allows it. It turns the page by itself while the song plays; stopped, arrows, map, PageUp and PageDown (page-turner pedals) turn it in silence. The player is the page's own, moved to the top of the view while it is open.
+
+## Hearing a song again
+
+`?solution=1`, `js/app.js`. The song just analysed stays in memory with its recording (`viva`) while the page is open. Later, from «Les teves cançons» (`reobre`):
+
+- **Recorded or from a file:** the last 10 recordings are kept in IndexedDB (`GRAVACIONS`, 2.6 MB per minute), with the engine's result, so everything works as on the first day, new bars included.
+- **From YouTube:** the audio is never stored, because its policies forbid it. The song plays from the embedded video (`js/video.js`), second 0 of the piece being `video.inici`. The video commands: `reproductor` follows its clock (`rellotge`: the readings come late and in jerks, so the most advanced of the last 2.5 s is the good one), moves the cursor, loops, stops at the end of an excerpt and keeps the synthetic track beside it (`avanç` learns the start delay of the device). Its own buttons work too. Doubts and centre can be asked, bars cannot (no audio to analyse). The video is sticky, 356 × 200, never covered by a sheet, and in «Al piano» it sits at the bottom right. It cannot be moved in the DOM: the iframe would reload.
+- **Neither** (older songs, storage refused, video not embeddable): only chords and beat, and a sentence says why.
+
+`video.inici` is good to a few tenths of a second: enough for the cursor, noticeable when the chords sound on top of the video, so they start switched off there.
 
 ## Microphone
 
@@ -185,11 +196,11 @@ Piece (in memory and in `localStorage`): `{ temps: [L+1 s], acord: [L], centre: 
 
 | Browser key | Contents |
 |---|---|
-| `harmonia_solucions` | pieces of `?solution=1`, no audio, 60 at most |
+| `harmonia_solucions` | pieces of `?solution=1`, no audio, 60 at most; `video` `{ url, id, inici }`, `so` (its recording is in IndexedDB), `op`, `primer` |
 | `harmonia_learn` | songs of `?learn=1`, no audio; `estat` is `esborrany` or `confirmada` |
 | `harmonia_colors` | `{ paleta, c }`; `paleta`: `suau`, `viva`, `contrast`, `cap` or `propia`; `c`: `{ degree: hex }` of the user's own palette, or null. The older `{ actius, c }` is still read |
 | `harmonia_ajustos` | `{ gran: graus\|acords, noms: do\|c, vista: parts\|sencera }` |
-| IndexedDB `harmonia` / `gravacions` | audio of the learn songs (16-bit, 22,050 Hz), so that a new engine can be tried on the same recordings |
+| IndexedDB `harmonia` / `gravacions` | audio of the learn songs (16-bit, 22,050 Hz), so that a new engine can be tried on the same recordings, and of the last 10 of `?solution=1`; with `r-` before the id, the engine's result of each `?solution=1` song |
 
 Safari deletes all of it after seven days without a visit: the JSON must be copied often.
 

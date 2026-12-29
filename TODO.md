@@ -19,6 +19,7 @@ Decided by him on 2026-12-29, in a review page with a drawing of every option (2
 - [ ] **He tries it on his phone and on the iPad.** «Al piano» has only been run in Chrome at iPad sizes, never on an iPad: full screen (the system's own close button may cover the top left corner), wake lock, a page-turner pedal.
 - [ ] **Texts of the pages**: drafts, none read by him. The new ones too: the box of the centre, the sentence of the striped frame, «Es repeteix 3 vegades, i al final torna a començar», «Com es corregeix?», the sheet of settings, «Al piano». Ask him whether he wants them in an artifact or on the site (`?frases=1`).
 - [ ] The stripes of a doubt are dark, not white as in the drawing he chose: white did not show on the pale palette nor without colours. He has not seen it yet.
+- [ ] **Songs from YouTube, reopened** (2026-12-29; he had tried «Cocaine» on the iPad and could only hear the chords): only tested with a simulated player, never with YouTube nor on an iPad. To look at: whether Safari lets the page's chords sound over the video, whether ▶ starts it without touching it, what an advertisement does to the clock, and how far the chords are from the song (`video.inici`; the «tap on the first beat» of step 3 would settle it).
 - [ ] The quiz will inherit the settings.
 
 ## Steps
@@ -71,7 +72,7 @@ Taken by the owner. Do not propose them again.
 | Chord names | Do, La m |
 | Learn mode | It starts with a full proposal (centre, bars, chords); he corrects, confirms or refines it. This replaces his first choice, typing the loop, which survives as a folded tool. One JSON with every song |
 | Duration | The learn mode must also find the shortest and the best length: long recordings, trimmed by the site |
-| Solution mode | Corrections stay in that browser |
+| Solution mode | Corrections stay in that browser. So do the last 10 recordings; songs from YouTube are heard from the video itself, never from a copy (2026-12-29) |
 | Quiz | Embedded YouTube video. In steps: centre, then major or minor, then the degree of each bar. After a mistake the student compares by ear, without limit, and a button shows the solution. Short optional explanations: some users know what a degree is and some do not |
 | Colours | I, iii, vi alike; IV, V alike; ii between IV and V. By degree number, also in minor. They fill the whole bar. Four palettes, one for colour-blind users and one without colour, and one of the user's own (2026-12-29) |
 | Page | Like a score: title, one line of facts, map, chords; the settings behind one button (2026-12-29) |

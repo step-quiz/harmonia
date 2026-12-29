@@ -1,4 +1,4 @@
-// El que es veu, sense navegador: els noms segons els ajustos, i el bucle d'una gravació curta. node tests/test-interficie.js
+// El que es veu, sense navegador: els noms segons els ajustos, el bucle d'una gravació curta i el rellotge del vídeo. node tests/test-interficie.js
 global.window = {}; global.document = { dispatchEvent() {} }; global.CustomEvent = class {}; window.HARMONIA = { graus: require('../js/motor/graus.js') };
 for (const f of ['ajustos', 'graella', 'estructura']) require('../js/' + f + '.js');
 const H = window.HARMONIA, A = H.ajustos, S = H.estructura, G = H.graus; let mal = 0;
@@ -23,4 +23,7 @@ const f1 = peça('Do major', 'I:3 V:4 vi:4 IV:4 ' + B, { fase: 1 }); igual('sens
 const p = peça('Do major', [B, B, 'I:4 V:2'].join(' ')), v = S.volta(p); p.acord.fill(5 + 12, 4, 8); S.propagaVolta(p, v, 4, 8); igual('un canvi va a totes les voltes', [p.acord[20], p.acord[36], V(p)], [17, 17, [4, 2, true]]);
 const P = (l) => Object.assign(peça('Do major', [B, B, B].join(' ')), { parts: { trossos: l.map((x, i) => [16 * i, 16 * i + 16, x, 0]), noms: ['Estrofa', 'Tornada'], clares: [] } });
 igual('una sola part repetida és un bucle', [!!S.bucle(P([0, 0, 0])), S.ambParts(P([0, 0, 0])), !!S.bucle(P([0, 1, 0])), S.ambParts(P([0, 1, 0]))], [true, false, false, true]); igual('els noms de les parts, per ordre', S.seguit(P([0, 1, 0])).map(t => t.sigla), ['V1', 'C', 'V2']);
+
+// El rellotge del vídeo: lectures cada quart de segon, que arriben entre 20 i 180 ms tard; i un salt des dels botons del vídeo
+require('../js/video.js'); const R = H.video.rellotge(); let pitjor = 0, ultim = null, vist = 0; for (let ms = 0; ms < 12000; ms += 16) { const real = ms < 6000 ? 40 + ms / 1000 : 90 + ms / 1000, k = Math.floor(ms / 250), tard = 20 + (k * 73) % 160; if (ms - 250 * k >= tard) ultim = (250 * k < 6000 ? 40 : 90) + k / 4; if (ultim === null) continue; const v = R.llegeix(ms, ultim); if (v !== null && (ms > 2000 && ms < 6000 || ms > 8000)) { vist++; pitjor = Math.max(pitjor, Math.abs(v - real)); } } igual('el rellotge del vídeo s\'equivoca de menys de 75 ms, amb lectures que arriben fins a 430 ms tard', [vist > 400, pitjor < 0.075], [true, true]);
 console.log(mal ? mal + ' errors' : 'Interfície: bé'); process.exit(mal ? 1 : 0);

@@ -120,6 +120,10 @@ label > .curt { display: block; }
 .compas.desfet { outline: 3px solid var(--tinta); outline-offset: -3px; }
 .cursor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--error); pointer-events: none; z-index: 2; }
 
+/* El vídeo de YouTube, quan fa de gravació: sencer, a la vista i sense res a sobre mentre sona (són les seves normes; mínim, 200 × 200) */
+.video-canço { position: sticky; top: 0; z-index: 4; padding: .4rem 0; background: var(--fons); } .video-canço .video { width: 356px; max-width: 100%; height: 200px; min-height: 0; aspect-ratio: auto; } .video-canço p { margin: .2rem 0 0; } .video-canço p:empty { display: none; }
+.amb-video .full { max-height: calc(100vh - 215px); max-height: calc(100dvh - 215px); } .amb-video .gra, .amb-video .extra { scroll-margin-top: 215px; }
+
 /* La cançó per parts: el mapa (l'amplada és la durada) i cada part una sola vegada */
 .mapa { margin: 1rem 0 .5rem; } .mapa > div { display: flex; border-left: 1.5px solid var(--tinta); margin-bottom: .4rem; }
 .mapa button { position: relative; min-width: 0; padding: 0; border-left: 0; border-radius: 0; font-weight: 600; font-size: .95rem; }
@@ -168,6 +172,11 @@ label > .curt { display: block; }
 .piano .cursor { width: 3px; } .piano .tros.dubte { border-width: 7px; }
 @media (max-height: 30rem) { .piano { gap: .3rem; padding-top: .3rem; } .piano .mapa, .piano .fonts, .piano .hora, .part-seguent { display: none; } .part-gran .graella { grid-auto-rows: minmax(5.4rem, 15rem); } }
 @media (max-width: 47rem) { .cap-piano { flex-wrap: wrap; } .piano .fonts, .piano .hora { display: none; } .piano .qui { flex: 1 1 40%; } }
+/* Amb el vídeo, a baix a la dreta, i la part següent, al seu costat */
+.amb-piano .video-canço { position: fixed; top: auto; right: 1rem; bottom: .8rem; z-index: 21; padding: 0; } .amb-piano .video-canço .video { width: 356px; } .amb-piano .video-canço p { position: absolute; right: 100%; bottom: 0; width: 12rem; padding-right: .8rem; background: var(--fons); }
+.amb-video .piano { padding-bottom: calc(200px + 1.6rem); } .amb-video .part-seguent { position: absolute; left: 1rem; right: calc(356px + 2.2rem); bottom: .8rem; height: 200px; } .amb-video .part-seguent .graella { grid-auto-rows: 9rem; }
+@media (max-width: 47rem) { .amb-video .part-seguent { display: none; } .amb-piano .video-canço { right: 0; left: 0; } .amb-piano .video-canço .video { margin: 0 auto; } }
+@media (max-height: 30rem) { .amb-video .piano { padding-bottom: .5rem; padding-right: calc(200px + 1.8rem); } .amb-piano .video-canço { right: .8rem; left: auto; bottom: .5rem; } .amb-piano .video-canço .video { width: 200px; } .amb-piano .video-canço p { right: 0; bottom: 100%; width: 200px; padding: 0 0 .3rem; } }
 /* A l'iPad, el botó del sistema per sortir de la pantalla completa cau a dalt a l'esquerra */
 @supports (-webkit-touch-callout: none) { :fullscreen .cap-piano { padding-left: 4rem; } }
 
