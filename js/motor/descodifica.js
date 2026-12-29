@@ -45,10 +45,13 @@
   }
 
   // log P(acord | croma) per a cada pulsació. X: T×24 (12 aguts, 12 greus), Do = 0.
-  // La mateixa xarxa mira el croma des de cada una de les 12 fonamentals: 24 entrades, N.b.length neurones i 2 sortides (major, menor).
+  // La mateixa xarxa mira el croma des de cada una de les 12 fonamentals: 24 entrades, N.b.length neurones i 3 sortides (major, menor, suspès).
   // Aprèn el que un model lineal no pot dir: «si el baix diu La♭, no et creguis la nota que canta la veu».
-  function provaAcords(X, T, N, senseGreus) {
-    var F = new Float32Array(24), L = new Float64Array(T * 24), h = N.b.length, S = new Float64Array(h), t, r, f, i, x, w, m, z, k, a, b;
+  // Un suspès és una altra manera de fer l'acord major de la mateixa fonamental: Sol sus4 i Fa/Sol van allà on aniria Sol. Hi pesa PES_SUSPES (logaritme):
+  // amb 0 troba més suspesos i espatlla més tríades. sus (T×12), si es dona, s'omple amb quant més probable és el suspès que el major (logaritme)
+  var PES_SUSPES = -1;
+  function provaAcords(X, T, N, senseGreus, sus) {
+    var F = new Float32Array(24), L = new Float64Array(T * 24), h = N.b.length, S = new Float64Array(h), t, r, f, i, x, w, m, z, k, a, b, c;
     for (t = 0; t < T; t++) {
       normalitza(X, t * 24, F, 0); normalitza(X, t * 24 + 12, F, 12);
       if (senseGreus) for (f = 12; f < 24; f++) F[f] = 0;
@@ -56,7 +59,9 @@
       for (r = 0; r < 12; r++) {
         for (i = 0; i < h; i++) S[i] = N.b[i];
         for (f = 0; f < 24; f++) { x = F[f < 12 ? (f + r) % 12 : 12 + (f + r) % 12]; if (x) { w = N.w[f]; for (i = 0; i < h; i++) S[i] += x * w[i]; } }
-        a = N.c[0]; b = N.c[1]; for (i = 0; i < h; i++) if (S[i] > 0) { a += S[i] * N.v[i][0]; b += S[i] * N.v[i][1]; }
+        a = N.c[0]; b = N.c[1]; c = N.c[2]; for (i = 0; i < h; i++) if (S[i] > 0) { a += S[i] * N.v[i][0]; b += S[i] * N.v[i][1]; c += S[i] * N.v[i][2]; }
+        if (sus) sus[t * 12 + r] = c - a;
+        c += PES_SUSPES; z = Math.max(a, c); a = z + Math.log(Math.exp(a - z) + Math.exp(c - z));
         L[t * 24 + r] = a; L[t * 24 + 12 + r] = b; m = Math.max(m, a, b);
       }
       z = 0; for (k = 0; k < 24; k++) z += Math.exp(L[t * 24 + k] - m);
@@ -268,7 +273,7 @@
   // Probabilitat que un tros (el mateix acord dins d'un compàs) sigui un error. Regressió logística sobre 10 trets, ajustada amb cançons
   // que la xarxa no havia vist (tools/entrenament/dubtes.js). Troba força més errors que la probabilitat del Viterbi sola, que es refia
   // massa de la gramàtica: allà on la veu i el baix es contradiuen, posa el I i n'està segura.
-  var PES_DUBTE = [-0.361, -0.582, 0.107, -0.749, -0.421, -0.303, 0.4, 0.331, 0.383, -0.263, 0.293];
+  var PES_DUBTE = [-0.341, -0.599, 0.111, -0.533, -0.389, -0.258, 0.293, 0.26, 0.422, -0.173, 0.083];
   function dubta(X, T, L, P, acord, centre, n, fase, fes) {
     var B = new Float64Array(12), A = new Float64Array(24), b0 = 0, i, b, k, m, m2, p, d, e, x, a, tr, s;
     function talla(v) { return Math.max(-5, Math.min(5, v)); }
@@ -290,7 +295,7 @@
   // (tools/entrenament/centre.js). La del Viterbi sola enganya: quan deia 0,99, l'encertava 9 vegades de cada 10; quan deia 0,95, 7.
   // Trets de cada candidat: 4 del Viterbi, 2 de mode i quina part del temps sona cada grau (9 si és major i 9 si és menor:
   // I ii iii IV V vi ♭VII iv altres, i III iv IV v V VI VII altres).
-  var PES_CENTRE = [0.007, 0.1032, 0.3, 0.6536, -0.2928, 0.1351, 3.391, 4.165, 4.0618, 0.6457, 0.3525, 1.8961, -1.7089, 2.1409, 0.1466, 6.9761, 1.4253, 1.0974, -0.0185, -2.2365, -0.2824, -0.7604, -2.1664, -0.415];
+  var PES_CENTRE = [0.0072, 0.1057, 0.3043, 0.6371, -0.3036, 0.155, 3.2537, 3.9933, 3.9557, 0.5499, 0.3655, 1.8739, -1.6004, 2.2852, 0.1689, 6.8961, 1.3314, 0.8595, 0.0273, -1.933, -0.526, -0.7033, -2.281, -0.4107];
   var LLINDAR_CENTRE = 0.65;
   var GRAUS_MAJOR = { 0: 0, 14: 1, 16: 2, 5: 3, 7: 4, 21: 5, 10: 6, 17: 7 }, GRAUS_MENOR = { 12: 0, 3: 1, 17: 2, 5: 3, 19: 4, 7: 5, 8: 6, 10: 7 };
   function dubtaCentre(perCentre, P, centre, acord, T, n, fase, rival) {
@@ -333,7 +338,28 @@
     return Math.exp(Math.max(q[1], q[2]) - m) / z < LLINDAR_BAIX ? 0 : q[1] > q[2] ? 3 : 5;
   }
 
-  var API = { encaix: encaix, dubta: dubta, comencaPer: comencaPer, LLINDAR_CENTRE: LLINDAR_CENTRE, fiabilitatGreus: fiabilitatGreus, barreja: barreja, proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
+  // Quins acords majors són suspesos. d: { L, acord, X (croma, fent la mitjana de les vegades que surt cada part), lloc (de cada pulsació, el que ocupa al
+  // compàs) } · greus: 0–1, si són de fiar
+  // Es mira a cada tros (el mateix acord dins d'un compàs) si la xarxa hi troba el suspès prou probable. Un compàs només es parteix per la meitat
+  // quan les dues són ben diferents (La sus4 – La). Torna, de cada pulsació, '', 'sus4' o '11': Fa/Sol i Re m7/Sol són Sol11, i es coneixen perquè hi
+  // sona la sèptima, de mitjana a tota la cançó. A Billboard, el 55 % dels que diu hi estan anotats, i en troba el 28 %; a «Tapestry», el 94 i el 69 %
+  var LLINDAR_SUSPES = -1, MEITATS_SUSPES = 3.5, SETIMA_SUSPES = 0.28;
+  function suspesos(d, greus, taules) {
+    var T = d.L, ac = d.acord, S = new Float64Array(T * 12), Z = new Float64Array(T * 12), F = new Float32Array(12), N = {}, R = [], b0 = 0, i;
+    provaAcords(d.X, T, taules.xarxa, false, S); S = barreja(S, greus, function () { provaAcords(d.X, T, taules.xarxa, true, Z); return Z; });
+    function prova(a, b) { for (var s = 0, t = a; t < b; t++) s += S[t * 12 + ac[a]]; return s / (b - a); }
+    for (i = 1; i <= T; i++) {
+      if (i < T && ac[i] === ac[b0] && d.lloc[i]) continue;
+      var a = ac[b0], m = b0 + 2, major = a >= 0 && a < 12, n = N[a] = N[a] || { n: 0, s: 0 };
+      (major && i - b0 === 4 && Math.abs(prova(b0, m) - prova(m, i)) > MEITATS_SUSPES ? [[b0, m], [m, i]] : [[b0, i]]).forEach(function (v) {
+        var sus = major && prova(v[0], v[1]) > LLINDAR_SUSPES; for (var t = v[0]; t < v[1]; t++) { R.push(sus ? 'sus4' : ''); if (sus) { normalitza(d.X, t * 24, F, 0); n.n++; n.s += F[(a + 10) % 12]; } }
+      });
+      b0 = i;
+    }
+    return R.map(function (m, t) { var n = N[ac[t]]; return m && n.s / n.n > SETIMA_SUSPES ? '11' : m; });
+  }
+
+  var API = { suspesos: suspesos, encaix: encaix, dubta: dubta, comencaPer: comencaPer, LLINDAR_CENTRE: LLINDAR_CENTRE, fiabilitatGreus: fiabilitatGreus, barreja: barreja, proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else (arrel.HARMONIA = arrel.HARMONIA || {}).descodifica = API;
 })(typeof self !== 'undefined' ? self : this);

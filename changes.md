@@ -1,6 +1,6 @@
 # Harmonia: engine history
 
-History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11: 2026-12-29). Site changes only where they shipped with an engine version.
+History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 and .12: 2026-12-29). Site changes only where they shipped with an engine version.
 
 ## Same recordings, every version
 
@@ -16,6 +16,7 @@ Whole files, no user input, each published version run on the same audio. Chords
 | .7 | same | same | same | La♭ major (wrong) |
 | .8 | same | same | same | asks «La♭ major o Fa menor?» |
 | .9 to .11 | same* | same* | same* | same* |
+| .12 | 1 point more* | same* | 1 point more* | same* |
 
 *Checked on the stored analysis (`detall` or beat chroma) of the corpus, not again on the audio.
 
@@ -27,18 +28,43 @@ Three songs are few, and .4 to .8 were developed while looking at them. The Bill
 
 445 real songs not used for training, one random excerpt each, annotated beats (so tempo errors do not show here). Chords / centre (tonic only) / both.
 
-| Seconds | .1 and .3 | .4 to .9 |
+| Seconds | .1 and .3 | .4 to .11 | .12 |
+|---|---|---|---|
+| 10 | 79.4 / 63.2 / 53.2 | 80.1 / 65.5 / 54.9 | 80.8 / 65.9 / 56.0 |
+| 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 | 83.4 / 75.4 / 65.5 |
+| 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 | 84.8 / 80.2 / 70.3 |
+| 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 | 84.7 / 81.3 / 71.1 |
+
+## .12: suspended chords
+
+Reason: the owner's songs («Darío», the F shape with G in the bass of «Germana meva») and Carole King's, which he proposed. The network gets a third output, suspended (sus4, sus2, 11, Fa/Sol, Re m7/Sol), 96 units instead of 32 and 60 passes instead of 30. For the decoder it is another way of playing the major chord of its root. Doubts, centre and sevenths are refitted with it.
+
+| | .11 | .12 |
 |---|---|---|
-| 10 | 79.4 / 63.2 / 53.2 | 80.1 / 65.5 / 54.9 |
-| 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 |
-| 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 |
-| 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 |
+| Chords, 890 whole Billboard songs, networks that had not seen them | 82.3 % | 82.5 % (+0.20 ± 0.08) |
+| Centre, same songs | 80.8 % | 81.1 % |
+| Root of the suspended chords, same songs | 59 % | 71 % |
+| Chords, `corpus/` (18 recordings) | 82.6 % | 84.2 % |
+| Chords, his six songs | 76.0 % | 80.4 % |
+| Chords, So Far Away / It's Too Late / Way Over Yonder, through his speaker | 72 / 84 / 69 % | 81 / 82 / 80 % |
+| Suspended chords on those three: seconds said, right, existing | 0, 0, 62 | 46, 43, 62 |
+| Parts: cuts, cuts within a bar, pairs, names | 60, 65, 74, 65 % | 60, 65, 74, 65 % |
+
+- **Size matters now.** 48 units and 30 passes lose 0.1–0.2 points of triads; 64 and 45, nothing; 64 and 90, or 96 and 60, gain 0.1–0.2. With two outputs, 64 units gave the same as 32.
+- **`PES_SUSPES`.** Against −1, −0.5 loses 0.1 points of triads and finds 2 more roots of 100; −2 gains 0.1 and loses 2.
+- **Said or not:** the network alone, on the averaged repeats, is as good as with the degree, the neighbours and the rest of the song added (the same curve within a point). Splitting every bar in halves is worse (4 points less right); splitting only when the halves differ a lot finds 2 more of 100 at no cost.
+- **sus4 or 11:** the minor seventh alone is as good as with the ninth (82 % right). Deciding once per song and root gains 1–2 points, and no chord changes its name on the way.
+- **Dropped:** decision trees like those of the sevenths, without touching the network: as good on Billboard, but on his songs they missed nearly all; deciding on the final chords which ones become suspended on another root (0.8 points more in «Darío», false alarms in «Carnaval»); two or three small networks that vote (nothing over one).
+- **To watch:** the tempo of «Carnaval» hangs by a thread (`TODO.md`).
+- RWC was not run: it needs the owner's file.
+
+**Correction of .11.** Its figures for the sevenths were too good. Billboard has 890 entries but 742 songs, and the two copies of a song could fall one in each half. With both on the same side (`g` in `cancons.js`), what .11 published was 73 % right and 44 % found (invented speaker 70 and 40 %), not 80 and 49 (78 and 45). Since perfect agreement does not exist (two musicians who agree on the triad write the same seventh 55 % of the time in CASD), the thresholds now ask for two thirds, and four fifths for maj7: 68 % right and 57 % found; on his songs 98 % right, and from 47 to 70 % found. The figures of the parts hardly move. The networks are not affected: 83.0 % on songs with a copy, 82.1 % without.
 
 ## .11: sevenths
 
 Reason: the owner's six songs, where 76 % of the time the chord carries more than a triad, and his decision of 2026-12-28: say them only when sure. `setimes.js` is new. Triads, parts, bass and doubts do not change by a single beat.
 
-Songs not seen, triad right. «Found» is at the point where 80 % of what it says is right; the invented speaker makes each note louder or softer at random (sd 0.3 in the logarithm for treble, 0.7 for bass, as measured on the five recordings of the bench against the disc), with some tail of the previous beat and noise.
+Songs not seen (but see «Correction of .11»: the copies make every figure here too good), triad right. «Found» is at the point where 80 % of what it says is right; the invented speaker makes each note louder or softer at random (sd 0.3 in the logarithm for treble, 0.7 for bass, as measured on the five recordings of the bench against the disc), with some tail of the previous beat and noise.
 
 | Cues | Found, as they are: 7, maj7, m7 | Found, invented speaker |
 |---|---|---|

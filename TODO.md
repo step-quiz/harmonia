@@ -5,7 +5,7 @@
 ## Steps
 
 - [ ] **1. Engine, `?solution=1`, `?learn=1`.** Built. Done when 10–15 songs are in `corpus/` and the accuracy on them is known. Now: 15 songs, 18 entries (12 recordings and six files of his own songs).
-- [ ] **2. Improve the engine with the corpus.** In progress: the bench of 20 songs and his own six (below). Sevenths came with .11. Other songs, one at a time (`corpus/README.md`). The learn mode must also tell the shortest useful recording and the best length.
+- [ ] **2. Improve the engine with the corpus.** In progress: the bench of 20 songs, his own six and Carole King (below). Sevenths came with .11; suspended chords, with .12. Other songs, one at a time (`corpus/README.md`). The learn mode must also tell the shortest useful recording and the best length.
 - [ ] **2b. Parts of the song.** Goal of the owner (2026-12-28): the user does not want to see the same chords three times; he wants to see the structure and then learn the chords of each part. Built in .10 as he approved it: the map on top, each part once, with guessed names that he can change. Next: he tries it with songs he knows. Open, below: «Parts».
 - [ ] **3. Bank of songs and quiz** (default mode, for amateur pianists). Bank = verified learn songs turned into one JSON. Needs the exact alignment between the chart and the video: `video.inici` is within a few tenths of a second; plan a «tap on the first beat» tool.
 - [ ] **4. `?secondvoice=1`** for amateur singers. Non-obvious voices (common tones, pedal, chromatic line, ostinato) are shortest paths over chord tones with a different cost for each kind. Thirds, sixths and motif repetition need the melody: proposal, not yet decided, that the singer sings it alone into the microphone (monophonic pitch tracking), kept in the browser and never published.
@@ -48,11 +48,18 @@ The clear voice also makes them good for `?secondvoice=1` (melody).
 Offered by him on 2026-12-28: «Darío», «Abril», «Violeta», «Fotut mirall», «Germana meva» and «Carnaval». He wrote them, so the harmony is certain. He attached the MP3 files and the scores. **Chords and audio may be public** (his decision; he knows that other musicians play in them), but the audio only enters the repository when step 3 is built: they can be the first songs of the bank, without YouTube and with exact timing.
 
 - **In the repository:** `corpus/2026-12-29.json`, the scores unrolled as the records sound, with chords, sevenths, bass and parts, and the `detall` of each file. Bars that are not in the scores (the start and the end of «Germana meva» and «Carnaval», the drums of «Abril» from 2:47 to 4:01) carry no chord and do not count.
-- **Decided by him:** the end of «Abril» is only percussion, and its Am and D/F♯ are La m7 and Re7/Fa♯, as the engine says, although the score does not; the solo of «Violeta» goes over the chords of the verse; the centre of «Fotut mirall» is Sol menor; that of «Darío», Si menor: the opening motif suggests Re major, but the bass of the first chord is a Si (the engine proposes Re major and the page asks between the two); there are no separate tracks.
-- **Open:** «Germana meva», second bar of the verse. The score says G all bar, and he finds it more logical (2026-12-29); in the recording the bass plays Do, Do, Sol, Re the three times. He has a clip with only the bass. Until he decides by ear, the first half of that bar carries «—» in the corpus.
-- **What fails, engine .11 (76 %; 78 %, the figure he has been told, if a suspended chord accepts any triad with its root and A♭/B♭ either of its two halves):** solos are read as chords («Violeta» 25 %); Fmaj7 over a C pedal is read as Do; sus4 as the major chord a 4th up, or its own; Em7 as Sol, F♯m as La, B/D♯ as Mi m (the bass lies, or the chord shares two notes with another); 75 s of drums are read as Do♯, and the engine is sure of it. Tempo and metre are right in the six; the bar line, in five («Fotut mirall» starts a beat early). Every place where the wheel of chords changes is found, except in one solo.
+- **Decided by him:** the end of «Abril» is only percussion, and its Am and D/F♯ are La m7 and Re7/Fa♯, as the engine says, although the score does not; the solo of «Violeta» goes over the chords of the verse; the centre of «Fotut mirall» is Sol menor; that of «Darío», Si menor: the opening motif suggests Re major, but the bass of the first chord is a Si (the engine proposes Re major and the page asks between the two); the second bar of the verse of «Germana meva» is Do maj7 and, halfway, Sol sus4 9 (an F shape with G in the bass), as the engine heard, not Sol all bar as in the score; there are no separate tracks.
+- **What fails, engine .12 (80 %; .11, 76 %):** solos are read as chords («Violeta» 25 %); Fmaj7 over a C pedal is read as Do; most A♭/B♭ of «Fotut mirall» as La♭; Em7 as Sol, F♯m as La, B/D♯ as Mi m (the bass lies, or the chord shares two notes with another); 75 s of drums are read as Do♯, and the engine is sure of it. Tempo and metre are right in the six; the bar line, in five («Fotut mirall» starts a beat early). Every place where the wheel of chords changes is found, except in one solo.
 - **Ideas that they suggest, none tried in the engine yet:** «no chord» where there are only drums; the snare, which marks beats 2 and 4 in two of the six and in three of the first five of the bench, to place the bar line; evidence for a pedal. None may lower the Billboard figures.
 - **Waiting for him:** one recording of a test file of 17 minutes that he has (soft noise, a sweep from 40 Hz to 18 kHz, the six songs, another sweep), played once through his speaker. The sweep gives the response of speaker, room and microphone; the songs, what they lose. If an invented speaker with that response loses the same, the rest of the bench can be done with files instead of recordings.
+
+## Fourth group: Carole King
+
+Asked for by him on 2026-12-29 («Els acords suspesos, per exemple, surten en moltes cançons de Carole King»). He recorded four songs of «Tapestry» through his speaker the same day, incomplete: So Far Away (2:50), It's Too Late (2:02), Natural Woman (3:25) and Way Over Yonder (2:20).
+
+- **Answers.** The reference annotations of Isophonics (Queen Mary University of London, <https://isophonics.net>): chords with times for seven songs of the record. They state no licence and say that they are «not carefully checked»: never commit them, only figures. One offset and no change of speed fit the three songs (0.1–0.15 s everywhere). Way Over Yonder is written in C and sounds in D♭: add a semitone.
+- **Figures** of .12, which had never seen them, against .11: So Far Away 72 → 81 %, It's Too Late 84 → 82 %, Way Over Yonder 69 → 80 %. Suspended chords: 43 of the 46 s that it says are right, and there are 62.
+- **Natural Woman** has no chords there, only parts. The engine proposes, for the verse, La | La | Mi | Mi | Sol | Sol | Re | Re La/Do♯ Si m7. He is to correct it on the page (`?learn=1`).
 
 ## Closed decisions
 
@@ -71,7 +78,7 @@ Taken by the owner. Do not propose them again.
 | Name | `harmonia` |
 | Doubtful centre | The engine asks between two centres instead of leaning towards minor (2026-12-27.6). The proposal does not change |
 | Parts | Map of the song on top, each part once under it, with guessed names that he can change by tapping them (2026-12-28) |
-| Sevenths | Shown only when the engine is sure; in doubt, just major or minor (2026-12-28) |
+| Sevenths and suspended chords | Shown only when the engine is sure; in doubt, just major or minor (2026-12-28) |
 | Copies | The site is the only copy; the private artifact is abandoned |
 
 ## Open problems of the engine
@@ -87,8 +94,9 @@ Most useful first. Figures and failed attempts: `changes.md`.
 - [ ] **Beat or off-beat**: right in .9 for that song by a small margin (onset weight 12; it needs 10.2).
 - [ ] **Centre in natural minor and Mixolydian**: right only half of the time (table in `README.md`). Few such songs in the corpora: it needs the owner's. Suggested next: «Royals» (Lorde).
 - [ ] Octave of the tempo: slow songs come out doubled (137 for 68). The user fixes it with one tap («la meitat»). Tried on the Billboard: beats per chord barely help to choose the level (77 % → 79 % right), and songs at 60–75 bpm would still be doubled. If his JSON files show it often (`motor.primer` against `real`), lower the prior of `ritme.js`.
-- [ ] **Sevenths** (.11): it misses half of them, and through his speaker it says very few (11 % of those in the bench). Next: the recording of his six songs, and Drexler. Adding a second look at the whole song, or the proportion of sevenths that the song already has, did not help (`changes.md`).
-- [ ] Chords without a third (Do11, sus) come out as ii or II: the triads that the engine knows cannot say it. The doubt is marked; the user types «Do11». A suspended class would need training data with that label (Billboard has it).
+- [ ] **Sevenths**: it finds 57 % of them on Billboard and 70 % in his songs, but through his speaker 25 % of those in the bench (84 % in «Tapestry»). Next: the recording of his six songs, and Drexler. Adding a second look at the whole song, or the proportion of sevenths that the song already has, did not help (`changes.md`).
+- [ ] **Suspended chords** (.12): it finds 28 % on Billboard and 52 % in his songs. Fa/Sol is still read as Fa 29 % of the time (45 % right), above all next to a Fa: beats that look alike lend each other evidence (`plega`), and the treble is the same. To try: make `plega` ask for the same bass too.
+- [ ] Tempo of «Carnaval»: 102 wins over 68 by little (`triaTempo`). With another network of the same size and the same figures on Billboard it came out as 136. Check it whenever the network changes.
 - [ ] Speech before the music (first 10 s of the video of «Hello») gets chords, all doubtful. Silence is dropped since .10.
 - [ ] Beat errors in the middle of a song (one beat too many or too few) cannot be repaired in the page.
 - [ ] Hypermetre: a loop that starts in the middle of a row does not line up in columns.

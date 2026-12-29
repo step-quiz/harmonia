@@ -11,16 +11,18 @@ function anotades(arrel, id) {
   } return S;
 }
 // Cada cançó, com la veu el motor: acords i centre seus, amb les pulsacions i els compassos anotats. volta(q): si es vol la cançó número q
-// { q, s (la cançó), L, B (compassos, amb la part anotada), S (parts anotades), d (el que demana js/motor/parts.js) }
+// { q, g, s (la cançó), L, B (compassos, amb la part anotada), S (parts anotades), T (les taules que no l'havien vista), d (el que demana js/motor/parts.js) }
+// g: el número de la cançó sense comptar les repetides. Billboard en té 742 de diferents en 890 números, i les dues còpies d'una cançó han d'anar a la
+// mateixa meitat: si no, uns arbres que l'han vista s'avaluen amb ella mateixa (les sèptimes semblaven encertar-se un 80 % quan era un 74 %)
 function* cançons(arrel, volta) {
-  let num = 0; for (const h of ['/tmp/harmonia-meitat', '/tmp/harmonia-altra']) {
+  let num = 0; const G = {}; for (const h of ['/tmp/harmonia-meitat', '/tmp/harmonia-altra']) {
     const T = JSON.parse(fs.readFileSync(h + '/taules.json')), M = JSON.parse(fs.readFileSync(h + '/cancons.json')), b = fs.readFileSync(h + '/croma.f32'), Y = new Float32Array(b.buffer, b.byteOffset, b.length / 4);
     for (const s of M) {
-      const q = num++; if (volta && !volta(q)) continue; const L = s.b.length, X = Y.slice(s.off * 24, (s.off + L) * 24), f = path.join('/tmp/harmonia-parts', 'motor-' + s.id + '.json'); let z;
+      const q = num++, nom = (s.titol + '|' + s.artista).toLowerCase(), g = nom in G ? G[nom] : G[nom] = Object.keys(G).length; if (volta && !volta(q)) continue; const L = s.b.length, X = Y.slice(s.off * 24, (s.off + L) * 24), f = path.join('/tmp/harmonia-parts', 'motor-' + s.id + '.json'); let z;
       if (fs.existsSync(f)) z = JSON.parse(fs.readFileSync(f)); else { const r = D.descodifica(X, L, T, { confiança: false }); z = { acord: Array.from(r.acord), centre: Array.from(r.centre) }; fs.mkdirSync('/tmp/harmonia-parts', { recursive: true }); fs.writeFileSync(f, JSON.stringify(z)); }
       const B = []; for (let i = 0; i < L;) { let j = i + 1; while (j < L && s.b[j][2] !== 0) j++; B.push({ b0: i, n: j - i, p: 0 }); i = j; }
       const S = anotades(arrel, s.id); let k = -1; for (const c of B) { while (k + 1 < S.length && S[k + 1].t <= s.b[c.b0][0] + 0.05) k++; c.part = k; c.lletra = k < 0 ? null : S[k].lletra; c.nom = k < 0 ? -1 : S[k].nom; }
-      yield { q, s, L, B, S, d: { L, X, P: D.provaAcords(X, L, T.xarxa, false), acord: z.acord, centre: z.centre, seguretat: null } };
+      yield { q, g, s, L, B, S, T, d: { L, X, P: D.provaAcords(X, L, T.xarxa, false), acord: z.acord, centre: z.centre, seguretat: null } };
     }
   }
 }

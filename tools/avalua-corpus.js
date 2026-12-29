@@ -42,12 +42,15 @@ function mostraParts(v, r) {
 }
 // Les sèptimes que diu el motor contra les de la resposta, en pulsacions, on la tríada és bona. Només de les cançons que en porten alguna: en una altra,
 // que no n'hi hagi pot voler dir que ningú no l'ha escrita
-const S7 = { n: 0, dites: 0, bones: 0, reals: 0 };
-function setima(m) { return /sus|11/.test(m) ? null : /maj/.test(m) ? 'maj7' : /7|9|13/.test(m.replace(/add\d+/, '')) ? '7' : ''; }
+// Els suspesos (sus4, 9sus4, 11…), a part: allà compten també els que el motor diu amb una altra fonamental, que són dolents
+const S7 = { n: 0, dites: 0, bones: 0, reals: 0 }, US = { n: 0, dits: 0, bons: 0, reals: 0 }, es = m => /sus|11/.test(m);
+function setima(m) { return es(m) ? null : /maj/.test(m) ? 'maj7' : /7|9|13/.test(m.replace(/add\d+/, '')) ? '7' : ''; }
 function setimes(v, r) {
-  if (!r || !v.matis.some(m => setima(m))) return ''; const z = { dites: 0, bones: 0, reals: 0 }; let j = 0;
-  for (let i = 0; i < r.acord.length; i++) { const t = (r.temps[i] + r.temps[i + 1]) / 2; if (t < v.temps[0] || t >= v.temps[v.temps.length - 1]) continue; while (v.temps[j + 1] <= t) j++; const x = setima(v.matis[j]); if (v.acord[j] !== r.acord[i] || x === null) continue; if (x) z.reals++; if (r.matis[i]) { z.dites++; if (r.matis[i] === x) z.bones++; } }
-  S7.n++; for (const k in z) S7[k] += z[k]; return `   sèptimes: ${z.bones} de ${z.dites} bones, n'hi ha ${z.reals}`;
+  if (!r || !v.matis.some(m => m)) return ''; const z = { dites: 0, bones: 0, reals: 0 }, u = { dits: 0, bons: 0, reals: 0 }, algun = v.matis.some(m => setima(m)); let j = 0;
+  for (let i = 0; i < r.acord.length; i++) { const t = (r.temps[i] + r.temps[i + 1]) / 2; if (t < v.temps[0] || t >= v.temps[v.temps.length - 1]) continue; while (v.temps[j + 1] <= t) j++; const x = setima(v.matis[j]), m = es(r.matis[i]) ? '' : r.matis[i]; if (v.acord[j] < 0) continue;
+    if (es(r.matis[i])) { u.dits++; if (x === null && v.acord[j] === r.acord[i]) u.bons++; } if (x === null) u.reals++; else if (v.acord[j] === r.acord[i]) { if (x) z.reals++; if (m) { z.dites++; if (m === x) z.bones++; } } }
+  if (algun) { S7.n++; for (const k in z) S7[k] += z[k]; } if (u.dits || u.reals) { US.n++; for (const k in u) US[k] += u[k]; }
+  return (algun ? `   sèptimes: ${z.bones} de ${z.dites} bones, n'hi ha ${z.reals}` : '') + (u.dits || u.reals ? `   suspesos: ${u.bons} de ${u.dits} bons, n'hi ha ${u.reals}` : '');
 }
 for (const c of L) {
   const v = J.llegeix(c), q = A.desempaqueta(c.croma), r = D.descodifica(q.X, q.L, TA, { compassos: [v.motor.compas], confiança: false }), tot = c.detall ? A.analitza(A.desdetalla(c.detall)) : null, ara = A.puntua(tot || { temps: v.motor.temps, acord: Array.from(r.acord), centre: Array.from(r.centre) }, v.real), abans = A.puntua(v.motor, v.real);
@@ -61,6 +64,7 @@ for (const c of L) {
 const m = i => (s[i] / n).toFixed(1); console.log(`\n${n} cançons (el motor de quan es van copiar → el d'ara): acords ${m(0)} → ${m(1)}, centre ${m(2)} → ${m(3)}, graus ${m(4)} → ${m(5)}`);
 if (inv.reals || inv.propostes) console.log(`Inversions, en pulsacions: proposades ${inv.propostes}, bones ${inv.bones}, n'hi havia ${inv.reals}`);
 if (S7.n) console.log(`Sèptimes, en pulsacions, en ${S7.n} cançons: dites ${S7.dites}, bones ${S7.bones}, n'hi havia ${S7.reals}`);
+if (US.n) console.log(`Suspesos, en pulsacions, en ${US.n} cançons: dits ${US.dits}, bons ${US.bons}, n'hi havia ${US.reals}`);
 if (M.n) console.log(`Parts, en ${M.n} cançons: talls a menys d'un compàs, ${(100 * M.talls / M.n).toFixed(0)} %; les mateixes parts, ${(100 * M.parelles / M.n).toFixed(0)} %`);
 const K = Object.keys(corba).map(Number).sort((a, b) => a - b);
 if (K.length) {

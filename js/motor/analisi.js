@@ -12,7 +12,7 @@
   var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), parts: require('./parts.js'), setimes: require('./setimes.js'), taules: require('./taules.js') } : arrel.HARMONIA;
 
   // Canvia-la cada vegada que canviï el resultat: el mode learn compara versions
-  var VERSIO = '2026-12-29.11';
+  var VERSIO = '2026-12-29.12';
   var DURADA_MAX = 480, DURADA_MIN = 8;
 
   function prepara(mostres, freq, avisa) {
@@ -107,9 +107,11 @@
     // les parts: què es repeteix. Els acords d'una part són els mateixos cada vegada, i el baix i les sèptimes es busquen en la mitjana de totes
     var q = H.parts.troba({ L: L, acord: r.acord, centre: r.centre, seguretat: r.seguretat, X: X, P: H.descodifica.provaAcords(X, L, H.taules.xarxa, false), compas: r.compas, fase: r.fase });
     if (q) { r.acord = q.acord; r.seguretat = q.seguretat; XB = H.parts.ajunta(q.trossos, X, r.acord); }
-    var matis = H.setimes.troba({ L: L, acord: r.acord, centre: r.centre, X: XB, lloc: Array.from(r.acord, function (a, i) { return (i + r.fase) % r.compas; }) }, q && q.trossos);
+    var D = { L: L, acord: r.acord, centre: r.centre, X: XB, lloc: Array.from(r.acord, function (a, i) { return (i + r.fase) % r.compas; }) };
+    // si un acord és suspès, el matís és aquest («11» ja vol dir que porta sèptima) i el baix, la fonamental
+    var sus = H.descodifica.suspesos(D, r.greus, H.taules), matis = H.setimes.troba(D, q && q.trossos).map(function (m, i) { return sus[i] || m; });
     // baix de cada tros (el mateix acord dins d'un compàs) i, a cada pulsació, els acords que hi podrien anar
-    for (i = 1; i <= L; i++) if (i === L || r.acord[i] !== r.acord[b0] || (i + r.fase) % r.compas === 0) { var v = H.descodifica.proposaBaix(XB, b0, i, r.acord[b0], H.taules.baix); while (b0 < i) { baix.push(v); b0++; } }
+    for (i = 1; i <= L; i++) if (i === L || r.acord[i] !== r.acord[b0] || (i + r.fase) % r.compas === 0) { var v = H.descodifica.proposaBaix(XB, b0, i, r.acord[b0], H.taules.baix); while (b0 < i) { baix.push(sus[b0] ? 0 : v); b0++; } }
     for (i = 0; i < L; i++) { var P4 = []; for (k = 0; k < 24; k++) P4.push([k, r.probabilitats.acords[i * 24 + k]]); P4.sort(function (a, b) { return b[1] - a[1]; }); acords.push(P4.slice(0, 5).map(function (q) { return [q[0], Math.round(q[1] * 100) / 100]; })); }
     r.pCentre.forEach(function (v, k) { C2.push([k, v]); }); C2.sort(function (a, b) { return b[1] - a[1]; });
     return {

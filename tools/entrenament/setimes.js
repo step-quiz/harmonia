@@ -1,12 +1,12 @@
-// Les sèptimes (js/motor/setimes.js) amb les 890 cançons de Billboard, que porten anotats els acords sencers.
+// Les sèptimes (js/motor/setimes.js) i els suspesos (descodifica.js) amb les 890 cançons de Billboard, que porten anotats els acords sencers.
 // El crida setimes.py, que ajusta els arbres. Sol, diu com va el que es publica (o el d'una altra carpeta):
 //   node tools/entrenament/setimes.js avalua /tmp/billboard [/tmp/harmonia-setimes]
 //   node tools/entrenament/setimes.js trets /tmp/billboard /tmp/harmonia-setimes 5     # exporta els trets per a setimes.py
 // Els trets els calcula el mateix codi que es publica: a trets-0.f32, de les cançons tal com són; a trets-1.f32…, passades per un altaveu inventat
 // (cada nota, més forta o més fluixa; una mica de cua de l'acord anterior, i soroll). Una fila per tros: resposta (0 sense sèptima, 1 la menor, 2 la
-// major, −1 si la tríada del motor no és bona o no se sap), l'acord, la cançó, les pulsacions que dura i els trets.
+// major, −1 si la tríada del motor no és bona o no se sap), l'acord, la cançó (g, a cancons.js), les pulsacions que dura i els trets.
 // A la carpeta, taules-0.json i taules-1.json són els arbres ajustats sense les cançons de número parell i sense les de número senar.
-const fs = require('fs'), path = require('path'), R = '../../js/motor/', P = require(R + 'parts.js'), S = require(R + 'setimes.js'), { cançons } = require('./cancons.js'), [mode, arrel, dir, altaveus] = process.argv.slice(2);
+const fs = require('fs'), path = require('path'), R = '../../js/motor/', D = require(R + 'descodifica.js'), P = require(R + 'parts.js'), S = require(R + 'setimes.js'), { cançons } = require('./cancons.js'), [mode, arrel, dir, altaveus] = process.argv.slice(2);
 
 // «A:min7» → { q: 0–23, s: 0, 1 o 2 }. Si la sèptima només és al baix (La m/Sol), no compta: les dues respostes hi van bé
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -38,23 +38,24 @@ if (mode === 'trets') {
     const { d } = prepara(c), V = anotats(c); F.forEach((f, k) => {
       for (const t of S.trets(k ? Object.assign({}, d, { X: altaveu(d.X, d.L) }) : d)) {
         const v = V.slice(t.b0, t.b1), z = [0, 0, 0]; let bones = 0; v.forEach(x => { if (x.q === t.a) { bones++; if (x.s >= 0) z[x.s]++; } });
-        const m = Math.max(...z); w = t.x.length + 4; f.push(2 * bones > t.b1 - t.b0 && m ? z.indexOf(m) : -1, t.a, c.q, t.b1 - t.b0, ...t.x);
+        const m = Math.max(...z); w = t.x.length + 4; f.push(2 * bones > t.b1 - t.b0 && m ? z.indexOf(m) : -1, t.a, c.g, t.b1 - t.b0, ...t.x);
       }
     });
   }
   fs.mkdirSync(dir, { recursive: true }); F.forEach((f, k) => fs.writeFileSync(path.join(dir, 'trets-' + k + '.f32'), Buffer.from(Float32Array.from(f).buffer))); console.log(JSON.stringify({ files: F[0].length / w, columnes: w, copies: F.length }));
 } else {
-  const NOM = ['7', 'maj7', 'm7'], quins = [['tal com són', 0], ['per un altaveu inventat', 1]], Z = quins.map(() => NOM.map(() => ({ dit: 0, be: 0, hi: 0 }))), mal = quins.map(() => []);
+  const NOM = ['7', 'maj7', 'm7', 'suspès'], quins = [['tal com són', 0], ['per un altaveu inventat', 1]], Z = quins.map(() => NOM.map(() => ({ dit: 0, be: 0, hi: 0 }))), mal = quins.map(() => []);
   for (const c of cançons(arrel)) {
-    if (dir) S.posaTaules(JSON.parse(fs.readFileSync(path.join(dir, 'taules-' + c.q % 2 + '.json')))); const { d, parts } = prepara(c), V = anotats(c);
+    if (dir) S.posaTaules(JSON.parse(fs.readFileSync(path.join(dir, 'taules-' + c.g % 2 + '.json')))); const { d, parts } = prepara(c), V = anotats(c);
     quins.forEach(([, k], j) => {
-      const M = S.troba(k ? Object.assign({}, d, { X: altaveu(d.X, d.L) }) : d, parts); let n = 0;
+      const e = k ? Object.assign({}, d, { X: altaveu(d.X, d.L) }) : d, U = D.suspesos(e, 1, c.T), M = S.troba(e, parts).map((m, i) => U[i] ? '' : m); let n = 0;
+      c.s.b.forEach((b, i) => { const z = Z[j][3], hi = b[6] >= 24; if (hi) z.hi++; if (U[i] && b[6] >= 0) { z.dit++; if (hi && b[6] - 24 === d.acord[i]) z.be++; } });
       V.forEach((v, i) => { if (v.s < 0 || v.q !== d.acord[i]) return; const h = M[i] === '' ? 0 : M[i] === '7' ? 1 : 2, q = s => v.q >= 12 ? 2 : s - 1; if (h) { Z[j][q(h)].dit++; if (h === v.s) Z[j][q(h)].be++; else n++; } if (v.s) Z[j][q(v.s)].hi++; }); mal[j].push(n / d.L);
     });
   }
   const pc = (a, b) => (100 * a / Math.max(1, b)).toFixed(0).padStart(3) + ' %', suma = (z, k) => z.reduce((s, x) => s + x[k], 0);
   quins.forEach(([nom], j) => {
-    console.log(nom + ': de les que diu, són bones; i de les que hi ha, en troba'); Z[j].forEach((z, k) => console.log('  ' + NOM[k].padEnd(6) + pc(z.be, z.dit) + pc(z.be, z.hi)));
-    console.log('  totes ' + pc(suma(Z[j], 'be'), suma(Z[j], 'dit')) + pc(suma(Z[j], 'be'), suma(Z[j], 'hi')) + '   cançons amb més d\'un 5 % del temps mal dit: ' + pc(mal[j].filter(x => x > 0.05).length, mal[j].length));
+    console.log(nom + ': de les que diu, són bones; i de les que hi ha, en troba'); Z[j].forEach((z, k) => console.log('  ' + NOM[k].padEnd(9) + pc(z.be, z.dit) + pc(z.be, z.hi)));
+    const s7 = Z[j].slice(0, 3); console.log('  sèptimes ' + pc(suma(s7, 'be'), suma(s7, 'dit')) + pc(suma(s7, 'be'), suma(s7, 'hi')) + '   cançons amb més d\'un 5 % del temps mal dit: ' + pc(mal[j].filter(x => x > 0.05).length, mal[j].length));
   });
 }

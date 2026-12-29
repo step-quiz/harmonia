@@ -15,18 +15,18 @@ function nomBo(c, Q) {
 }
 
 if (mode === 'talls') {
-  const o = []; let w = 0; for (const c of cançons(arrel)) { const z = P.semblances(c.d, c.B); P.tretsTalls(c.d, c.B, z.S).forEach((x, i) => { if (i < 2 || i > c.B.length - 2 || !c.B[i].lletra && !c.B[i - 1].lletra) return; w = x.length + 2; o.push(c.B[i].part !== c.B[i - 1].part ? 1 : 0, c.q, ...x); }); }
+  const o = []; let w = 0; for (const c of cançons(arrel)) { const z = P.semblances(c.d, c.B); P.tretsTalls(c.d, c.B, z.S).forEach((x, i) => { if (i < 2 || i > c.B.length - 2 || !c.B[i].lletra && !c.B[i - 1].lletra) return; w = x.length + 2; o.push(c.B[i].part !== c.B[i - 1].part ? 1 : 0, c.g, ...x); }); }
   fs.writeFileSync(path.join(dir, 'talls.f32'), Buffer.from(Float32Array.from(o).buffer)); console.log(JSON.stringify({ files: o.length / w, columnes: w }));
 } else if (mode === 'noms') {
   // Per a cada part trobada (totes les vegades alhora), la mitjana dels trets de cada vegada; el nom bo és el que li donen més compassos (vegeu nomBo)
   const o = []; let w = 0; for (const c of cançons(arrel)) {
-    P.posaTaules(taules(c.q % 2)); const { Q } = trossos(c), F = P.tretsNoms(Q, c.B.length, q => c.d.acord[c.B[q.i].b0] % 12 === c.d.centre[c.B[q.i].b0] % 12), bo = nomBo(c, Q);
-    for (const l in F) { if (!bo[l]) continue; w = F[l].length + 3; o.push(bo[l].nom, c.q, bo[l].n, ...F[l]); }
+    P.posaTaules(taules(c.g % 2)); const { Q } = trossos(c), F = P.tretsNoms(Q, c.B.length, q => c.d.acord[c.B[q.i].b0] % 12 === c.d.centre[c.B[q.i].b0] % 12), bo = nomBo(c, Q);
+    for (const l in F) { if (!bo[l]) continue; w = F[l].length + 3; o.push(bo[l].nom, c.g, bo[l].n, ...F[l]); }
   } fs.writeFileSync(path.join(dir, 'noms.f32'), Buffer.from(Float32Array.from(o).buffer)); console.log(JSON.stringify({ files: o.length / w, columnes: w }));
 } else {
   const A = {}, suma = (k, v) => { A[k] = (A[k] || 0) + v; }, med = x => x.slice().sort((a, b) => a - b)[x.length >> 1], N0 = [], N1 = []; let n = 0;
   for (const c of cançons(arrel, dir ? null : q => q % 4 === 1)) {
-    P.posaTaules(taules(c.q % 2)); const { z, Q } = trossos(c), N = c.B.length, e = new Array(N).fill(-1); Q.forEach(q => { for (let k = 0; k < q.n; k++) e[q.i + k] = q.l; }); n++;
+    P.posaTaules(taules(c.g % 2)); const { z, Q } = trossos(c), N = c.B.length, e = new Array(N).fill(-1); Q.forEach(q => { for (let k = 0; k < q.n; k++) e[q.i + k] = q.l; }); n++;
     const vist = [], T = [], V = []; for (let i = 1; i < N; i++) if (c.B[i].part !== c.B[i - 1].part) T.push(i); for (const q of Q) if (q.i) V.push(q.i);
     const f = tol => { let ok = 0; const us = new Set(); for (const a of V) { const m = T.filter(x => !us.has(x) && Math.abs(x - a) <= tol).sort((x, y) => Math.abs(x - a) - Math.abs(y - a))[0]; if (m !== undefined) { ok++; us.add(m); } } return ok ? 2 * ok / (V.length + T.length) : 0; }; suma('talls exactes', f(0)); suma('talls ±1 compàs', f(1));
     let a = 0, b = 0, g = 0; for (let i = 0; i < N; i++) if (c.B[i].lletra) for (let j = i + 1; j < N; j++) if (c.B[j].lletra) { const u = c.B[i].lletra === c.B[j].lletra, v = e[i] === e[j]; a += u && v; b += v; g += u; } suma('parelles de compassos', a ? 2 * a / (b + g) : 0);

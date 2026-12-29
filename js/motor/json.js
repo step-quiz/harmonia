@@ -9,7 +9,7 @@
 //            dubtes, quants n'hi havia; revisats, quants n'ha mirat un per un; tocada, si ha canviat algun acord; parts, si ha canviat les parts
 //   parts    les parts de la cançó, per ordre: [nom, primera pulsació, l'última més una, semitons que ha pujat respecte de la primera vegada (si no és 0)].
 //            El mateix nom vol dir la mateixa part. Null si la gravació és massa curta. Des del 2026-12-28.10
-//   motor.graus   el mateix, com ho va dir el motor. Porta sèptimes des del 2026-12-29.11
+//   motor.graus   el mateix, com ho va dir el motor. Porta sèptimes des del 2026-12-29.11, i sus4 i 11 des del 2026-12-29.12
 //   motor.trigat  segons que ha durat l'anàlisi en aquell aparell
 //   motor.primer  el compàs i el centre de la primera proposta, si després s'ha tornat a fer amb un altre compàs o tempo
 //   ajustos  el que ha dit l'usuari dels compassos (opcions d'analitza, a analisi.js): ppm, compassos, fase, uns…; null si res

@@ -126,7 +126,7 @@
       var o = { compara: op.compara && op.compara(c), toca: corregeix, segueix: T.acompanya }, te = H.estructura.te(p), v = $('.vista'); v.innerHTML = '';
       if (perParts()) { o.salta = function (t) { so.desDe(t); }; o.escolta = function (a, b) { so.tros(a, b); }; o.edita = function (l) { H.estructura.full(p, l, function () { c.revisio.parts = true; canvia(); }); }; }
       gr = perParts() ? H.estructura.pinta($('.gra'), p, o) : H.graella.pinta($('.gra'), p, o);
-      $('[data-q=com]').textContent = (perParts() ? 'Toca un compàs per corregir-lo: canviarà a totes les vegades que surt la part. Toca el nom d\'una part per canviar-lo, o per partir-la o ajuntar-la amb una altra.' : 'Toca un compàs per corregir-lo o matisar-lo.' + (te ? ' Aquí només canvia aquell compàs.' : '')) + (r && r.matis ? ' Les sèptimes només hi surten quan se senten prou clares: si en falta alguna, la pots posar tu.' : '');
+      $('[data-q=com]').textContent = (perParts() ? 'Toca un compàs per corregir-lo: canviarà a totes les vegades que surt la part. Toca el nom d\'una part per canviar-lo, o per partir-la o ajuntar-la amb una altra.' : 'Toca un compàs per corregir-lo o matisar-lo.' + (te ? ' Aquí només canvia aquell compàs.' : '')) + (r && r.matis ? ' Les sèptimes i els acords suspesos només hi surten quan se senten prou clars: si en falta algun, el pots posar tu.' : '');
       if (te) v.appendChild(boto(sencera ? 'Mostra cada part una sola vegada' : 'Mostra la cançó sencera', function () { sencera = !sencera; pinta(); pintaPassos(); $('.gra').scrollIntoView({ block: 'start' }); }));
     }
     function desa() { op.desa(c); }
