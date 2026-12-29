@@ -59,6 +59,12 @@ for (const [nom, op, pregunta] of [
   const c = canço({ centre: 'Fa menor', graus: 'i III | VII VI', bpm: 79, anticipa: 0.5, piano: [0, 1, 1.5, 2.5, 3], bateria: 0.03, melodia: 0.4, abans: 10, segons: 50, llavor: 4 }), r = A.analitza(A.prepara(c.mostres, c.freq)), z = A.puntua(r, c.real), o = Math.log2(r.bpm / 79), ok = Math.abs(o - Math.round(o)) < 0.04 && z.acords > 80; if (!ok) mal++;
   console.log((ok ? 'bé   ' : 'MAL  ') + `balada sincopada: tempo ${r.bpm}, acords ${z.acords}, dubte del centre: ${r.dubteCentre.map(G.nomCentre).join(', ') || 'cap'}`);
 }
+// només bateria: cap acord allà, i a la resta, com si no hi fos. I una cançó amb l'entrada fluixa no hi ha de caure
+for (const [nom, op, on] of [['quatre compassos al mig', { graus: [['Sol major', 'I vi IV V', 12], ['Sol major', 'N', 4], ['Sol major', 'I vi IV V', 12]], bpm: 100, segons: 67.2 }, [28.8, 38.4]], ['vuit al mig', { graus: [['La menor', 'i iv i V', 8], ['La menor', 'N', 8], ['La menor', 'i iv i V', 8]], bpm: 92, segons: 62.6 }, [20.9, 41.7]], ['cap', { centre: 'Do major', graus: 'I V vi IV', segons: 45 }, [0, 0]]]) {
+  const c = canço(Object.assign({ bateria: 0.4 }, op)); if (nom === 'cap') for (let i = 0; i < 12 * c.freq; i++) c.mostres[i] *= 0.2;
+  const r = A.analitza(A.prepara(c.mostres, c.freq)), calla = r.acord.map((a, i) => [a < 0, (r.temps[i] + r.temps[i + 1]) / 2]), dins = t => t > on[0] && t < on[1], b = calla.filter(x => x[0] && dins(x[1])).length, m = calla.filter(x => x[0] && !dins(x[1])).length, n = calla.filter(x => dins(x[1])).length, ok = b >= 0.8 * n && m <= 2 && A.puntua(r, c.real).acords > 85 && r.centre.every(x => x === c.real.centre[0]); if (!ok) mal++;
+  console.log((ok ? 'bé   ' : 'MAL  ') + `només bateria, ${nom}: calla ${b} de ${n} pulsacions, i ${m} fora de lloc`);
+}
 // el croma comprimit del JSON dona el mateix resultat que el d'origen
 const D = require('../js/motor/descodifica.js'), TA = require('../js/motor/taules.js'), c = canço({ centre: 'Do major', graus: 'I V vi IV' }), r = A.analitza(A.prepara(c.mostres, c.freq)), q = A.desempaqueta(r.croma), z = D.descodifica(q.X, q.L, TA, {}); let dif = 0; z.acord.forEach((a, i) => { if (a !== r.acord[i]) dif++; });
 if (dif > q.L * 0.02) mal++; console.log((dif > q.L * 0.02 ? 'MAL  ' : 'bé   ') + 'croma comprimit: ' + dif + ' pulsacions diferents de ' + q.L);

@@ -1,6 +1,6 @@
 # Harmonia: engine history
 
-History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 and .12: 2026-12-29). Site changes only where they shipped with an engine version.
+History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 to .13: 2026-12-29). Site changes only where they shipped with an engine version.
 
 ## Same recordings, every version
 
@@ -16,7 +16,7 @@ Whole files, no user input, each published version run on the same audio. Chords
 | .7 | same | same | same | La♭ major (wrong) |
 | .8 | same | same | same | asks «La♭ major o Fa menor?» |
 | .9 to .11 | same* | same* | same* | same* |
-| .12 | 1 point more* | same* | 1 point more* | same* |
+| .12, .13 | 1 point more* | same* | 1 point more* | same* |
 
 *Checked on the stored analysis (`detall` or beat chroma) of the corpus, not again on the audio.
 
@@ -28,12 +28,22 @@ Three songs are few, and .4 to .8 were developed while looking at them. The Bill
 
 445 real songs not used for training, one random excerpt each, annotated beats (so tempo errors do not show here). Chords / centre (tonic only) / both.
 
-| Seconds | .1 and .3 | .4 to .11 | .12 |
+| Seconds | .1 and .3 | .4 to .11 | .12, .13 |
 |---|---|---|---|
 | 10 | 79.4 / 63.2 / 53.2 | 80.1 / 65.5 / 54.9 | 80.8 / 65.9 / 56.0 |
 | 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 | 83.4 / 75.4 / 65.5 |
 | 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 | 84.8 / 80.2 / 70.3 |
 | 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 | 84.7 / 81.3 / 71.1 |
+
+## .13: only drums
+
+Chosen by the owner after .12. The 75 s of drums that end «Abril» were read as Do♯, and the engine was sure of it. Now they carry no chord. Every other figure of .12 stays the same: no other recording of his has a stretch without chord.
+
+- **What tells them apart** (bars annotated N inside the songs of Billboard, 956, against 88,969 with a chord; area under the curve): entropy of the mean chord posterior 0.91, bass level 0.81, treble level 0.77, how peaked the treble is 0.83. In «Abril» the drums have a pitch, so the entropy hardly rises (1.9–2.3 against 1.3); the levels, 7–8 dB down in both halves for 28 bars, are what decide.
+- **Tried:** windows of 4 and 8 bars with a threshold on each cue (55–63 % right for the same breaks found); entropy against the median of the song (worse); seven cues instead of four, or trees (nothing).
+- **The limit on the treble** (−5 dB) is there for rap: «The Humpty Dance» or «Just a Friend» leave the network as undecided as drums do, at full level, and would lose all their chords.
+- **Muted beats.** The song is decoded again with the chroma of those beats at 0. Without that, the centre moved to Re♭ major during the drums.
+- **Found on the way:** `musica` kept only the longest stretch of music. A drum break of more than 5 s in the middle, 8 dB down, would have cut the song in two and dropped one side. Now both sides stay if the gap is under 30 s.
 
 ## .12: suspended chords
 

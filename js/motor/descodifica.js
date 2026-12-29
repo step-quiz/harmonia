@@ -115,11 +115,12 @@
   // El pop repeteix el bucle: dos llocs que s'assemblen durant unes quantes pulsacions
   // seguides es presten la prova acústica. La veu canvia de vegada en vegada; l'acord, no.
   function plega(X, L, T, p) {
-    var F = new Float32Array(T * 24), mu = new Float64Array(24), t, s, j, k, x, d = p.diagonal;
+    var F = new Float32Array(T * 24), mu = new Float64Array(24), t, s, j, k, x, n, d = p.diagonal;
     for (t = 0; t < T; t++) { normalitza(X, t * 24, F, t * 24); normalitza(X, t * 24 + 12, F, t * 24 + 12); }
-    for (t = 0; t < T; t++) for (k = 0; k < 24; k++) mu[k] += F[t * 24 + k] / T;
+    for (t = 0, n = 0; t < T; t++) { for (x = 0, k = 0; k < 24; k++) x += F[t * 24 + k]; if (x > 0) n++; }                       // sense les pulsacions callades
+    for (t = 0; t < T; t++) for (k = 0; k < 24; k++) mu[k] += F[t * 24 + k] / (n || 1);
     for (t = 0; t < T; t++) { x = 0; for (k = 0; k < 24; k++) { F[t * 24 + k] -= mu[k]; x += F[t * 24 + k] * F[t * 24 + k]; } x = Math.sqrt(x) + 1e-6; for (k = 0; k < 24; k++) F[t * 24 + k] /= x; }
-    var C = new Float32Array(T * T), D = new Float32Array(T * T), n;
+    var C = new Float32Array(T * T), D = new Float32Array(T * T);
     for (t = 0; t < T; t++) for (s = t; s < T; s++) { x = 0; for (k = 0; k < 24; k++) x += F[t * 24 + k] * F[s * 24 + k]; C[t * T + s] = C[s * T + t] = x; }
     for (t = 0; t < T; t++) for (s = 0; s < T; s++) { x = 0; n = 0; for (j = -d; j <= d; j++) if (t + j >= 0 && t + j < T && s + j >= 0 && s + j < T) { x += C[(t + j) * T + s + j]; n++; } D[t * T + s] = x / n; }
     var R = new Float64Array(T * 24);
@@ -359,7 +360,40 @@
     return R.map(function (m, t) { var n = N[ac[t]]; return m && n.s / n.n > SETIMA_SUSPES ? '11' : m; });
   }
 
-  var API = { suspesos: suspesos, encaix: encaix, dubta: dubta, comencaPer: comencaPer, LLINDAR_CENTRE: LLINDAR_CENTRE, fiabilitatGreus: fiabilitatGreus, barreja: barreja, proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
+  // On no hi ha cap acord: trossos de només percussió. d: { L, X, P (de provaAcords), lloc }. Torna, de cada pulsació, si és d'un d'aquests trossos.
+  // Trets de cada compàs: com de fortes són les notes dels aguts i dels greus (dB respecte de la cançó), com de repartida queda la probabilitat dels acords
+  // (entropia) i com s'assemblen les pulsacions seguides. Una regressió logística diu com de probable és, i un tros només s'obre o es tanca si val la pena.
+  // Es diu poques vegades i segur: a Billboard, 3 de cada 4 segons que diu no porten acord, i troba 4 de cada 10 trossos de vuit compassos o més. El rap,
+  // que deixa la xarxa igual d'indecisa, hi cauria si no es demanés que els aguts baixin (AGUTS_BUIT). Ajust: tools/entrenament/buits.js
+  var PES_BUIT = [-0.072, -0.365, 3.065, 4.3, -12.6], CANVI_BUIT = 4, AGUTS_BUIT = -5;
+  function tretsBuits(d) {
+    var L = d.L, F = new Float32Array(L * 24), M = [new Float64Array(L), new Float64Array(L)], R = [], t, k, z, b0 = 0;
+    for (t = 0; t < L; t++) for (z = 0; z < 2; z++) { normalitza(d.X, t * 24 + 12 * z, F, t * 24 + 12 * z); for (k = 0; k < 12; k++) M[z][t] = Math.max(M[z][t], d.X[t * 24 + 12 * z + k]); }
+    var ref = M.map(function (m) { return Array.from(m).sort(function (a, b) { return a - b; })[Math.floor(0.8 * (L - 1))] + 1e-9; });
+    function nivell(z, a, b) { for (var s = 0, t = a; t < b; t++) s += M[z][t]; return Math.max(z ? -12 : -20, 20 * Math.log(s / (b - a) / ref[z] + 1e-9) / Math.LN10); }
+    for (t = 1; t <= L; t++) {
+      if (t < L && d.lloc[t]) continue;
+      var h = 0, s = 0, n = t - b0, u; for (k = 0; k < 24; k++) { z = 0; for (u = b0; u < t; u++) z += Math.exp(d.P[u * 24 + k]) / n; h -= z * Math.log(z + 1e-9); }
+      for (u = b0 * 24; u < (t - 1) * 24; u++) s += F[u] * F[u + 24] / 2;
+      R.push({ b0: b0, b1: t, x: [nivell(0, b0, t), nivell(1, b0, t), h, n > 1 ? s / (n - 1) : 1] }); b0 = t;
+    }
+    return R;
+  }
+  function buits(d, W) {
+    var T = tretsBuits(d), w = W || PES_BUIT, a = 0, b = -CANVI_BUIT, D = [], R = new Array(d.L).fill(false), i, j, k, s, x, y;
+    T.forEach(function (t) {           // Viterbi de dos estats: amb acord (a) i sense (b)
+      x = Math.max(a, b - CANVI_BUIT); y = Math.max(b, a - CANVI_BUIT); D.push([b - CANVI_BUIT > a, b >= a - CANVI_BUIT]); a = x; b = y + w[4]; for (k = 0; k < 4; k++) b += w[k] * t.x[k];
+    });
+    for (s = b - CANVI_BUIT > a, i = T.length - 1; i >= 0; i--) { T[i].buit = s; s = D[i][s ? 1 : 0]; }
+    for (i = 0; i < T.length; i = j) {
+      for (j = i + 1; j < T.length && T[j].buit === T[i].buit; j++);
+      for (s = 0, k = i; k < j; k++) s += T[k].x[0] / (j - i);
+      if (T[i].buit && s < AGUTS_BUIT) for (k = T[i].b0; k < T[j - 1].b1; k++) R[k] = true;
+    }
+    return R;
+  }
+
+  var API = { suspesos: suspesos, tretsBuits: tretsBuits, buits: buits, encaix: encaix, dubta: dubta, comencaPer: comencaPer, LLINDAR_CENTRE: LLINDAR_CENTRE, fiabilitatGreus: fiabilitatGreus, barreja: barreja, proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else (arrel.HARMONIA = arrel.HARMONIA || {}).descodifica = API;
 })(typeof self !== 'undefined' ? self : this);

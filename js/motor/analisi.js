@@ -12,7 +12,7 @@
   var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), parts: require('./parts.js'), setimes: require('./setimes.js'), taules: require('./taules.js') } : arrel.HARMONIA;
 
   // Canvia-la cada vegada que canviï el resultat: el mode learn compara versions
-  var VERSIO = '2026-12-29.12';
+  var VERSIO = '2026-12-29.13';
   var DURADA_MAX = 480, DURADA_MIN = 8;
 
   function prepara(mostres, freq, avisa) {
@@ -27,17 +27,22 @@
   function cromaPerPulsacio(p, t) { var L = t.length - 1, X = new Float32Array(L * 24), i; for (i = 0; i < L; i++) H.senyal.mitjana(p.croma, t[i], t[i + 1], X, i * 24); return X; }
 
   // El tros amb música, en segons. Quan només hi ha el soroll de l'habitació, el croma queda 8 dB o més per sota del de la cançó; dins de la
-  // música, en les cinc cançons senceres que es van mirar, no en baixava de 7. Un silenci de menys de cinc segons encara és cançó
+  // música, en les cinc cançons senceres que es van mirar, no en baixava de 7. Un silenci de menys de cinc segons encara és cançó, i un de menys de mig minut
+  // també, si a totes dues bandes hi ha prou música: pot ser un tros de bateria tot sol (vegeu «buits», a descodifica.js)
   function musica(cr) {
-    var n = cr.n, w = Math.max(1, Math.round(0.5 / cr.dt)), S = new Float64Array(n + 1), v = [], i, k, m, a, b, t, forat = 5 / cr.dt, bo = null, ini = -1, fi = 0;
+    var n = cr.n, w = Math.max(1, Math.round(0.5 / cr.dt)), S = new Float64Array(n + 1), v = [], T = [], i, k, m, a, b, t, forat = 5 / cr.dt, mig = 30 / cr.dt, ini = -1, fi = 0;
     for (i = 0; i < n; i++) { m = 0; for (k = i * 12; k < i * 12 + 12; k++) m = Math.max(m, cr.A[k], cr.G[k]); S[i + 1] = S[i] + m; }
     for (i = 0; i < n; i++) { a = Math.max(0, i - w); b = Math.min(n, i + w + 1); v.push((S[b] - S[a]) / (b - a)); }
     t = 0.42 * v.slice().sort(function (x, y) { return x - y; })[Math.floor(0.9 * n)];
     for (i = 0; i <= n; i++) {
       if (i < n && v[i] >= t) { if (ini < 0) ini = i; fi = i + 1; }
-      else if (ini >= 0 && (i === n || i - fi >= forat)) { if (!bo || fi - ini > bo[1] - bo[0]) bo = [ini, fi]; ini = -1; }
+      else if (ini >= 0 && (i === n || i - fi >= forat)) { if ((fi - ini) * cr.dt >= DURADA_MIN) T.push([ini, fi]); ini = -1; }
     }
-    return bo && (bo[1] - bo[0]) * cr.dt >= DURADA_MIN ? [bo[0] * cr.dt, bo[1] * cr.dt] : [0, n * cr.dt];
+    if (!T.length) return [0, n * cr.dt];
+    for (k = 0, i = 1; i < T.length; i++) if (T[i][1] - T[i][0] > T[k][1] - T[k][0]) k = i;      // el tros més llarg, i els del costat
+    for (a = T[k][0], i = k - 1; i >= 0 && a - T[i][1] < mig; i--) a = T[i][0];
+    for (b = T[k][1], i = k + 1; i < T.length && T[i][0] - b < mig; i++) b = T[i][1];
+    return [a * cr.dt, b * cr.dt];
   }
   // Les pulsacions que hi cauen. tret: quantes se n'han llençat al davant
   function talla(p, t) {
@@ -105,13 +110,18 @@
     if (!X) X = cromaPerPulsacio(p, t);
     var r = H.descodifica.descodifica(X, L, H.taules, o), C2 = [], baix = [], acords = [], b0 = 0, XB = X;
     // les parts: què es repeteix. Els acords d'una part són els mateixos cada vegada, i el baix i les sèptimes es busquen en la mitjana de totes
-    var q = H.parts.troba({ L: L, acord: r.acord, centre: r.centre, seguretat: r.seguretat, X: X, P: H.descodifica.provaAcords(X, L, H.taules.xarxa, false), compas: r.compas, fase: r.fase });
-    if (q) { r.acord = q.acord; r.seguretat = q.seguretat; XB = H.parts.ajunta(q.trossos, X, r.acord); }
-    var D = { L: L, acord: r.acord, centre: r.centre, X: XB, lloc: Array.from(r.acord, function (a, i) { return (i + r.fase) % r.compas; }) };
+    var P = H.descodifica.provaAcords(X, L, H.taules.xarxa, false), lloc = Array.from(r.acord, function (a, i) { return (i + r.fase) % r.compas; });
+    // on només hi ha percussió, cap acord (−1). Es torna a descodificar sense aquell so, perquè no digui res del centre ni dels acords del costat, i es torna
+    // a callar després d'igualar les parts, que hi podrien posar els acords d'una altra vegada
+    var buit = H.descodifica.buits({ L: L, X: X, P: P, lloc: lloc }), calla = function () { buit.forEach(function (b, i) { if (b) { r.acord[i] = -1; r.seguretat[i] = 1; } }); };
+    if (buit.indexOf(true) >= 0) { var X0 = Float32Array.from(X); buit.forEach(function (b, i) { if (b) X0.fill(0, i * 24, i * 24 + 24); }); r = H.descodifica.descodifica(X0, L, H.taules, { compassos: [r.compas], fase: r.fase }); calla(); }
+    var q = H.parts.troba({ L: L, acord: r.acord, centre: r.centre, seguretat: r.seguretat, X: X, P: P, compas: r.compas, fase: r.fase });
+    if (q) { r.acord = q.acord; r.seguretat = q.seguretat; calla(); XB = H.parts.ajunta(q.trossos, X, r.acord); }
+    var D = { L: L, acord: r.acord, centre: r.centre, X: XB, lloc: lloc };
     // si un acord és suspès, el matís és aquest («11» ja vol dir que porta sèptima) i el baix, la fonamental
     var sus = H.descodifica.suspesos(D, r.greus, H.taules), matis = H.setimes.troba(D, q && q.trossos).map(function (m, i) { return sus[i] || m; });
     // baix de cada tros (el mateix acord dins d'un compàs) i, a cada pulsació, els acords que hi podrien anar
-    for (i = 1; i <= L; i++) if (i === L || r.acord[i] !== r.acord[b0] || (i + r.fase) % r.compas === 0) { var v = H.descodifica.proposaBaix(XB, b0, i, r.acord[b0], H.taules.baix); while (b0 < i) { baix.push(sus[b0] ? 0 : v); b0++; } }
+    for (i = 1; i <= L; i++) if (i === L || r.acord[i] !== r.acord[b0] || (i + r.fase) % r.compas === 0) { var v = H.descodifica.proposaBaix(XB, b0, i, r.acord[b0], H.taules.baix); while (b0 < i) { baix.push(sus[b0] || r.acord[b0] < 0 ? 0 : v); b0++; } }
     for (i = 0; i < L; i++) { var P4 = []; for (k = 0; k < 24; k++) P4.push([k, r.probabilitats.acords[i * 24 + k]]); P4.sort(function (a, b) { return b[1] - a[1]; }); acords.push(P4.slice(0, 5).map(function (q) { return [q[0], Math.round(q[1] * 100) / 100]; })); }
     r.pCentre.forEach(function (v, k) { C2.push([k, v]); }); C2.sort(function (a, b) { return b[1] - a[1]; });
     return {
