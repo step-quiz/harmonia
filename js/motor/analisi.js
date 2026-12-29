@@ -12,7 +12,7 @@
   var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), parts: require('./parts.js'), setimes: require('./setimes.js'), taules: require('./taules.js') } : arrel.HARMONIA;
 
   // Canvia-la cada vegada que canviï el resultat: el mode learn compara versions
-  var VERSIO = '2026-12-29.15';
+  var VERSIO = '2026-12-29.16';
   var DURADA_MAX = 480, DURADA_MIN = 8;
 
   function prepara(mostres, freq, avisa) {
@@ -51,37 +51,39 @@
     return b - a < 8 ? { t: t, tret: 0 } : { t: t.slice(a, b + 1), tret: a };
   }
 
-  // Graelles de pulsacions possibles a un tempo. Si és lent, el seguidor pot relliscar cap a contratemps: se segueix la subdivisió
-  // i s'agafa una pulsació de cada dues; quina de les dues meitats és la bona ho diuen després els atacs i l'harmonia, o l'usuari.
+  // Graelles de pulsacions possibles a un tempo. El seguidor pot relliscar cap a contratemps: per això també se segueix la subdivisió i se n'agafa una
+  // pulsació de cada dues, de les dues maneres. meitat: quina de la llista és cada una (la pàgina la desa, per poder tornar a la mateixa graella)
   function graelles(p, ppm, marques) {
-    var t = H.ritme.pulsacions(p.atacs, ppm >= 95 ? ppm : 2 * ppm, marques);
-    return (ppm >= 95 ? [t] : [0, 1].map(function (m) { return t.filter(function (v, i) { return i % 2 === m; }); })).map(function (x, m) { var g = talla(p, x); g.meitat = m; return g; });
-  }
-  // La graella bona, amb el croma i l'encaix amb l'harmonia. Els atacs hi pesen molt: a contratemps són més fluixos (encerta el 94 %; l'harmonia sola, el 67 %)
-  function triaGraella(p, G, compassos) {
-    G.forEach(function (g) {
-      var L = g.t.length - 1; g.encaix = g.punts = -1e9; if (L < 6) return; g.X = cromaPerPulsacio(p, g.t);
-      (compassos || [4, 3]).forEach(function (n) { g.encaix = Math.max(g.encaix, H.descodifica.encaix(H.descodifica.descodifica(g.X, L, H.taules, { compassos: [n], confiança: false }), g.t)); });
-      g.punts = g.encaix + 12 * Math.log(H.ritme.forca(p.atacs, g.t) + 1e-6);
-    });
-    return G.reduce(function (a, b) { return b.punts > a.punts ? b : a; });
+    var t = H.ritme.pulsacions(p.atacs, 2 * ppm, marques), G = [0, 1].map(function (m) { return t.filter(function (v, i) { return i % 2 === m; }); });
+    if (ppm >= 95) G.unshift(H.ritme.pulsacions(p.atacs, ppm, marques));
+    return G.map(function (x, m) { var g = talla(p, x); g.meitat = m; return g; });
   }
 
-  // Quin tempo té? Un patró sincopat pot fer creure que la pulsació és 4/3 o 2/3 de la de debò. Per això l'harmonia vota entre els
-  // candidats que els atacs admeten: amb la pulsació bona, els acords canvien al primer temps i cap pulsació no n'agafa dos.
-  // Entre un tempo i el doble, l'harmonia no en sap prou: dins de la mateixa família d'octaves decideixen els atacs.
-  // Retorna el millor tempo de cada família, de la més bona a la més dolenta.
-  function triaTempo(p) {
-    var C = p.atacs.candidats, max = 0, F = []; C.forEach(function (c) { max = Math.max(max, c.atacs); });
-    C.forEach(function (c, i) {
-      var f = null; F.forEach(function (g) { var o = Math.log(c.ppm / g[0].ppm) / Math.LN2; if (Math.abs(o - Math.round(o)) < 0.06) f = g; });
-      if (f) f.push(c); else { f = [c]; f.punts = -1e9; F.push(f); }
-      if (i && c.atacs < 0.4 * max) return;
-      c.g = triaGraella(p, graelles(p, c.ppm));
-      f.punts = Math.max(f.punts, c.g.encaix - 0.4525 * Math.pow(Math.log(c.ppm / 112) / Math.LN2 / 0.45, 2) + 8 * Math.log(c.atacs / max));
-    });
-    F.sort(function (a, b) { return b.punts - a.punts; }); F.forEach(function (f) { f.sort(function (a, b) { return b.valor - a.valor; }); });
-    return F.map(function (f) { return f[0]; });
+  // Quin tempo té, quina de les seves graelles és la bona i si el compàs és de 4 o de 3: tot alhora, perquè cada cosa depèn de les altres. De cada
+  // hipòtesi es mira
+  //   prova     si cada pulsació porta un sol acord, i canvis, si els acords canvien on és normal que canviïn (encaix, a descodifica.js)
+  //   força     si els atacs són forts on cauen les pulsacions: a contratemps, són més fluixos
+  //   accents   si els temps del compàs sonen diferents, i sempre de la mateixa manera (ritme.js)
+  //   tempo     que s'assembli als habituals (quadrat de les octaves que hi ha fins a 100), i tres, que el compàs de 3 surt poc
+  // Un 3/4 a 90 i un a 180 no són el mateix compàs comptat més de pressa: comencen a llocs diferents, i per això competeixen com tots els altres.
+  // Logit condicional ajustat sense cap cançó de RWC, que és l'examen (tools/entrenament/README.md, «Metre»)
+  var PES_COMPAS = { prova: 24, canvis: 6.4, forca: 9, accents: 1.6, tempo: -2.4, tres: -1.4 }, TEMPO_HABITUAL = 100;
+  function puntuaGraella(p, g, ppm, n) {
+    var q = p.seguida || (p.seguida = H.descodifica.provaSeguida(p.croma, H.taules)), L = g.t.length - 1, b = [], i, k, e, x, h = { ppm: ppm, n: n, g: g, punts: -1e9 }; if (L < 6) return h;
+    e = H.descodifica.encaix(q, g.t, n); for (i = (n - e.fase) % n; i <= L; i += n) b.push(g.t[i]);
+    x = { prova: e.prova, canvis: e.canvis, forca: Math.log(H.ritme.forca(p.atacs, g.t) + 1e-3), accents: Math.log(H.ritme.accents(p.atacs, b) + 0.02), tempo: Math.pow(Math.log(ppm / TEMPO_HABITUAL) / Math.LN2, 2), tres: n === 3 ? 1 : 0 };
+    h.punts = 0; for (k in x) h.punts += PES_COMPAS[k] * x[k]; h.trets = x; return h;
+  }
+  // Totes les hipòtesis, de la més bona a la més dolenta: cada tempo candidat, cada graella i cada compàs. O només les d'un tempo (G: les seves graelles)
+  function hipotesis(p, ppm, G, compassos) {
+    var R = [], C = ppm ? [{ ppm: ppm, G: G }] : p.atacs.candidats.map(function (c) { return { ppm: c.ppm, G: graelles(p, c.ppm) }; });
+    C.forEach(function (c) { c.G.forEach(function (g) { (compassos || [4, 3]).forEach(function (n) { R.push(puntuaGraella(p, g, c.ppm, n)); }); }); });
+    return R.sort(function (a, b) { return b.punts - a.punts; });
+  }
+  // Els altres tempos que podria tenir, per oferir-los a l'usuari: els dos millors que no siguin la meitat ni el doble d'un que ja hi és
+  function altresTempos(R) {
+    var T = []; R.forEach(function (h) { if (T.every(function (t) { var o = Math.log(h.ppm / t) / Math.LN2; return Math.abs(o - Math.round(o)) > 0.06; })) T.push(h.ppm); });
+    return T.slice(1, 3).map(function (t) { return Math.round(t * 10) / 10; });
   }
 
   // On cauen els primers temps marcats a mà: la graella i la fase que els tenen més a prop
@@ -91,7 +93,7 @@
   }
 
   // opcions (el que ha dit l'usuari): compassos ([4] o [3]) · fase (posició al compàs de la pulsació que cau a t0; sense t0, de la primera de la gravació)
-  //   ppm (el tempo) i, si és lent, meitat (0 o 1; vegeu «graelles») · uns (instants del primer temps d'uns quants compassos, marcats amb el dit)
+  //   ppm (el tempo) i meitat (quina de les seves graelles; vegeu «graelles») · uns (instants del primer temps d'uns quants compassos, marcats amb el dit)
   //   factorTempo: d'abans que hi hagués ppm
   function analitza(p, opcions) {
     var op = opcions || {}, o = {}, i, k, g, G, X, L, t, altres = [], marca = op.uns ? H.ritme.compasMarcat(op.uns) : null, ppm = op.ppm, n = (op.compassos || [4])[0];
@@ -100,14 +102,13 @@
       ppm = 60 * n / marca.durada; o.compassos = [n]; var M = []; for (i = 0; i <= marca.fins * n; i++) M.push(marca.origen + i * marca.durada / n);
       var tard = H.ritme.retard(p.atacs, M), avança = function (v) { return v - tard; }, e = encaixaTocs(graelles(p, ppm, M.map(avança)), op.uns.map(avança), n); g = e.g; o.fase = e.fase;
     } else if (!ppm && !op.factorTempo) {
-      var C = triaTempo(p); ppm = C[0].ppm; g = C[0].g || triaGraella(p, graelles(p, ppm)); altres = C.slice(1, 3).map(function (c) { return Math.round(c.ppm * 10) / 10; });
+      var C = hipotesis(p); ppm = C[0].ppm; g = C[0].g; o.compassos = [C[0].n]; altres = altresTempos(C);
     } else {
       if (!ppm) ppm = p.atacs.candidats[0].ppm * op.factorTempo;
-      G = graelles(p, ppm); g = op.meitat !== undefined && G[op.meitat] ? G[op.meitat] : G.length > 1 ? triaGraella(p, G, op.compassos) : G[0];
+      G = graelles(p, ppm); if (op.meitat !== undefined && G[op.meitat]) g = G[op.meitat]; else { var h = hipotesis(p, ppm, G, op.compassos)[0]; g = h.g; o.compassos = [h.n]; }
     }
-    t = g.t; X = g.X || null; L = t.length - 1;
+    t = g.t; L = t.length - 1; X = cromaPerPulsacio(p, t);
     if (op.fase !== undefined) { k = op.fase + (op.t0 === undefined ? g.tret : -Math.round((op.t0 - t[0]) * L / (t[L] - t[0]))); o.fase = ((k % n) + n) % n; }
-    if (!X) X = cromaPerPulsacio(p, t);
     var r = H.descodifica.descodifica(X, L, H.taules, o), C2 = [], baix = [], acords = [], b0 = 0, XB = X;
     // les parts: què es repeteix. Els acords d'una part són els mateixos cada vegada, i el baix i les sèptimes es busquen en la mitjana de totes
     var P = H.descodifica.provaAcords(X, L, H.taules.xarxa, false), lloc = Array.from(r.acord, function (a, i) { return (i + r.fase) % r.compas; });
@@ -195,7 +196,7 @@
     return analitza(ultim, m.opcions);
   }
 
-  var API = { VERSIO: VERSIO, DURADA_MAX: DURADA_MAX, DURADA_MIN: DURADA_MIN, prepara: prepara, analitza: analitza, puntua: puntua, aten: aten, empaqueta: empaqueta, desempaqueta: desempaqueta, detalla: detalla, desdetalla: desdetalla };
+  var API = { VERSIO: VERSIO, DURADA_MAX: DURADA_MAX, DURADA_MIN: DURADA_MIN, prepara: prepara, hipotesis: hipotesis, PES_COMPAS: PES_COMPAS, analitza: analitza, puntua: puntua, aten: aten, empaqueta: empaqueta, desempaqueta: desempaqueta, detalla: detalla, desdetalla: desdetalla };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else arrel.HARMONIA.analisi = API;
 })(typeof self !== 'undefined' ? self : this);

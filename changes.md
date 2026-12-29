@@ -1,6 +1,6 @@
 # Harmonia: engine history
 
-History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 to .15: 2026-12-29). Site changes only where they shipped with an engine version.
+History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 to .16: 2026-12-29). Site changes only where they shipped with an engine version.
 
 ## Same recordings, every version
 
@@ -17,7 +17,7 @@ Whole files, no user input, each published version run on the same audio. Chords
 | .8 | same | same | same | asks «La♭ major o Fa menor?» |
 | .9 to .11 | same* | same* | same* | same* |
 | .12 to .14 | 89.4 %* | 96.3 %* | 94.9 %* | same* |
-| .15 | 88.9 %* | 93.6 %* | 94.9 %* | same* |
+| .15, .16 | 88.9 %* | 93.6 %* | 94.9 %* | same* |
 
 *Checked on the stored analysis (`detall` or beat chroma) of the corpus, not again on the audio.
 
@@ -29,12 +29,46 @@ Three songs are few, and .4 to .8 were developed while looking at them. The Bill
 
 445 real songs not used for training, one random excerpt each, annotated beats (so tempo errors do not show here). Chords / centre (tonic only) / both.
 
-| Seconds | .1 and .3 | .4 to .11 | .12 to .14 | .15 |
+| Seconds | .1 and .3 | .4 to .11 | .12 to .14 | .15, .16 |
 |---|---|---|---|---|
 | 10 | 79.4 / 63.2 / 53.2 | 80.1 / 65.5 / 54.9 | 80.8 / 65.9 / 56.0 | 81.4 / 67.3 / 57.5 |
 | 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 | 83.4 / 75.4 / 65.5 | 83.8 / 76.3 / 66.5 |
 | 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 | 84.8 / 80.2 / 70.3 | 85.2 / 80.7 / 71.0 |
 | 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 | 84.7 / 81.3 / 71.1 | 85.1 / 82.1 / 72.0 |
+
+## .16: tempo, beats and metre
+
+Reason: the first of the open problems. Metre or tempo were wrong in four of the 26 open songs, and RWC, measured for the first time since .9, showed something that nobody had looked at: in 12 of 92 songs the tempo was right and the beats were not (off-beat, or on 2 and 4 at half tempo). The five of the development half had 58–68 % of the chords.
+
+**What was wrong.** `encaix` compared grids with the chroma averaged over each beat. A slow grid holds two chords in a beat, the average looks clean, and the network is sure of it: in «Piano Man», 60 bpm on the off-beat scored as well as the right grid. In «I Want You Back», the slower the better.
+
+**What it does now** (`README.md`, «Engine», 3): the evidence of every frame, a chord may change only on a beat, and tempo, grid and metre compete in a single list. All tempos get off-beat alternatives, not only the slow ones. The decoder itself does not change, so the Billboard figures are the same to the decimal.
+
+| | .15 | .16 |
+|---|---|---|
+| Open songs with the right tempo and metre | 22 of 26 | 26 of 26 |
+| The same, 30-second excerpts of his recordings | 100 of 123 | 106 of 123 |
+| RWC, development (50 songs): chords | 79.5 % | 81.0 % |
+| RWC, test (43): chords | 81.2 % | 82.2 % |
+| RWC (92): beats in place; exact tempo, without half or double | 80; 80 | 88; 84 |
+| RWC development, excerpts of 30 s: chords | 77.5 % | 78.9 % |
+| The 20 open recordings, whole: chords | 82.1 % | 82.0 % |
+| The same, excerpts of 30 s; of 60 s | 79.9; 79.2 % | 80.7; 79.6 % |
+| The 8 closed songs (seen once) | 88.9 % | 88.8 % |
+| The owner's six, files; loudspeaker | 80.2; 76.3 % | 80.0; 76.3 % |
+| Parts in `corpus/`: cuts within a bar | 65 % | 70 % |
+| Songs in 6/8 made from MIDI (23) | 15 | 22 |
+| Songs in 3/4 made from MIDI (29) | 23 | 18 |
+| Time for a whole song, after the chroma | 1.7 s | 0.9 s |
+
+- **Why his recordings do not go up:** «Piano Man» 63 → 69 % and «Sea» 84 → 89, but «I Want You Back» 67 → 60 and «All of Me» 82 → 78, both with the right grid now. In the first, the wrong grid (4/3) happened to give room to the short Mi♭ that the decoder swallows; in the second, some La♭-key bars turn from Fa m to Fa, the kind of coin toss that any change of grid brings.
+- **3/4 less often, on purpose.** The fit gives −0.5 to «3 is rare», with one song in 3/4 or 6/8 out of three in the data. Real pop has one out of fifteen. With −1.4, a 4/4 comes out as 3 in 1 of 277 excerpts of 30 s of real music (6 with −0.6).
+- **The weights hardly matter:** any of them 30 % up or down changes at most 4 of 211 whole songs. Leaving RWC in the fit gives the same weights.
+- **Tried and dropped:** the autocorrelation of the onsets as a cue, as before (nothing once their strength on the beats is there); how much the onset curve repeats from bar to bar; Fourier components of the bar at beats, halves, thirds and quarters (3/4 goes up and 6/8 goes down); a beta-binomial for the changes of each song in `encaix` (worse); evidence without smoothing, or shifted by 50–100 ms (same or worse); eight candidate tempos instead of five (same); choosing the level inside a family by the onsets alone, as before (80.3 % on RWC development).
+- **In the decoder, not shipped:** chance of a chord change by length of the bar (`CANVIS`) instead of the fixed `canvi4`: +0.1 on Billboard with 60 s, nothing on recordings. The same, corrected with the changes of the song itself in a second pass: +0.26 on Billboard with 60 s (four quarters: 0.47, 0.21, 0.33, 0.04).
+- **From `MILLORES-MOTOR-OPENAI`** (its pack 009, `tools/moviment`), tried on .16 with the 50 development songs of RWC, the 20 open recordings and his six songs, files and loudspeaker. *Frames at the edge of a beat counted only for the part that falls in it:* −0.06 ± 0.12, −0.10 ± 0.14 and +0.03 ± 0.30 points. *Change hidden in the middle of a bar with one chord* (silence the bass of the third beat and decode again): there are 65 in 3396 bars; it proposes 28, 5 right, and 15 spoil a good chord; with its extra condition, that the bass arrives late, none. What is worth keeping from that branch is how it compares two versions: song by song, with the margin of the difference. On the 890 songs of Billboard that margin is ±0.15 points, not the 0.5 of two separate means.
+- Two songs of the kit still carry McGill's chords where he had decided others by ear (`TODO.md`, «Start here»): the figures of the table are those of the kit as it is.
+- New tools: `tools/avalua-rwc.js`, `tools/entrenament/compas.js`.
 
 ## .15: the loudspeaker
 

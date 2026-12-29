@@ -283,16 +283,40 @@
     return { centre: centre, acord: acord, prova: sola, seguretat: seg, pCentre: dc ? dc.p : pCentre, dubteCentre: dc ? dc.altres : [], tretsCentre: dc && dc.trets, probabilitats: pr, compas: millor.n, fase: millor.fase, punts: millor.punts, greus: g, hipotesis: tots };
   }
 
-  // Com s'avé l'harmonia amb una graella de pulsacions; serveix per comparar tempos. t: instants de les pulsacions.
-  // Suma, per minut, la prova dels acords (si una pulsació agafa dos acords, baixa) i si els canvis cauen on és normal que caiguin.
-  // Pesos ajustats amb 434 cançons de Billboard: la pulsació bona contra 4/3, 3/4, 3/2 i 2/3 de la bona.
-  function encaix(z, t) {
-    var L = z.acord.length, pc = z.compas === 3 ? PER_DEFECTE.canvi3 : PER_DEFECTE.canvi4, a = 0, m = 0, i, d, p;
-    for (i = 0; i < L; i++) {
-      d = t[i + 1] - t[i]; a += d * z.prova[i * 24 + z.acord[i]]; if (!i) continue; p = pc[(i + z.fase) % z.compas];
-      m += z.acord[i] !== z.acord[i - 1] || z.centre[i] !== z.centre[i - 1] ? log(p) - log(d / 0.5) : log(1 - p);
+  // ── Per triar la graella de pulsacions i el compàs (analisi.js, «puntuaGraella») ──
+  // La prova dels acords a cada instant, sense cap graella: la xarxa mira cada frame del croma fent la mitjana amb els dos del costat. En torna la suma
+  // acumulada en el temps, i així la prova d'un acord entre dos instants és una resta. cr: el croma de senyal.js
+  function provaSeguida(cr, taules) {
+    var n = cr.n, X = new Float32Array(n * 24), Q = new Float64Array((n + 1) * 24), f, g, k, a, b;
+    for (f = 0; f < n; f++) { a = Math.max(0, f - 1); b = Math.min(n - 1, f + 1); for (g = a; g <= b; g++) for (k = 0; k < 12; k++) { X[f * 24 + k] += cr.A[g * 12 + k] / (b - a + 1); X[f * 24 + 12 + k] += cr.G[g * 12 + k] / (b - a + 1); } }
+    var L = barreja(provaAcords(X, n, taules.xarxa, false), fiabilitatGreus(X, n, taules), function () { return provaAcords(X, n, taules.xarxa, true); });
+    for (f = 0; f < n; f++) for (k = 0; k < 24; k++) Q[(f + 1) * 24 + k] = Q[f * 24 + k] + L[f * 24 + k] * cr.dt;
+    return { Q: Q, n: n, dt: cr.dt };
+  }
+
+  // Probabilitat que l'acord canviï a cada temps del compàs: logística en x = log2(segons que dura el compàs) − 1. Comptada a les 890 cançons de Billboard:
+  // si el compàs dura 2 s, a 4 temps, 66, 3, 18 i 4 %; a 3 temps, 57, 1 i 6 %. Amb compassos més llargs, més
+  var CANVIS = { 4: [[0.65, 0.6], [-3.66, 0.67], [-1.52, 0.92], [-3.14, 0.7]], 3: [[0.27, 0.13], [-4.28, 1.6], [-2.68, 1.45]] }, PES_PROVA = 2.6;
+  // Com s'avé l'harmonia amb una graella (t: instants de les pulsacions) i un compàs de n temps: un Viterbi dels 24 acords, sense centre, que només pot
+  // canviar d'acord a les pulsacions. La prova ve de cada instant, i no del croma mitjà de cada pulsació: si no, una graella lenta, que agafa dos acords
+  // en una pulsació, en treu un croma prou net i sembla bona. Torna { prova, canvis (tots dos, per segon), fase }
+  function encaix(q, t, n) {
+    var T = t.length - 1, dur = t[T] - t[0], x = Math.log(n * dur / T) / Math.LN2 - 1, E = new Float64Array(T * 24), ant = new Float64Array(24), ara = new Float64Array(24), lp = [], lq = [], bo = null, i, k, f, m, z, u, c;
+    for (i = 0; i <= T; i++) { u = Math.max(0, Math.min(q.n - 1e-6, t[i] / q.dt + 0.5)); z = Math.floor(u); u -= z; for (k = 0; k < 24; k++) { ant[k] = ara[k]; ara[k] = q.Q[z * 24 + k] * (1 - u) + q.Q[z * 24 + 24 + k] * u; if (i) E[(i - 1) * 24 + k] = ara[k] - ant[k]; } }
+    for (k = 0; k < n; k++) { z = Math.min(0.97, Math.max(0.002, 1 / (1 + Math.exp(-CANVIS[n][k][0] - CANVIS[n][k][1] * x)))); lp.push(Math.log(z / 23)); lq.push(Math.log(1 - z)); }
+    for (f = 0; f < n; f++) {
+      var v = new Float64Array(24), w = new Float64Array(24), back = new Int8Array(T * 24), prova = 0, canvis = 0;
+      for (i = 0; i < T; i++) {
+        for (m = 0, k = 1; k < 24; k++) if (v[k] > v[m]) m = k;                                           // d'on ve qui canvia d'acord: del millor
+        z = (i + f) % n; for (k = 0; k < 24; k++) { c = i ? v[m] + lp[z] : 0; u = i ? v[k] + lq[z] : 0; back[i * 24 + k] = c > u ? m : k; w[k] = Math.max(c, u) + PES_PROVA * E[i * 24 + k]; }
+        c = v; v = w; w = c;
+      }
+      for (m = 0, k = 1; k < 24; k++) if (v[k] > v[m]) m = k;
+      if (bo && v[m] <= bo.punts) continue; bo = { punts: v[m], fase: f };
+      for (i = T - 1; i >= 0; i--) { prova += E[i * 24 + m]; k = back[i * 24 + m]; if (i) canvis += k === m ? lq[(i + f) % n] : lp[(i + f) % n]; m = k; }
+      bo.prova = prova / dur; bo.canvis = canvis / dur;
     }
-    return 60 * (0.137 * a + 0.156 * m) / (t[L] - t[0]) - (z.compas === 3 ? 1 : 0);
+    return bo;
   }
 
   // Probabilitat que un tros (el mateix acord dins d'un compàs) sigui un error. Regressió logística sobre 10 trets, ajustada amb cançons
@@ -419,7 +443,7 @@
     return R;
   }
 
-  var API = { suspesos: suspesos, tretsBuits: tretsBuits, buits: buits, encaix: encaix, dubta: dubta, comencaPer: comencaPer, LLINDAR_CENTRE: LLINDAR_CENTRE, fiabilitatGreus: fiabilitatGreus, barreja: barreja, proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
+  var API = { suspesos: suspesos, tretsBuits: tretsBuits, buits: buits, provaSeguida: provaSeguida, encaix: encaix, dubta: dubta, comencaPer: comencaPer, LLINDAR_CENTRE: LLINDAR_CENTRE, fiabilitatGreus: fiabilitatGreus, barreja: barreja, proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else (arrel.HARMONIA = arrel.HARMONIA || {}).descodifica = API;
 })(typeof self !== 'undefined' ? self : this);

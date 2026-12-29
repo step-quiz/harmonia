@@ -184,7 +184,7 @@
       if (mou && c.revisio.tocada) { p.fase = f; S.quadra(p); canvia(); return fet(); }
       if (c.revisio.tocada && avisat !== que) { avisat = que; avis.textContent = 'Es tornarà a fer la proposta i es perdran les teves correccions. Torna a prémer el botó si és el que vols.'; return; }
       avisat = null; var vell = c.op, nou = vell.uns ? { uns: vell.uns } : { ppm: r.ppm || r.bpm }; if (!vell.uns && r.meitat !== undefined) nou.meitat = r.meitat;
-      if (mou) { nou.compassos = [p.compas]; nou.fase = f; nou.t0 = p.temps[0]; } else if (que === 'compas') nou.compassos = [p.compas === 4 ? 3 : 4]; else { nou = { ppm: que }; if (p.compas === 3) nou.compassos = [3]; }
+      if (mou) { nou.compassos = [p.compas]; nou.fase = f; nou.t0 = p.temps[0]; } else if (que === 'compas') nou.compassos = [p.compas === 4 ? 3 : 4]; else { var x = que / nou.ppm; nou = { ppm: que }; if (x === 2 || x === 0.5) nou.compassos = [p.compas]; }      // la meitat i el doble, amb el mateix compàs; amb un altre tempo, el tria el motor
       c.op = nou;
       so.atura(); avis.textContent = 'Refent la proposta…'; torna(fet);
     }

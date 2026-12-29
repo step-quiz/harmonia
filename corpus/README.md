@@ -26,6 +26,6 @@ Audio: `RWC-P.zip`, zenodo.org/records/18656623. Annotations: `git clone --depth
 
 - The owner has `rwc100.json.gz`: `{ "RWC_P001": detall, … }`, first 120 s, made with `A.detalla(A.prepara(x, 22050))`. Ask him to attach it. The whole analysis: `A.analitza(A.desdetalla(d))`, `A = require('./js/motor/analisi.js')`.
 - In `01_annotations_preprocessed/`: `chords/RWC-P/RWC_P###.csv` (`t_start;t_end;chord`, labels like `F:maj/3`, `N`), `beats/RWC-P/` (`t;beat`), `MIDI_aligned/RWC-P/*.mid`. The only key is the MIDI event `FF 59 02 sf mi` (`sf` signed sharps, `mi` 1 = minor); `(0,0)` is often a default: use it only if the chords agree.
-- Scoring: `maj`, `7`, `9`, `11`, `13`, `6` → major; `min*` → minor; the rest is ignored; drop the bass after `/`. Compare every 50 ms. The script that was used is not in the repository.
-- Even songs = development. Odd songs = test: 009, 011, 033, 055, 061, 091 and 097 were seen before, so the test has 43. It has been run twice (pedal detector, .9). Never tune on them. 034 has bars of 5 and 6 beats: ignore its tempo.
-- Expected with .9: 79.0 % and 81.1 % of the chords. If you get something else, your scoring differs.
+- `node tools/avalua-rwc.js rwc100.json.gz /tmp/rwc-annotations --amb /tmp/old-version` does it all: two minutes per version. Scoring: `maj`, `7`, `9`, `11`, `13`, `6` → major; `min*` → minor; the rest is ignored; drop the bass after `/`. Compare every 50 ms.
+- Even songs = development. Odd songs = test (`--examen`): 009, 011, 033, 055, 061, 091 and 097 were seen before, so the test has 43. It was run for the pedal detector, .9 and .16, and four early prototypes of .16 were seen on it. Never tune on them. 034 has bars of 5 and 6 beats: ignore its tempo.
+- Expected: 81.0 % and 82.2 % of the chords with .16 (.15: 79.5 and 81.2; .9: 79.0 and 81.1), and the beats in place in 48 of 49 and 40 of 43 songs.

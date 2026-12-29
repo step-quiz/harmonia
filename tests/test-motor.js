@@ -17,11 +17,15 @@ const CASOS = [
   // el piano toca cada 3/4 de temps: la pulsació no és aquesta (Rocket Man, 2026-12-27: en sortia 4/3 del tempo)
   ['piano sincopat, lenta', { centre: 'Si♭ major', graus: 'vi II vi II | IV I | ii | V | V', bpm: 69, piano: [0, 0.75, 1.5, 2.25, 3, 3.75], bateria: 0.05, melodia: 0.2, segons: 60, llavor: 3 }, 90, 95],
   ['piano sincopat, una altra', { centre: 'Si♭ major', graus: 'vi II vi II | IV I | ii | V | V', bpm: 76, piano: [0, 0.75, 1.5, 2.5, 3.25], bateria: 0.05, melodia: 0.2, segons: 60, llavor: 5 }, 90, 95],
+  // un vals de pressa, amb un acord a cada compàs: comptat a la meitat, els compassos de dos en dos, la meitat dels canvis cau entre pulsacions («Piano Man»)
+  ['vals a 178, un acord per compàs', { centre: 'Do major', graus: 'I V vi iii IV I ii V', bpm: 178, compas: 3, segons: 50, exacte: true }, 95, 95],
+  ['vals a 160, amb corxeres', { centre: 'Sol major', graus: 'I V vi IV', bpm: 160, compas: 3, segons: 50, piano: [0, 1, 1.5, 2, 2.5], bateria: 0.1, exacte: true }, 95, 95],
+  ['lenta amb corxeres: no s\'ha de comptar al doble', { centre: 'Fa major', graus: 'I vi IV V', bpm: 70, segons: 60, piano: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], bateria: 0.05, exacte: true }, 95, 95],
   ['modulació una tercera amunt', { graus: [['Do major', 'I V vi IV', 12], ['Mi♭ major', 'I V vi IV', 12]], bpm: 120, segons: 48 }, 90, 85],
 ];
 let mal = 0;
 for (const [nom, op, minA, minC] of CASOS) {
-  const c = canço(op), t = Date.now(), p = A.prepara(c.mostres, c.freq), r = A.analitza(p), z = A.puntua(r, c.real), octava = Math.log2(r.bpm / (op.bpm || 100)), ok = z.acords >= minA && z.centre >= minC && r.compas === (op.compas || 4) && Math.abs(octava - Math.round(octava)) < 0.04; if (!ok) mal++;
+  const c = canço(op), t = Date.now(), p = A.prepara(c.mostres, c.freq), r = A.analitza(p), z = A.puntua(r, c.real), octava = Math.log2(r.bpm / (op.bpm || 100)), ok = !(op.exacte && Math.abs(octava) > 0.04) && z.acords >= minA && z.centre >= minC && r.compas === (op.compas || 4) && Math.abs(octava - Math.round(octava)) < 0.04; if (!ok) mal++;
   console.log((ok ? 'bé   ' : 'MAL  ') + nom.padEnd(42), 'acords', String(z.acords).padStart(5), ' centre', String(z.centre).padStart(5), ' ' + G.nomCentre(r.centre[0]), ' tempo', r.bpm, 'compàs', r.compas, 'fase', r.fase, 'afinació', r.afinacio, (Date.now() - t) + ' ms');
 }
 // els compassos marcats amb el dit: tocs imprecisos i 100 ms tard, i un que s'ha saltat; tots els primers temps han d'anar al seu lloc

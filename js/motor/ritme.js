@@ -5,7 +5,8 @@
 //   → períodes candidats per autocorrelació (prepara)
 //   → per a un tempo donat, programació dinàmica: la seqüència de pulsacions que millor cau sobre els atacs
 //     sense apartar-se del període (pulsacions; Ellis, 2007)
-// Quin candidat és el bo i quin temps és el primer del compàs ho decideix després l'harmonia (analisi.js i descodifica.js).
+// Quin candidat és el bo, i si el compàs és de 3 o de 4, ho decideixen després l'harmonia i els atacs («puntuaGraella», a analisi.js); quin temps és el primer,
+// l'harmonia (descodifica.js).
 // ════════════════════════════════════════════════════════
 (function (arrel) {
   'use strict';
@@ -91,6 +92,17 @@
   // Força mitjana dels atacs on cauen unes pulsacions (el màxim a ±35 ms)
   function forca(at, t) { var s = 0; t.forEach(function (v) { var c = Math.round(v * at.taxa), m = 0; for (var j = -3; j <= 3; j++) m = Math.max(m, at.v[c + j] || 0); s += m / t.length; }); return s; }
 
+  // Els temps del compàs no sonen tots igual, i sempre de la mateixa manera: el bombo a l'1, la caixa al 2 i al 4… Posa tots els compassos l'un damunt de
+  // l'altre (b: els primers temps) i diu quant es nota el dibuix: les dues primeres ones de la mitjana (Fourier), respecte del nivell mitjà. Amb un compàs
+  // que no és el de la cançó, els cops forts cauen cada vegada en un altre lloc i s'esborren
+  function accents(at, b) {
+    var M = 96, D = new Float64Array(M), i, j, k, x, y, d, s = 1e-9, r = 0;
+    for (j = 0; j + 1 < b.length; j++) { d = b[j + 1] - b[j]; for (i = Math.max(0, Math.ceil(b[j] * at.taxa)); i < Math.min(at.v.length, b[j + 1] * at.taxa); i++) D[Math.floor((i / at.taxa - b[j]) / d * M) % M] += at.v[i] / d; }
+    for (i = 0; i < M; i++) s += D[i];
+    for (k = 1; k <= 2; k++) { for (x = y = 0, i = 0; i < M; i++) { x += D[i] * Math.cos(2 * Math.PI * k * i / M); y += D[i] * Math.sin(2 * Math.PI * k * i / M); } r += Math.sqrt(x * x + y * y) / s; }
+    return r;
+  }
+
   // Del primer temps d'uns quants compassos, marcats a mà, a la durada del compàs i un origen. Se'n pot haver saltat algun
   function compasMarcat(uns) {
     var t = uns.slice().sort(function (a, b) { return a - b; }), d = [], i, k = [0], n, sk = 0, st = 0, skk = 0, skt = 0;
@@ -107,7 +119,7 @@
     return millor;
   }
 
-  var API = { prepara: prepara, periodes: periodes, pulsacions: pulsacions, forca: forca, retard: retard, compasMarcat: compasMarcat };
+  var API = { prepara: prepara, periodes: periodes, pulsacions: pulsacions, forca: forca, accents: accents, retard: retard, compasMarcat: compasMarcat };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else (arrel.HARMONIA = arrel.HARMONIA || {}).ritme = API;
 })(typeof self !== 'undefined' ? self : this);
