@@ -41,7 +41,10 @@ for(const m of [3,4])for(let phase=0;phase<m;phase++)for(let n=1;n<32;n++){
   const gold=bars.map(c=>row(m,i=>[chart.acord[c.b0+i],0,'',0]));
   assert.deepEqual(M.restaura(map),gold);assert.deepEqual(chart,copy);
   const t=F.targets(map);
-  for(let i=0;i<bars.length;i++)assert.deepEqual(gold[t[i].cell],gold[i]);
+  for(let i=0;i<bars.length;i++){
+    const visit=map.ordre[t[i].i],sheet=map.patrons[visit.k];
+    assert.equal(t[i].cell,sheet.a+i-visit.a);
+  }
 }
 const v=synthetic(144),B=full(v);
 const roles=['I','V','C','V','B','C','V','C','O'];
@@ -63,7 +66,7 @@ assert.equal(F.change(moved,2,'reset','inicial').form.ordre.length,1);
 for(const [field,value] of [['acord',23],['matis','maj7'],['baix',3]]){
   const edit=structuredClone(v);edit[field][50]=value;
   const alt=F.map(edit,B,f);
-  assert.equal(alt.ordre[3].canvis.length,1);assert.equal(F.targets(alt)[12].cell,12);
+  assert.equal(alt.ordre[3].canvis.length,1);assert.equal(F.targets(alt)[12].cell,4);
   assert.deepEqual(M.restaura(alt),M.barres(edit,B.map(c=>c.b0)));
 }
 const off=structuredClone(v);off.centre[51]=2;

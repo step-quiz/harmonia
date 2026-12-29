@@ -73,7 +73,7 @@
       mode=v;rows.splice(0,rows.length,...f[v].map(clean));
       idx=rows.findIndex(o=>o.a<=s.a&&s.a<o.b);
     }else throw Error('Acció desconeguda');
-    return {form:{...f,ordre:rows.map(clean),mode,editada:op!=='reset'},idx};
+    return {form:{...f,ordre:rows.map(clean),mode,editada:op!=='reset',...(op==='reset'?{variants:[]}:{})},idx};
   }
   function map(p,C,f){
     const ix=C.map(c=>c.b0);
@@ -81,7 +81,7 @@
     if(C.at(-1).b1<p.acord.length)ix.push(C.at(-1).b1);
     const first=C[0].b0?1:0;
     const bars=H.patrons.barres(p,ix).slice(first,first+C.length);
-    return H.patrons.resumeix(bars,f.ordre);
+    return H.patrons.partitura(bars,f.ordre);
   }
   function title(s){
     const role=s.nom||((s.p||0)>=.4 && s.rol!=='X'?s.rol:'');
@@ -94,16 +94,12 @@
       return (role==='V'?'V'+(++verse):role)+(s.nom?'':'?');
     });
   }
-  // Returns the displayed cell for each actual bar, including variants and inner repeats.
+  // One stable display slot per bar of the full phrase. Its contents follow the audible visit.
   function targets(m){
     const t=[];
     for(const [i,s] of m.ordre.entries()){
       const card=m.patrons[s.k];
-      for(const part of card.parts){
-        const d=part.bars.length;
-        for(let j=0;j<part.voltes*d;j++)t[s.a+part.pos+j]={i,cell:card.a+part.pos+j%d};
-      }
-      for(const c of s.canvis)t[s.a+c.pos]={i,cell:s.a+c.pos};
+      for(let pos=0;pos<s.b-s.a;pos++)t[s.a+pos]={i,cell:card.a+pos};
     }
     return t;
   }

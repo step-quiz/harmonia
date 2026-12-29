@@ -27,7 +27,8 @@ js/taller.js          Its parts: audio sources, worker calls, player, sheet to c
 js/forma/             Form analysis and compact view shared by the two editors
   detector.js           Chroma features, boosted trees, boundary selection and repeat alignment
   model.js              GENERATED form classifier, loaded asynchronously in the editors only
-  patrons.js            Reversible chord projection including exact loops and variant bars
+  patrons.js            Full phrases, reusable sheets and lossless changed bars
+  contrast.js           Matched beat spans, per-comparison decisions and gated listening cues
   estat.js              Grid identity, machine partitions, local edits, labels and cursor mapping
   vista.js, mapa.css    Part selection, playback, review, grouping and original grid switch
 js/graella.js         The chord chart: 4 bars per row, cursor, differences
@@ -64,10 +65,12 @@ The owner's rule: **the site proposes everything first; he confirms, corrects or
 
 `primer` keeps metre, tempo and centre of the first proposal, and `revisio` what he did with it: without them, a song whose bars he had to fix would look like a success.
 
-## Form and playback (006, engine 2026-12-29.1)
+## Form and playback (007, engine 2026-12-29.2)
 
-Both editors default to the compact view from three complete bars. «Tots els compassos» opens the original editor. Select an occurrence in «Mapa de parts» to review its role or change its boundaries. A pattern may serve several roles. A prime marks a variant. A question mark on a section means its name is pending. A question mark on a chord retains the original harmonic uncertainty semantics.
+Both editors default to the song map from three complete bars. «Tots els compassos» opens the original editor. Select an occurrence in «Mapa de parts» to review its role or change its boundaries. A pattern may serve several roles. An ≠ marks a pending difference. A prime marks a confirmed variant. A question mark on a section means its name is pending. A question mark on a chord retains the original harmonic uncertainty semantics.
 
+- Display four bars per line, including on phones. A repeated phrase shares a single sheet. Internal repetitions remain fully spelled out. Choosing an occurrence redraws its exact chords, bar numbers and uncertainties in the sheet.
+- Use A/B to hear only the affected beats from each recording. «Revisa els acords» opens either original bar with those beats selected. «Confirma la variant» records a comparison decision only. Matching chords alone cannot confirm a role. No changes are copied to another occurrence by the map.
 - File decoding offers a choice above the original limits (90 s solution, 120 s learn). The long path analyses up to 360 s. `retallat` flags a truncated file. Microphone and video capture limits are unchanged. Long imports still require browser memory to decode the input.
 - «Ajusta les parts» supports split, join, shared boundary shift, separate sheet and switching between initial and repeat-aligned cuts. Undo is session-local. A changed span loses its old role. A changed bar grid invalidates the partition. No form action confirms the harmony.
 - The player uses the selected recording interval and mix. It supports a section, a bar, beat pairs in 4/4 and individual beats in 3/4. The player reports the actual bar and beat while highlighting the corresponding displayed cell. On reopening a saved solution only synthesized chords are available.
@@ -132,7 +135,7 @@ Natural minor is taken for its relative major, and Mixolydian for the major key 
 
 Piece (in memory and in `localStorage`): `{ temps: [L+1 s], acord: [L], centre: [L], matis: [L strings], baix: [L], seguretat: [L], compas: 3|4, fase }`; `matis` and `baix` are missing in pieces saved before 2026-12-27.2 (`H.editor.completa` adds them); `fase` is the position in the bar of beat 0. Learn JSON: header of `js/motor/json.js`. The result of the engine also carries `ppm` and `meitat` (to rebuild the same grid) and `tempos` (the other candidates). Chroma: 12 characters per beat, 3 bits per value (`empaqueta`); decoding from it gives the same accuracy. `detall` (learn JSON, since .7; `detalla`, `desdetalla` in `analisi.js`) is the chroma of every frame plus the onset curve, 240 characters per second: `analitza(desdetalla(d))` repeats the whole analysis, tempo included, without the audio, which cannot be rebuilt from it.
 
-The two local lists and `harmonia-learn/1` accept optional song-level `forma` and `retallat`. The current partition is `forma.ordre`. Only a row's `nom` records a human role. Preserve `rol` as a prediction and keep form review out of harmonic scoring. Legacy entries without chroma can still be split and labelled manually.
+The two local lists and `harmonia-learn/1` accept optional song-level `forma` and `retallat`. The current partition is `forma.ordre`. Optional `forma.variants` stores signatures of user-accepted differences on this grid. Only a row's `nom` records a human role. Preserve `rol` as a prediction and keep form review out of harmonic scoring. Legacy entries without chroma can still be split and labelled manually.
 
 | Browser key | Contents |
 |---|---|

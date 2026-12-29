@@ -195,7 +195,10 @@
 
   // Corregir o matisar un compàs. op: { peça, compas, canvia(b0, b1), escolta(t0, t1), baix(b0, b1, acord) }
   function full(op) {
-    var p = op.peça, c = op.compas, k = p.centre[c.b0], n = c.b1 - c.b0, tria = [], i; for (i = 0; i < n; i++) tria.push(true);
+    var p = op.peça, c = op.compas, k = p.centre[c.b0], n = c.b1 - c.b0, tria = [], i;
+    var span = op.tram;
+    if (!span || !Number.isInteger(span.b0) || !Number.isInteger(span.b1) || span.b0 < c.b0 || span.b1 > c.b1 || span.b1 <= span.b0) span = null;
+    for (i = 0; i < n; i++) tria.push(!span || (c.b0 + i >= span.b0 && c.b0 + i < span.b1));
     var d = obreFull('<div class="full" role="dialog" aria-label="Corregeix el compàs"><div class="cap"><strong>' + (c.num ? 'Compàs ' + c.num : 'Abans del compàs 1') + '</strong><button type="button" class="enllac" data-q="escolta">Escolta\'l</button><button type="button" class="enllac" data-q="tanca">Fet</button></div><div class="temps-tria" role="group" aria-label="Temps que canvien"></div><div class="paleta"></div>' +
       '<div class="matisos" role="group" aria-label="Matisos"></div><form class="fila"><input class="curt" aria-label="Un altre acord" placeholder="V7/ii, Fa♯ m7…" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="submit">Posa\'l</button></form><label class="centre-aqui">A partir d\'aquest compàs, el centre és <select></select></label></div>');
     var tt = d.querySelector('.temps-tria'), pal = d.querySelector('.paleta'), mat = d.querySelector('.matisos'), sel = d.querySelector('select');
@@ -211,7 +214,7 @@
     function pinta() {
       var b = primer(), a0 = p.acord[b]; tt.innerHTML = '<span>Temps</span>'; pal.innerHTML = ''; mat.innerHTML = '';
       tria.forEach(function (v, i) { var x = crea('<button type="button" aria-pressed="' + v + '">' + ((c.b0 + i + p.fase) % p.compas + 1) + '</button>'); x.addEventListener('click', function () { tria[i] = !tria[i]; if (tria.indexOf(true) < 0) tria[i] = true; pinta(); }); tt.appendChild(x); });
-      var A = G.paleta(k); if (a0 >= 0 && A.indexOf(a0) < 0) A.push(a0); A.push(-1);
+      var A = G.paleta(k); if (span && Number.isInteger(span.a) && A.indexOf(span.a) < 0) A.push(span.a); if (a0 >= 0 && A.indexOf(a0) < 0) A.push(a0); A.push(-1);
       A.forEach(function (a) { var x = fitxa(a, k); if (a === a0) x.classList.add('triada'); x.addEventListener('click', function () { posaAcord(a); }); pal.appendChild(x); });
       if (a0 >= 0) {
         MATISOS.forEach(function (m) { var v = p.matis[b] === m, x = crea('<button type="button" aria-pressed="' + v + '">' + m + '</button>'); x.addEventListener('click', function () { cada(function (b) { p.matis[b] = v ? '' : m; }); sona(); }); mat.appendChild(x); });

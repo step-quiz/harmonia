@@ -7,7 +7,7 @@ const H = { graus: require('../../js/motor/graus') };
 const context = vm.createContext({ window: { HARMONIA: H } });
 for (const [file, hash] of [
   ['graella', 'e8f8c6a3d84f2f8b60e4cb26ad8656aed109febcf692ca88e85415eea3cb9a9e'],
-  ['taller', 'a9270e894303a1f885018ec4ef3d8e9e37d2593e0b1b17480ccebef3f94506ac']
+  ['taller', '56e671728b8e5c6ff97c9e08258dff3d237b9c2e98da1ad24456418e7c1046db']
 ]) {
   const name = require.resolve('../../js/' + file), raw = fs.readFileSync(name);
   assert.equal(empremta(raw), hash, 'Revalida les preguntes contra la interfície actual');

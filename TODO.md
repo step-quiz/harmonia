@@ -52,6 +52,12 @@ Pack 003 includes the paired results and replay in `tools/greus/README.md`. Loca
 - [ ] Verify on the branch Preview with the owner. Check an actual phone, a long file, half-bar replay against the original, repeated sections with different words and reopening saved edits. Collect corrections to boundaries separately from function names. Repeated harmony alone cannot establish verse or chorus.
 - [ ] Evaluate on new recordings with human-reviewed bar lines, boundaries and roles before changing thresholds. No automatic chord, bass or section label propagation. Keep unreviewed names pending.
 
+## Phrase sheets and listening · 007 (2026-12-29)
+
+- [x] Owner selected four explicit bars per row, including repeated measures. Group occurrences only across sections. A difference remains pending until explicitly confirmed. The two A/B controls play the exact local intervals. See [measurements and limitations](tools/mapa/README.md).
+- [ ] Verify on the branch Preview at mobile widths. Check two rows of four for an eight-bar phrase, two independently edited visits, the persistent review flag, the selected beats on opening the original editor and 3/4 playback. Keep unresolved roles and uncertain bass independent.
+- [ ] Collect new human decisions. Reject automatic propagation of a shared raw winner. The post-edit diagnostic sample is too small to estimate generalization.
+
 ## Never checked
 
 - [ ] The page's own microphone on a real phone: only simulated. Files recorded with another app do work.

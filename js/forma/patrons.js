@@ -60,7 +60,10 @@
   function desplega(motiu) {
     return motiu.parts.flatMap(p=>Array.from({length:p.voltes},()=>p.bars).flat());
   }
-  function resumeix(bars,sections){
+  // Historical 006 replay uses bucles. The editor always keeps full phrases.
+  function partitura(bars,sections){return group(bars,sections,true)}
+  function resumeix(bars,sections){return group(bars,sections,false)}
+  function group(bars,sections,explicit){
     const patrons=[],ordre=[],base=[];
     let cost=0,fi=0;
     for(const s of sections){
@@ -68,7 +71,8 @@
       if(!Number.isInteger(a)||!Number.isInteger(b)||a!==fi||a>=b||b>bars.length)
         throw Error('Sections must partition all bars in order');
       fi=b;
-      const seq=bars.slice(a,b), nou=bucles(seq);
+      const seq=bars.slice(a,b);
+      const nou=explicit?{cost:seq.length,parts:[{pos:0,bars:seq,voltes:1}]}:bucles(seq);
       let k=-1, canvi;
       if(!s.separat)for(let i=0;i<base.length;i++){
         if(patrons[i].separat)continue;
@@ -82,7 +86,7 @@
         patrons.push({...nou,a,b,separat:!!s.separat});
         base.push(seq); cost+=nou.cost;
         canvi=compara(seq,seq);
-      }else cost+=canvi.canvis.length;
+      }else if(!explicit)cost+=canvi.canvis.length;
       ordre.push({...s,k,...canvi});
     }
     if(fi!==bars.length)throw Error('Missing trailing bars');
@@ -96,7 +100,7 @@
       return z.map(b=>b.map(x=>x.slice()));
     });
   }
-  const api={barres,bucles,compara,resumeix,restaura};
+  const api={barres,bucles,compara,resumeix,partitura,restaura};
   if(typeof module==='object' && module.exports)module.exports=api;
   else root.HARMONIA.patrons=api;
 })(globalThis);

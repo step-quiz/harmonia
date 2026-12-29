@@ -1,7 +1,7 @@
 // Shared editor view. All audio and chord edits address the original chart.
 (function(H){
   'use strict';
-  const F=H.estatForma;
+  const F=H.estatForma,R=H.contrastForma;
   function element(tag,cls,text){
     const e=document.createElement(tag);
     if(cls)e.className=cls;
@@ -33,11 +33,12 @@
     const status=element('p','fm-status');status.setAttribute('role','status');
     tabs.append(mapTab,gridTab);el.append(tabs,body,status);
     let p,all,C,form,m,labels,targets,chips,cells,active,at=0,editOpen=false,loop=false;
+    let rows,reviewed,markers,showVisit,pairNodes,lastResult,lastChart,raw,editorHost,sheets;
     let playing=null,lastBeat=-1,closed=false;
     const number=i=>C[i].num;
     const range=(a,b)=>a+1===b?String(number(a)):number(a)+'–'+number(b-1);
     const limits=s=>range(s.a,s.b);
-    const pattern=s=>'Patró '+(s.k+1)+(s.canvis.length?'′':'');
+    const pattern=(s,i)=>'Patró '+(s.k+1)+markers[i];
     const caption=s=>F.names[F.title(s)]||'Pendent';
     function clear(){
       if(playing){
@@ -59,6 +60,7 @@
       clock.hidden=false;
       if(i<0)return;
       const x=targets[i];
+      showVisit[m.ordre[x.i].k](x.i);
       playing={cell:cells[x.cell],chip:chips[x.i]};
       playing.cell?.classList.add('fm-playing');playing.chip?.classList.add('fm-live');
     }
@@ -83,7 +85,7 @@
     }
     function apply(action,value){
       if(action==='reset'&&form.editada&&
-         !window.confirm('Vols recuperar la proposta automàtica? Se substituiran els noms i els límits que has editat. Podràs desfer aquest canvi.'))return;
+         !window.confirm('Vols recuperar la proposta automàtica? Es reiniciaran els noms, els límits i les variants que has revisat. Podràs desfer aquest canvi.'))return;
       const next=F.change(form,at,action,value);
       history.push({form,at});if(history.length>60)history.shift();
       form=next.form;at=next.idx;
@@ -95,7 +97,14 @@
       ({form,at}=history.pop());player.atura();render();save('Canvi desfet.');
     }
     function choose(i){
-      if(at!==i){at=i;player.atura();render();chips[i].focus({preventScroll:true})}
+      player.atura();
+      if(at!==i){
+        press(chips[at],false);sheets[m.ordre[at].k].classList.remove('fm-selected');
+        at=i;
+        press(chips[at],true);sheets[m.ordre[at].k].classList.add('fm-selected');
+        editorHost.replaceChildren(editor(m.ordre[at]));
+      }
+      showVisit[m.ordre[at].k](at);
       status.textContent='';
     }
     function editBar(c){
@@ -173,10 +182,10 @@
       panel.append(edit,listen,bounds(s));
       return panel;
     }
-    function cell(i){
+    function cell(i,badge){
       const c=C[i],key=String(c.num),b=button('',()=>hear(c,c),'fm-cell');
-      b.setAttribute('aria-label','Escolta el compàs '+key+' · '+description(c));
-      b.appendChild(element('span','fm-num',key+'  ▷'));
+      b.setAttribute('aria-label','Escolta el compàs '+key+' · '+description(c)+(badge==='≠'?', diferència pendent':badge?', variant confirmada':''));
+      b.appendChild(element('span','fm-num',key+(badge?'  '+badge:'  ▷')));
       const notes=div('fm-notes'),pieces=H.graella.trossos(p,c);
       for(const t of pieces){
         const j=t.b0,a=t.a,k=p.centre[j],next=H.graella.seguent(p,j),bass=p.baix[j],nuance=p.matis[j];
@@ -184,14 +193,20 @@
         const name=H.graus.nomAcord(a,k,nuance,bass);
         const tone=element('span','fm-chord g'+H.graus.numero(a,k,next));
         tone.style.flex=(t.b1-j)+' 1 0%';
+        if(pieces.length>1){
+          const l=j-c.b0+1,r=t.b1-c.b0;
+          tone.append(element('span','fm-onset',l===r?String(l):l+'–'+r));
+        }
+        if(grade.length>3||name.length>6)notes.classList.add('fm-long');
         tone.append(element('b','',grade+(H.graella.dubtos(p,t)?'?':'')),element('small','',name));
         notes.appendChild(tone);
       }
-      if(pieces.length>2)notes.classList.add('fm-dense');
+      if(pieces.length>2||pieces.some(t=>t.b1-t.b0===1))notes.classList.add('fm-dense');
+      if(pieces.length>1)notes.classList.add('fm-split');
       b.appendChild(notes);
       if(p.centre[c.b0]!==p.centre[0]||p.centre[c.b1-1]!==p.centre[c.b0])
         b.appendChild(element('small','fm-key',Array.from(new Set(p.centre.slice(c.b0,c.b1))).map(H.graus.nomCentre).join(' → ')));
-      cells[i]=b;return b;
+      return b;
     }
     function description(c){
       return H.graella.trossos(p,c).map(t=>{
@@ -199,49 +214,128 @@
         return H.graus.nomAcord(t.a,p.centre[i],p.matis[i],p.baix[i])+(H.graella.dubtos(p,t)?', dubtós':'');
       }).join(' · ');
     }
+    function prepare(){
+      m=F.map(p,C,form);labels=F.labels(m.ordre);targets=F.targets(m);
+      rows=R.spans(p,C,m);form=R.prune(form,rows);song.forma=form;
+      reviewed=new Set(form.variants||[]);
+      markers=m.ordre.map((s,i)=>!rows[i].length?'':rows[i].every(q=>reviewed.has(q.key))?'′':' · ≠');
+    }
+    function acoustic(q){
+      const r=song.resultat;
+      if(!r || !r.acord || !p.seguretat || ![q.x,q.y].some(j=>p.acord[j]!==r.acord[j] && p.seguretat[j]===1))return null;
+      if(lastResult!==r || lastChart!==p || !raw){
+        raw=R.evidence(p,r);lastResult=r;lastChart=p;
+      }
+      return R.suggestion(p,r,raw,q);
+    }
+    function degree(j){
+      const a=p.acord[j],k=p.centre[j];
+      return H.graus.ambMatis(H.graus.nomGrau(a,k),p.matis[j],p.baix[j]);
+    }
+    function differences(i){
+      const s=m.ordre[i],delta=div('fm-delta'),first=m.patrons[s.k].a;
+      const origin=m.ordre.findIndex(t=>t.a===first);
+      const n=rows[i].filter(q=>!reviewed.has(q.key)).length;
+      const head=div('fm-between');
+      head.append(element('strong','',n?'Diferències per revisar':'Variants confirmades'),
+        element('small','',s.same+' de '+s.n+' temps amb la mateixa tríada'));
+      delta.append(head,help(op.audio?'Compara els mateixos temps de la gravació. Els botons A i B activen «Només la cançó».':
+        'Compara els acords sintetitzats. La gravació original no està disponible.'));
+      for(const q of rows[i]){
+        const ok=reviewed.has(q.key),pair=element('section','fm-pair'),title=div('fm-between');
+        const beats=q.n===1?'Temps '+(q.beat+1):'Temps '+(q.beat+1)+'–'+(q.beat+q.n);
+        const what=ok?'Variant confirmada':q.fields.join(' · ');
+        title.append(element('strong','',beats),element('small','',what));
+        const listen=div('fm-compare'),edit=element('details','fm-review'),actions=div('fm-row');
+        const hint=ok?null:acoustic(q);
+        const summary=element('summary','',ok?'Reobre o corregeix':'Revisa els acords');
+        edit.append(summary);
+        if(hint){
+          const from=hint.source===q.x?q.left:q.right,to=from===q.left?q.right:q.left;
+          const note=help('Has triat '+degree(hint.source)+' al compàs '+number(from)+'. Comprova d’oïda si també encaixa al '+number(to)+'.');
+          note.classList.add('fm-suggestion');
+          pair.classList.add('fm-guided');
+          edit.append(note,button('▶ Escolta '+degree(hint.source),()=>{
+            player.atura();H.so.toca(hint.a,'',0);
+          },'fm-mini'));
+        }
+        for(const [letter,j,b] of [['A',q.x,q.left],['B',q.y,q.right]]){
+          const num=number(b),desc=degree(j);
+          const btn=button('',()=>{
+            choose(j===q.x?origin:i);
+            if(op.audio)player.tria('canço');
+            player.tram(p.temps[j],p.temps[j+q.n],loop);
+          },'fm-side');
+          btn.append(element('span','','▶ '+letter+' · c. '+num),element('b','',desc));
+          btn.setAttribute('aria-label','Escolta '+letter+', compàs '+num+', '+beats.toLowerCase()+', '+desc);
+          listen.append(btn);
+          const fix=button('Corregeix el '+num,()=>{
+            const right=j===q.y;
+            at=right?i:origin;
+            view(false);
+            const modal=op.edit(C[b],{b0:j,b1:j+q.n,a:hint?.a});
+            if(modal)modal.enTancar=()=>{
+              if(closed||!form)return;
+              view(true);
+              jump(pairNodes.get(q.key)||body.querySelector('.fm-selected'));
+            };
+          });
+          fix.setAttribute('aria-label','Corregeix el compàs '+num+', '+beats.toLowerCase());
+          actions.append(fix);
+        }
+        const mark=button(ok?'Deixa pendent':'Confirma la variant',()=>{
+          history.push({form,at});if(history.length>60)history.shift();
+          form=R.toggle(form,q);player.atura();render();
+          save(ok?'La diferència queda pendent.':'Variant confirmada. Es conserven els dos acords.');
+          jump(pairNodes.get(q.key));
+        },'enllac');
+        actions.append(mark);
+        edit.append(actions);
+        if(hint)edit.open=true;
+        pair.tabIndex=-1;
+        pair.append(title,listen,edit);pairNodes.set(q.key,pair);delta.append(pair);
+      }
+      return delta;
+    }
     function card(patternData,k){
       const index=m.ordre.flatMap((s,i)=>s.k===k?[i]:[]);
-      const sheet=element('article','fm-sheet'),head=div('fm-between'),plays=div('fm-row');
-      const n=patternData.b-patternData.a;
+      const sheet=element('article','fm-sheet'),head=div('fm-between'),plays=div('fm-row fm-visits');
+      const n=patternData.b-patternData.a,grid=div('fm-grid'),buttons=new Map();
       head.append(element('h3','','Patró '+(k+1)),element('small','',n+(n===1?' compàs':' compassos')+' · '+index.length+(index.length===1?' passada':' passades')));
       sheet.tabIndex=-1;sheet.append(head);
       if(m.ordre[at].k===k)sheet.classList.add('fm-selected');
-      for(const i of index){
-        const s=m.ordre[i];
-        const b=clip(s.a,s.b,labels[i]+' · '+limits(s)+(s.canvis.length?' ′':''),'fm-mini');
-        plays.append(b);
-      }
-      sheet.append(plays);
-      for(const part of patternData.parts){
-        const a=patternData.a+part.pos,d=part.bars.length,grid=div('fm-grid');
-        for(let j=0;j<d;j++)grid.appendChild(cell(a+j));
-        sheet.appendChild(grid);
-        if(part.voltes>1){
-          const times=div('fm-row fm-repeats');
-          times.appendChild(element('strong','','×'+part.voltes));
-          if(part.voltes<6){
-            for(let j=0;j<part.voltes;j++){
-              const i=a+d*j;times.appendChild(clip(i,i+d,range(i,i+d),'fm-mini'));
-            }
-          }else{
-            const turns=select('Tria una volta',Array.from({length:part.voltes},(_,i)=>[a+d*i,'Volta '+(i+1)+' · '+range(a+d*i,a+d*(i+1))]),a);
-            times.append(turns,button('▶ Volta',()=>hear(C[+turns.value],C[+turns.value+d-1])));
-          }
-          sheet.appendChild(times);
+      let shown=-1;
+      const badges=new Map();
+      for(const i of index)for(const q of rows[i]){
+        for(const j of [q.left,q.right]){
+          if(badges.get(j)!=='≠')badges.set(j,reviewed.has(q.key)?'′':'≠');
         }
       }
+      function show(i){
+        if(i===shown)return;
+        shown=i;
+        for(const [t,b] of buttons)press(b,t===i);
+        const s=m.ordre[i];grid.replaceChildren();
+        grid.setAttribute('aria-label','Compassos '+limits(s));
+        // A single continuous four-column grid. Never fold repetitions within a phrase.
+        for(let j=0;j<n;j++){
+          const b=s.a+j,el=cell(b,badges.get(b));
+          cells[patternData.a+j]=el;
+          grid.append(el);
+        }
+      }
+      showVisit[k]=show;
       for(const i of index){
         const s=m.ordre[i];
-        if(!s.canvis.length)continue;
-        const delta=div('fm-delta');
-        delta.append(element('strong','','Variant · compassos '+limits(s)),help('Coincideixen '+s.same+' de '+s.n+' temps en la tríada. Compara els canvis amb la primera passada.'));
-        for(const x of s.canvis){
-          const a=patternData.a+x.pos,b=s.a+x.pos,pair=div('fm-pair');
-          const origin=clip(a,a,number(a)+' · '+description(C[a]),'fm-origin');
-          pair.append(origin,element('span','','→'),cell(b));delta.appendChild(pair);
-        }
-        sheet.appendChild(delta);
+        const b=button('▶ '+labels[i]+' · '+limits(s)+markers[i],()=>{
+          choose(i);hear(C[s.a],C[s.b-1]);
+        },'fm-mini');
+        b.setAttribute('aria-label','Mostra i escolta els compassos '+limits(s));
+        buttons.set(i,b);plays.append(b);
       }
+      show(index.includes(at)?at:index[0]);
+      sheet.append(plays,grid);
+      for(const i of index)if(rows[i].length)sheet.append(differences(i));
       if(m.patrons.length>1){
         const back=button('↑ Torna a les parts',()=>jump(chips[at]),'enllac fm-return');
         sheet.append(back);
@@ -250,7 +344,7 @@
     }
     function render(){
       clear();body.replaceChildren();cells=[];chips=[];
-      m=F.map(p,C,form);labels=F.labels(m.ordre);targets=F.targets(m);
+      showVisit=[];pairNodes=new Map();prepare();
       const top=div('fm-between'),order=div('fm-order');
       top.append(element('h2','','Ordre de les parts'),element('small','',C.length+(C.length===1?' compàs sencer':' compassos sencers')));
       body.append(top);
@@ -258,16 +352,17 @@
       if(!form.model)body.append(help(C.length<3?'El fragment és curt. Pots posar nom a la part.':'No hi ha una predicció disponible. Pots dividir el mapa a «Ajusta les parts».'));
       for(const [i,s] of m.ordre.entries()){
         const b=button('',()=>choose(i),'fm-token');
-        b.setAttribute('aria-label',caption(s)+' · '+pattern(s)+' · compassos '+limits(s)+(s.nom?' · revisat':' · pendent'));
+        b.setAttribute('aria-label',caption(s)+' · '+pattern(s,i)+' · compassos '+limits(s)+(s.nom?' · revisat':' · pendent'));
         press(b,i===at);
-        b.append(element('strong','',labels[i]),element('span','',pattern(s)),element('small','',limits(s)));
+        b.append(element('strong','',labels[i]),element('span','',pattern(s,i)),element('small','',limits(s)));
         chips.push(b);order.appendChild(b);
       }
-      body.append(order,help('Tria una part per revisar-la. El signe ? indica un nom pendent. El signe ′ marca una variant dels acords.'),editor(m.ordre[at]));
+      editorHost=div('fm-editor');editorHost.appendChild(editor(m.ordre[at]));
+      body.append(order,help('Tria una part per revisar-la. ? indica un nom pendent, ≠ una diferència per revisar i ′ una variant confirmada.'),editorHost);
       const sub=div('fm-between');
       sub.append(element('h2','','Acords per patró'));
-      body.append(sub,help(m.cost+(m.cost===1?' casella':' caselles')+' per a '+C.length+(C.length===1?' compàs. ':' compassos. ')+'Toca una casella per sentir-la. '+(op.audio?'Tria la mescla al reproductor.':'Aquesta còpia només permet sentir els acords sintetitzats.')));
-      m.patrons.forEach((v,k)=>body.appendChild(card(v,k)));
+      body.append(sub,help(m.cost+(m.cost===1?' casella':' caselles')+' per a '+C.length+(C.length===1?' compàs. ':' compassos. ')+'Tria una passada per veure-la i escoltar-la. Toca un compàs per sentir-lo. '+(op.audio?'Tria la mescla al reproductor.':'Aquesta còpia només permet sentir els acords sintetitzats.')));
+      sheets=m.patrons.map(card);sheets.forEach(sheet=>body.appendChild(sheet));
       const edges=all.filter(b=>b.b1-b.b0!==p.compas);
       if(edges.length){
         const row=div('fm-row fm-edges');
@@ -293,10 +388,13 @@
       if(active===undefined)active=C.length>=3;
       op.grid.hidden=op.hint.hidden=active;body.hidden=status.hidden=!active;
       press(mapTab,active);press(gridTab,!active);
-      if(active)render();
+      if(active)render();else if(form.variants?.length)prepare();
     }
     function hidden(){if(document.hidden&&active&&loop)player.atura()}
     document.addEventListener('visibilitychange',hidden);
+    if(!H.analisi&&op.ready)op.ready.then(()=>{
+      if(!closed&&active&&form&&H.analisi&&!raw&&song.revisio?.tocada)render();
+    });
     if(!H.modelForma&&H.formaCarregada)H.formaCarregada.then(()=>{
       if(closed||!H.modelForma||!form||form.model||form.editada)return;
       refresh();if(form?.model)op.save();

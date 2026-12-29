@@ -32,7 +32,7 @@
     var sec = el.firstChild;
 
     // El motor també es carrega a la pàgina (ja és a la memòria cau del navegador): serveix per proposar el baix d'un acord que es canvia
-    T.motorAqui().catch(function () { /* sense el motor, l'acord nou queda amb la fonamental al baix */ });
+    var motorDisponible = T.motorAqui().catch(function () { /* sense el motor, l'acord nou queda amb la fonamental al baix */ });
     function baix(b0, b1, a) { return T.baix(p, r, b0, b1, a); }
     // Els dubtes que es poden preguntar: calen les alternatives del motor i l'àudio per sentir-los
     function grups() { return g && r && r.altres ? T.dubtes(p, r) : []; }
@@ -118,7 +118,7 @@
       T.revisa({ peça: p, resultat: r, grups: grups(), canvia: toca, baix: baix, escolta: function (a, b, m) { so.tros(a, b, m); }, corregeix: corregeix, acaba: function () { var n = quants(); c.revisio.revisats = Math.max(0, c.revisio.dubtes - n); so.atura(); desa(); pintaPassos(); if (!n && c.revisio.centre && c.revisio.compassos) acabat(); } });
     }
     function toca() { c.revisio.tocada = true; canvia(); }
-    function corregeix(co) { if (mapa) mapa.grid(); return T.full({ peça: p, compas: co, canvia: toca, baix: baix, escolta: function (a, b) { so.tros(a, b, g ? 'tot' : 'acords'); } }); }
+    function corregeix(co, tram) { if (mapa) mapa.grid(); return T.full({ peça: p, compas: co, tram: tram, canvia: toca, baix: baix, escolta: function (a, b) { so.tros(a, b, g ? 'tot' : 'acords'); } }); }
     function pinta() {
       H.colors.llegenda($('.lle'), H.graella.grausDe(p));
       gr = H.graella.pinta($('.gra'), p, { compara: op.compara && op.compara(c), toca: corregeix, segueix: T.acompanya });
@@ -151,7 +151,7 @@
     so = T.reproductor(sec, { gravacio: g || mut, peça: function () { return p; }, graella: function () { return mapa || gr; }, menes: g ? [['tot', 'La cançó i els acords'], ['canço', 'Només la cançó'], ['acords', 'Només els acords'], ['pols', 'La cançó i la pulsació']] : [['acords', 'Els acords']] });
     if (H.vistaForma) mapa = H.vistaForma.open($('.forma'), c, {
       so: so, audio: !!g, grid: $('.gra'), hint: $('.pista-graella'),
-      edit: corregeix, save: desa, cursor: function (t) { if (gr) gr.posa(t); }
+      edit: corregeix, ready: motorDisponible, save: desa, cursor: function (t) { if (gr) gr.posa(t); }
     });
     pinta(); pintaPassos(); consell(); if (op.extra) op.extra($('.extra'), c, { repinta: function () { pinta(); pintaPassos(); }, peça: function () { return p; }, canvia: toca, tria: function (m) { so.tria(m); } });
     el.scrollIntoView({ block: 'start' });
