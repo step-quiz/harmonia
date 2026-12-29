@@ -30,6 +30,12 @@
   function net(x) { return String(x).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function dubtos(p, t) { if (!p.seguretat) return false; var m = 0; for (var b = t.b0; b < t.b1; b++) m += p.seguretat[b] / (t.b1 - t.b0); return m < 0.6; }
 
+  // Els noms que no caben al seu lloc (V⁷/♭VI, en mig compàs) es fan més petits, fins a sis dècimes. La peça ja ha de ser a la pàgina
+  function encabeix(el) {
+    var T = Array.prototype.slice.call(el.querySelectorAll('.tros b, .tros small')), Z = T.map(function (x) { return x.clientWidth && x.scrollWidth > x.clientWidth ? x.clientWidth / x.scrollWidth : 1; });
+    T.forEach(function (x, i) { if (Z[i] < 1) x.style.setProperty('--z', Math.max(0.6, Z[i] - 0.02).toFixed(2)); });
+  }
+
   // Pinta la peça dins d'el. op.des, op.fins: només els compassos d'entre aquestes dues pulsacions · op.buida: sense acords · op.toca(compas): en tocar un compàs · op.compara: { acord, centre } del motor per pulsació; els que no coincideixen surten a sota, anomenats des del centre d'aquesta peça
   function pinta(el, p, op) {
     op = op || {}; el.innerHTML = ''; el.classList.add('graella');
@@ -55,7 +61,7 @@
       d.setAttribute('data-num', c.num);
       el.appendChild(d); caixes.push({ c: c, el: d, t0: p.temps[c.b0], t1: p.temps[c.b1] });
     });
-    var cursor = document.createElement('span'); cursor.className = 'cursor'; var ara = null;
+    encabeix(el); var cursor = document.createElement('span'); cursor.className = 'cursor'; var ara = null;
     return {
       // Marca l'instant t (segons); null el treu
       posa: function (t) {
@@ -74,5 +80,5 @@
     var ordre = [1, 3, 6, 4, 2, 5, 7]; return R.sort(function (a, b) { return ordre.indexOf(a.numero) - ordre.indexOf(b.numero) || b.n - a.n; });
   }
 
-  H.graella = { compassos: compassos, trossos: trossos, pinta: pinta, grausDe: grausDe, seguent: seguent, dubtos: dubtos };
+  H.graella = { compassos: compassos, trossos: trossos, pinta: pinta, encabeix: encabeix, grausDe: grausDe, seguent: seguent, dubtos: dubtos };
 })(window.HARMONIA = window.HARMONIA || {});

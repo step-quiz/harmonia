@@ -4,8 +4,8 @@
 
 ## Steps
 
-- [ ] **1. Engine, `?solution=1`, `?learn=1`.** Built. Done when 10–15 songs are in `corpus/` and the accuracy on them is known. Now: 9 songs, 12 recordings.
-- [ ] **2. Improve the engine with the corpus.** In progress: the bench of 20 songs (below). Other songs, one at a time (`corpus/README.md`). The learn mode must also tell the shortest useful recording and the best length.
+- [ ] **1. Engine, `?solution=1`, `?learn=1`.** Built. Done when 10–15 songs are in `corpus/` and the accuracy on them is known. Now: 15 songs, 18 entries (12 recordings and six files of his own songs).
+- [ ] **2. Improve the engine with the corpus.** In progress: the bench of 20 songs and his own six (below). Sevenths came with .11. Other songs, one at a time (`corpus/README.md`). The learn mode must also tell the shortest useful recording and the best length.
 - [ ] **2b. Parts of the song.** Goal of the owner (2026-12-28): the user does not want to see the same chords three times; he wants to see the structure and then learn the chords of each part. Built in .10 as he approved it: the map on top, each part once, with guessed names that he can change. Next: he tries it with songs he knows. Open, below: «Parts».
 - [ ] **3. Bank of songs and quiz** (default mode, for amateur pianists). Bank = verified learn songs turned into one JSON. Needs the exact alignment between the chart and the video: `video.inici` is within a few tenths of a second; plan a «tap on the first beat» tool.
 - [ ] **4. `?secondvoice=1`** for amateur singers. Non-obvious voices (common tones, pedal, chromatic line, ostinato) are shortest paths over chord tones with a different cost for each kind. Thirds, sixths and motif repetition need the melody: proposal, not yet decided, that the singer sings it alone into the microphone (monophonic pitch tracking), kept in the browser and never published.
@@ -27,11 +27,32 @@ Rules:
 - **When a change ships:** the mean of the 12 rises, and neither Billboard nor RWC drops. If the rise is under 2 points, Billboard decides: with 20 songs, 1–2 points are noise (93 of RWC: 0.5–1; 442 of Billboard: under 0.5). If the mean of the 8 drops by more than 2 points, it does not ship.
 - **Twenty songs do not train a network.** They measure, tune the few parameters that have a musical reading, and show how his equipment colours the sound. Later: retrain on the usual songs coloured in the same way, after correcting the 10 of them whose annotation is a semitone off.
 - **Answers:** McGill Billboard (10 songs), the annotations of New York University (7; no licence stated: never commit their files, only the checked answer in degrees) and, for the 3 newest, voted tabs that agree.
-- **Recording:** speaker and phone always in the same place, half volume, the app he used for «The Lazy Song», no noise reduction or automatic gain, WAV or MP3 of 128 kbps or more, one file per song, the version of the list. He keeps the files. With the speaker 15 cm from the phone and the volume at 40 % the five first ones lost 2 points against the disc, so the test with the phone in other places is no longer needed.
+- **Recording:** speaker and phone always in the same place, half volume, the app he used for «The Lazy Song», no noise reduction or automatic gain, WAV or MP3 of 128 kbps or more, one file per song, the version of the list. He keeps the files. With the speaker 15 cm from the phone and the volume at 40 % the five first ones lost 2 points against the disc, so the test with the phone in other places is no longer needed. A file from his own CD or a bought MP3, same version, is also good, and quicker. He can record several songs in one go: the gaps and the known lengths are enough to split them (tried on the first five, joined).
+- **Spotify.** Its user guidelines forbid recording its music and feeding it to machine learning models (read on 2026-12-28, after the first five). He has been told: whether to go on is his decision.
 
 ## Second group: Jorge Drexler
 
-Suggested by the owner on 2026-12-28: well recorded and mixed, rich harmony with wind arrangements, a very clear voice, and he knows all the songs, so he is the reference. Proposed to him, not answered yet: a group apart from the 20, with its own figure, so that tuning for it cannot spoil ordinary pop; he picks five different ones (simple, modulating, full of sevenths, with winds, the hardest). They will show how much the engine loses by hearing only major and minor triads, and whether sevenths are worth training. The clear voice also makes them good for `?secondvoice=1` (melody).
+Suggested by the owner on 2026-12-28: well recorded, rich harmony, a very clear voice, and he knows all the songs. A group apart from the 20, with its own figure, so that tuning for it cannot spoil ordinary pop. It is the first real check of the sevenths (.11) through his speaker.
+
+- **Source.** «Cancionero para guitarra: Jorge Drexler» (TUMP, Montevideo, 2002, ISBN 9974-7598-4-6): 24 songs up to 2001. The authors filmed him playing each song alone and checked it against the record. The owner attached a scan to the chat on 2026-12-28: ask him for it again. **All rights reserved: neither the scan nor its chords ever enter this repository, only figures.**
+- **How to read it.** A dash joins chords of the same bar; a chord that lasts longer than a bar is written once. «Requinto en el N» = capo: what sounds is N semitones above what is written (La edad del cielo and Madre Tierra 3; Edén, Un país con el nombre de un río and Uno 2; Crece 1). No chord names, only score and tablature, in Aquellos tiempos, Luna del Cabo, Un país con el nombre de un río and Vaivén. Frontera is written as he plays it alone, not as on the record.
+- **The five proposed**, from the records that the book names (Spotify id): El pianista del gueto de Varsovia 43EVN2D60aYJf8PMuGuQH9 (E minor, plain triads), La edad del cielo 75lisbgzhfJdIt5YdPuAWP (chords outside the key; many without the third), Sea 6z98uNlBjkisBUnv5zMQWE (the bridge modulates), Alto el fuego 1IEPilueltPcdDHL3RvNyD (zamba in 6/8, sevenths), Horas 736D1R1c4aoGcn7ZEmtyH4 (sevenths and ninths, two chords per bar, changes an eighth early). He records them like the bench. The chords of the 87 fingerings of these five songs agree with their names.
+- **Times.** The order of the chords is enough: a Viterbi over the network's probabilities, one slot per written chord, with a prior on its length (1, 2, 4… bars; a fraction if it shares the bar). On the five recordings of the bench, given only the order of McGill's chords, 92 % of the time is well placed (83–96).
+- **Done without the records.** The book's fingerings played by a synthetic guitar, with or without a bass: 97 % of the chords right. Sevenths and ninths do not confuse the triads. Always misread: half-diminished (F♯ø as A minor), diminished, a minor sixth chord over its third (Cm6/E♭ as E♭). In 6/8 the bar comes out as 3/4 or 4/4.
+- Outside the book, only «Al otro lado del río» has a published score with chords (2005). For the rest there are only fans' tabs, which disagree in the tensions: he would decide by ear.
+
+The clear voice also makes them good for `?secondvoice=1` (melody).
+
+## Third group: the owner's six songs
+
+Offered by him on 2026-12-28: «Darío», «Abril», «Violeta», «Fotut mirall», «Germana meva» and «Carnaval». He wrote them, so the harmony is certain. He attached the MP3 files and the scores. **Chords and audio may be public** (his decision; he knows that other musicians play in them), but the audio only enters the repository when step 3 is built: they can be the first songs of the bank, without YouTube and with exact timing.
+
+- **In the repository:** `corpus/2026-12-29.json`, the scores unrolled as the records sound, with chords, sevenths, bass and parts, and the `detall` of each file. Bars that are not in the scores (the start and the end of «Germana meva» and «Carnaval», the drums of «Abril» from 2:47 to 4:01) carry no chord and do not count.
+- **Decided by him:** the end of «Abril» is only percussion, and its Am and D/F♯ are La m7 and Re7/Fa♯, as the engine says, although the score does not; the solo of «Violeta» goes over the chords of the verse; the centre of «Fotut mirall» is Sol menor; that of «Darío», Si menor: the opening motif suggests Re major, but the bass of the first chord is a Si (the engine proposes Re major and the page asks between the two); there are no separate tracks.
+- **Open:** «Germana meva», second bar of the verse. The score says G all bar, and he finds it more logical (2026-12-29); in the recording the bass plays Do, Do, Sol, Re the three times. He has a clip with only the bass. Until he decides by ear, the first half of that bar carries «—» in the corpus.
+- **What fails, engine .11 (76 %; 78 %, the figure he has been told, if a suspended chord accepts any triad with its root and A♭/B♭ either of its two halves):** solos are read as chords («Violeta» 25 %); Fmaj7 over a C pedal is read as Do; sus4 as the major chord a 4th up, or its own; Em7 as Sol, F♯m as La, B/D♯ as Mi m (the bass lies, or the chord shares two notes with another); 75 s of drums are read as Do♯, and the engine is sure of it. Tempo and metre are right in the six; the bar line, in five («Fotut mirall» starts a beat early). Every place where the wheel of chords changes is found, except in one solo.
+- **Ideas that they suggest, none tried in the engine yet:** «no chord» where there are only drums; the snare, which marks beats 2 and 4 in two of the six and in three of the first five of the bench, to place the bar line; evidence for a pedal. None may lower the Billboard figures.
+- **Waiting for him:** one recording of a test file of 17 minutes that he has (soft noise, a sweep from 40 Hz to 18 kHz, the six songs, another sweep), played once through his speaker. The sweep gives the response of speaker, room and microphone; the songs, what they lose. If an invented speaker with that response loses the same, the rest of the bench can be done with files instead of recordings.
 
 ## Closed decisions
 
@@ -50,6 +71,7 @@ Taken by the owner. Do not propose them again.
 | Name | `harmonia` |
 | Doubtful centre | The engine asks between two centres instead of leaning towards minor (2026-12-27.6). The proposal does not change |
 | Parts | Map of the song on top, each part once under it, with guessed names that he can change by tapping them (2026-12-28) |
+| Sevenths | Shown only when the engine is sure; in doubt, just major or minor (2026-12-28) |
 | Copies | The site is the only copy; the private artifact is abandoned |
 
 ## Open problems of the engine
@@ -65,6 +87,7 @@ Most useful first. Figures and failed attempts: `changes.md`.
 - [ ] **Beat or off-beat**: right in .9 for that song by a small margin (onset weight 12; it needs 10.2).
 - [ ] **Centre in natural minor and Mixolydian**: right only half of the time (table in `README.md`). Few such songs in the corpora: it needs the owner's. Suggested next: «Royals» (Lorde).
 - [ ] Octave of the tempo: slow songs come out doubled (137 for 68). The user fixes it with one tap («la meitat»). Tried on the Billboard: beats per chord barely help to choose the level (77 % → 79 % right), and songs at 60–75 bpm would still be doubled. If his JSON files show it often (`motor.primer` against `real`), lower the prior of `ritme.js`.
+- [ ] **Sevenths** (.11): it misses half of them, and through his speaker it says very few (11 % of those in the bench). Next: the recording of his six songs, and Drexler. Adding a second look at the whole song, or the proportion of sevenths that the song already has, did not help (`changes.md`).
 - [ ] Chords without a third (Do11, sus) come out as ii or II: the triads that the engine knows cannot say it. The doubt is marked; the user types «Do11». A suspended class would need training data with that label (Billboard has it).
 - [ ] Speech before the music (first 10 s of the video of «Hello») gets chords, all doubtful. Silence is dropped since .10.
 - [ ] Beat errors in the middle of a song (one beat too many or too few) cannot be repaired in the page.

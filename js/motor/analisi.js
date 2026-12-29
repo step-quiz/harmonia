@@ -9,10 +9,10 @@
 // ════════════════════════════════════════════════════════
 (function (arrel) {
   'use strict';
-  var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), parts: require('./parts.js'), taules: require('./taules.js') } : arrel.HARMONIA;
+  var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), parts: require('./parts.js'), setimes: require('./setimes.js'), taules: require('./taules.js') } : arrel.HARMONIA;
 
   // Canvia-la cada vegada que canviï el resultat: el mode learn compara versions
-  var VERSIO = '2026-12-28.10';
+  var VERSIO = '2026-12-29.11';
   var DURADA_MAX = 480, DURADA_MIN = 8;
 
   function prepara(mostres, freq, avisa) {
@@ -104,9 +104,10 @@
     if (op.fase !== undefined) { k = op.fase + (op.t0 === undefined ? g.tret : -Math.round((op.t0 - t[0]) * L / (t[L] - t[0]))); o.fase = ((k % n) + n) % n; }
     if (!X) X = cromaPerPulsacio(p, t);
     var r = H.descodifica.descodifica(X, L, H.taules, o), C2 = [], baix = [], acords = [], b0 = 0, XB = X;
-    // les parts: què es repeteix. Els acords d'una part són els mateixos cada vegada, i el baix es busca en la mitjana de totes
+    // les parts: què es repeteix. Els acords d'una part són els mateixos cada vegada, i el baix i les sèptimes es busquen en la mitjana de totes
     var q = H.parts.troba({ L: L, acord: r.acord, centre: r.centre, seguretat: r.seguretat, X: X, P: H.descodifica.provaAcords(X, L, H.taules.xarxa, false), compas: r.compas, fase: r.fase });
     if (q) { r.acord = q.acord; r.seguretat = q.seguretat; XB = H.parts.ajunta(q.trossos, X, r.acord); }
+    var matis = H.setimes.troba({ L: L, acord: r.acord, centre: r.centre, X: XB, lloc: Array.from(r.acord, function (a, i) { return (i + r.fase) % r.compas; }) }, q && q.trossos);
     // baix de cada tros (el mateix acord dins d'un compàs) i, a cada pulsació, els acords que hi podrien anar
     for (i = 1; i <= L; i++) if (i === L || r.acord[i] !== r.acord[b0] || (i + r.fase) % r.compas === 0) { var v = H.descodifica.proposaBaix(XB, b0, i, r.acord[b0], H.taules.baix); while (b0 < i) { baix.push(v); b0++; } }
     for (i = 0; i < L; i++) { var P4 = []; for (k = 0; k < 24; k++) P4.push([k, r.probabilitats.acords[i * 24 + k]]); P4.sort(function (a, b) { return b[1] - a[1]; }); acords.push(P4.slice(0, 5).map(function (q) { return [q[0], Math.round(q[1] * 100) / 100]; })); }
@@ -115,7 +116,7 @@
       versio: VERSIO, durada: p.durada, volum: p.volum, afinacio: p.croma.afinacio, bpm: Math.round(600 * L / (t[L] - t[0])) / 10,
       temps: t.map(function (v) { return Math.round(v * 1000) / 1000; }), compas: r.compas, fase: r.fase,
       centre: Array.from(r.centre), acord: Array.from(r.acord), seguretat: Array.from(r.seguretat, function (v) { return Math.round(v * 100) / 100; }),
-      baix: baix, altres: acords, ppm: Math.round(ppm * 100) / 100, meitat: g.meitat, tempos: altres,
+      baix: baix, matis: matis, altres: acords, ppm: Math.round(ppm * 100) / 100, meitat: g.meitat, tempos: altres,
       centres: C2.slice(0, 4).map(function (c) { return [c[0], Math.round(c[1] * 100) / 100]; }), dubteCentre: r.dubteCentre, greus: Math.round(r.greus * 100) / 100, croma: empaqueta(X, L),
       parts: q ? { trossos: q.trossos.map(function (s) { return [s.b0, s.b1, s.l, s.to]; }), noms: q.noms, clares: q.clares } : null
     };

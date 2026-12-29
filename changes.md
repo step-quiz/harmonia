@@ -1,6 +1,6 @@
 # Harmonia: engine history
 
-History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28). Site changes only where they shipped with an engine version.
+History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11: 2026-12-29). Site changes only where they shipped with an engine version.
 
 ## Same recordings, every version
 
@@ -15,7 +15,7 @@ Whole files, no user input, each published version run on the same audio. Chords
 | .6 | same | same | same | La♭ major (wrong) |
 | .7 | same | same | same | La♭ major (wrong) |
 | .8 | same | same | same | asks «La♭ major o Fa menor?» |
-| .9, .10 | same* | same* | same* | same* |
+| .9 to .11 | same* | same* | same* | same* |
 
 *Checked on the stored analysis (`detall` or beat chroma) of the corpus, not again on the audio.
 
@@ -33,6 +33,28 @@ Three songs are few, and .4 to .8 were developed while looking at them. The Bill
 | 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 |
 | 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 |
 | 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 |
+
+## .11: sevenths
+
+Reason: the owner's six songs, where 76 % of the time the chord carries more than a triad, and his decision of 2026-12-28: say them only when sure. `setimes.js` is new. Triads, parts, bass and doubts do not change by a single beat.
+
+Songs not seen, triad right. «Found» is at the point where 80 % of what it says is right; the invented speaker makes each note louder or softer at random (sd 0.3 in the logarithm for treble, 0.7 for bass, as measured on the five recordings of the bench against the disc), with some tail of the previous beat and noise.
+
+| Cues | Found, as they are: 7, maj7, m7 | Found, invented speaker |
+|---|---|---|
+| Chroma of the chunk, of the run and of that chord in the song, degree, neighbours | 39, 73, 52 % | 13, 8, 25 % |
+| The same, trained also with the invented speaker | 38, 68, 52 % | 10, 24, 33 % |
+| + the note against the chords that own it and those that do not, + its quantiles | 45, 71, 61 % | 34, 45, 49 % |
+| + sound averaged over the repeats of the part; what is published | 42, 73, 64 % | 34, 57, 51 % |
+
+- **The whole song decides.** With the sound of the chunk alone, area under the curve 0.88, 0.96 and 0.80; with every time that the chord sounds, 0.93, 0.98 and 0.85.
+- **It says little through the real speaker:** 11 % of the sevenths of the bench (13 of the 15 s that it says are right). From the disc, the first version found 9 % on «Ain't No Sunshine» and 35 % on «I Want You Back»: they are hard songs, not only a bad speaker.
+- **His six songs, from the files:** 192 s said, all of them right, and 47 % found. In «Abril» the score says Am and D/F♯; the engine said La m7 and Re7, because G4 and C4 sound through the whole chord, and he has confirmed it.
+- **Steadiness:** a chord held for several bars used to change its seventh halfway in 8 % of the cases; now in 2 %, with the same precision.
+
+Dropped: a second pass that also reads the sevenths found in the rest of the song (nothing), adjusting to the proportion of sevenths of each song (nothing for 7 and m7; dominants worse), a network of 48 to 128 units instead of trees (0.01–0.03 less area), giving the invented speakers four fifths of the weight (it invents maj7 on real recordings), the raw chroma of the bass and of the run (nothing), trees of 8 leaves or fewer than 100 trees (dominants worse). Leaving doubtful chords («?») without seventh only lost right ones.
+
+First trial, the same day, for Drexler: one chunk at a time, no context. Half of the dominants found with 70 % right; synthetic Drexler guitar, 93 % right.
 
 ## .10: whole songs and their parts
 

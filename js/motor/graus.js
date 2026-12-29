@@ -4,7 +4,7 @@
 // Codis de tot el projecte
 //   acord:  0–11 major, 12–23 menor, 24–35 disminuït (fonamental = codi % 12, Do = 0); −1 = cap acord
 //   centre: 0–11 major, 12–23 menor
-// El motor només en detecta de majors i de menors. Els disminuïts només hi entren si els escriu l'usuari.
+// El motor només en detecta de majors i de menors; les sèptimes van a part, al matís (setimes.js). Els disminuïts només hi entren si els escriu l'usuari.
 // ════════════════════════════════════════════════════════
 (function (arrel) {
   'use strict';

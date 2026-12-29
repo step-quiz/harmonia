@@ -18,9 +18,9 @@
   'use strict';
   var G = H.graus, T = H.taller;
 
-  function proposta(r) { var L = r.acord.length, m = []; for (var i = 0; i < L; i++) m.push(''); return { temps: r.temps.slice(), acord: r.acord.slice(), centre: r.centre.slice(), matis: m, baix: (r.baix || m.map(function () { return 0; })).slice(), seguretat: r.seguretat.slice(), compas: r.compas, fase: r.fase, parts: H.estructura.copia(r.parts) }; }
+  function proposta(r) { return completa({ temps: r.temps.slice(), acord: r.acord.slice(), centre: r.centre.slice(), matis: r.matis && r.matis.slice(), baix: r.baix && r.baix.slice(), seguretat: r.seguretat.slice(), compas: r.compas, fase: r.fase, parts: H.estructura.copia(r.parts) }); }
   function centrePrincipal(p) { var v = {}, m = p.centre[0]; p.centre.forEach(function (k) { v[k] = (v[k] || 0) + 1; if (v[k] > v[m]) m = k; }); return m; }
-  // Per la compatibilitat amb peces desades abans que hi hagués matisos
+  // Per la compatibilitat amb peces i resultats desats abans que hi hagués matisos
   function completa(p) { ['matis', 'baix'].forEach(function (c) { if (!p[c]) p[c] = p.acord.map(function () { return c === 'baix' ? 0 : ''; }); }); return p; }
   // Fins a tres centres que també podrien ser: els següents del motor i, sempre, el relatiu
   function altresCentres(k, r) { var rel = k < 12 ? (k + 9) % 12 + 12 : (k - 9) % 12, L = [rel]; (r ? r.centres : []).forEach(function (c) { if (c[0] !== k && L.indexOf(c[0]) < 0) L.push(c[0]); }); return L.slice(0, 3); }
@@ -126,7 +126,7 @@
       var o = { compara: op.compara && op.compara(c), toca: corregeix, segueix: T.acompanya }, te = H.estructura.te(p), v = $('.vista'); v.innerHTML = '';
       if (perParts()) { o.salta = function (t) { so.desDe(t); }; o.escolta = function (a, b) { so.tros(a, b); }; o.edita = function (l) { H.estructura.full(p, l, function () { c.revisio.parts = true; canvia(); }); }; }
       gr = perParts() ? H.estructura.pinta($('.gra'), p, o) : H.graella.pinta($('.gra'), p, o);
-      $('[data-q=com]').textContent = perParts() ? 'Toca un compàs per corregir-lo: canviarà a totes les vegades que surt la part. Toca el nom d\'una part per canviar-lo, o per partir-la o ajuntar-la amb una altra.' : 'Toca un compàs per corregir-lo o matisar-lo.' + (te ? ' Aquí només canvia aquell compàs.' : '');
+      $('[data-q=com]').textContent = (perParts() ? 'Toca un compàs per corregir-lo: canviarà a totes les vegades que surt la part. Toca el nom d\'una part per canviar-lo, o per partir-la o ajuntar-la amb una altra.' : 'Toca un compàs per corregir-lo o matisar-lo.' + (te ? ' Aquí només canvia aquell compàs.' : '')) + (r && r.matis ? ' Les sèptimes només hi surten quan se senten prou clares: si en falta alguna, la pots posar tu.' : '');
       if (te) v.appendChild(boto(sencera ? 'Mostra cada part una sola vegada' : 'Mostra la cançó sencera', function () { sencera = !sencera; pinta(); pintaPassos(); $('.gra').scrollIntoView({ block: 'start' }); }));
     }
     function desa() { op.desa(c); }

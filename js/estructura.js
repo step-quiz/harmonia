@@ -94,6 +94,7 @@
       d.querySelector('.nom-part').addEventListener('click', function () { op.edita(x.l); }); d.querySelector('.nom-part').setAttribute('aria-label', x.nom + ': canvia el nom o la part');
       d.querySelector('.enllac').addEventListener('click', function () { op.escolta(p.temps[x.model[0]], p.temps[x.model[1]]); }); P.appendChild(d);
     });
+    H.graella.encabeix(P);
     // El mapa: l'amplada és la durada. En files de com a molt 80 compassos o deu trossos
     var tot = S.reduce(function (s, t) { return s + quants(t); }, 0), F = Math.max(1, Math.ceil(tot / 80), Math.ceil(S.length / 10)), n = 0, fila = null, k = -1;
     S.forEach(function (t, i) {

@@ -20,7 +20,7 @@
   // Si el navegador no deixa obrir el fil, l'anàlisi es fa a la mateixa pàgina: s'encalla uns segons, però funciona.
   // Quan fa 10 s que no té feina, el fil es tanca: és l'única manera segura de tornar la memòria al mòbil.
   var fil = null, viu = false, sense = false, pendents = {}, num = 0, son = null;
-  function motorAqui() { return ['ritme', 'descodifica', 'taules', 'taules-parts', 'parts', 'analisi'].reduce(function (cua, n) { return cua.then(function () { return new Promise(function (si, no) { if (H[n === 'taules-parts' ? 'taulesParts' : n]) return si(); var s = document.createElement('script'); s.src = 'js/motor/' + n + '.js'; s.onload = si; s.onerror = no; document.head.appendChild(s); }); }); }, Promise.resolve()); }
+  function motorAqui() { return ['ritme', 'descodifica', 'taules', 'taules-parts', 'parts', 'taules-setimes', 'setimes', 'analisi'].reduce(function (cua, n) { return cua.then(function () { return new Promise(function (si, no) { if (H[n.replace(/-p/, 'P').replace(/-s/, 'S')]) return si(); var s = document.createElement('script'); s.src = 'js/motor/' + n + '.js'; s.onload = si; s.onerror = no; document.head.appendChild(s); }); }); }, Promise.resolve()); }
   function aqui(p) { motorAqui().then(function () { setTimeout(function () { try { p.si(H.analisi.aten(p.m, p.progres)); } catch (e) { p.no(e); } }, 30); }).catch(p.no); }
   function tanca() { clearTimeout(son); if (fil) fil.terminate(); fil = null; viu = false; }
   function rendeix() { sense = true; tanca(); for (var k in pendents) aqui(pendents[k]); pendents = {}; }
@@ -175,7 +175,8 @@
       '<div class="matisos" role="group" aria-label="Matisos"></div><form class="fila"><input class="curt" aria-label="Un altre acord" placeholder="V7/ii, Fa♯ m7…" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="submit">Posa\'l</button></form><label class="centre-aqui">A partir d\'aquest compàs, el centre és <select></select></label></div>');
     var tt = d.querySelector('.temps-tria'), pal = d.querySelector('.paleta'), mat = d.querySelector('.matisos'), sel = d.querySelector('select');
     function primer() { return c.b0 + tria.indexOf(true); }
-    function cada(f) { for (var i = 0; i < n; i++) if (tria[i]) { f(c.b0 + i); if (p.seguretat) p.seguretat[c.b0 + i] = 1; } op.canvia(c.b0, c.b1); pinta(); }
+    // Als temps triats o, si es diu un acord, només als que el porten: en un compàs amb dos acords, el matís i el baix són del que es veu marcat
+    function cada(f, a) { for (var i = 0; i < n; i++) if (tria[i] && (a === undefined || p.acord[c.b0 + i] === a)) { f(c.b0 + i); if (p.seguretat) p.seguretat[c.b0 + i] = 1; } op.canvia(c.b0, c.b1); pinta(); }
     function sona() { var b = primer(); H.so.toca(p.acord[b], p.matis[b], p.baix[b]); }
     // Posa l'acord a als temps triats. Si ja sonava en algun temps del compàs, en conserva el baix; si no, el que hi sent el motor
     function posaAcord(a) {
@@ -189,8 +190,8 @@
       var A = G.paleta(k); if (a0 >= 0 && A.indexOf(a0) < 0) A.push(a0); A.push(-1);
       A.forEach(function (a) { var x = fitxa(a, k); if (a === a0) x.classList.add('triada'); x.addEventListener('click', function () { posaAcord(a); }); pal.appendChild(x); });
       if (a0 >= 0) {
-        MATISOS.forEach(function (m) { var v = p.matis[b] === m, x = crea('<button type="button" aria-pressed="' + v + '">' + m + '</button>'); x.addEventListener('click', function () { cada(function (b) { p.matis[b] = v ? '' : m; }); sona(); }); mat.appendChild(x); });
-        [3, 5].forEach(function (z) { var v = p.baix[b] === z, x = crea('<button type="button" aria-pressed="' + v + '">baix ' + G.nomAcord(a0, k, '', z).split('/')[1] + '</button>'); x.addEventListener('click', function () { cada(function (b) { p.baix[b] = v ? 0 : z; }); sona(); }); mat.appendChild(x); });
+        MATISOS.forEach(function (m) { var v = p.matis[b] === m, x = crea('<button type="button" aria-pressed="' + v + '">' + m + '</button>'); x.addEventListener('click', function () { cada(function (b) { p.matis[b] = v ? '' : m; }, a0); sona(); }); mat.appendChild(x); });
+        [3, 5].forEach(function (z) { var v = p.baix[b] === z, x = crea('<button type="button" aria-pressed="' + v + '">baix ' + G.nomAcord(a0, k, '', z).split('/')[1] + '</button>'); x.addEventListener('click', function () { cada(function (b) { p.baix[b] = v ? 0 : z; }, a0); sona(); }); mat.appendChild(x); });
       }
     }
     for (i = 0; i < 24; i++) sel.appendChild(new Option(G.nomCentre(i), i, false, i === k));

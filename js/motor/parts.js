@@ -216,10 +216,10 @@
     return Q;
   }
 
-  // d: { L, acord, centre, seguretat, X, P, compas, fase }. Torna null si és massa curta, o { trossos: [{ b0, b1 (pulsacions), l (lletra: 0, 1…), to (semitons
+  // d: { L, acord, centre, seguretat, X, P, compas, fase } (o compassos, si ja se saben). Torna null si és massa curta, o { trossos: [{ b0, b1 (pulsacions), l (lletra: 0, 1…), to (semitons
   // respecte de la primera vegada) }], noms: [de cada lletra], clares: [[b0, b1]…] (on una vegada és clarament diferent de les altres), acord, seguretat }
   function troba(d) {
-    var B = compassos(d.L, d.compas, d.fase), N = B.length; if (N < 8) return null;
+    var B = d.compassos || compassos(d.L, d.compas, d.fase), N = B.length; if (N < 8) return null;
     var z = semblances(d, B), Q = separaFinal(puntes(parteix(busca(N, z.S, talls(d, B, z.S))[0].s, d, B, z.S))), nou = {}, k = 0, primera = {};
     Q.forEach(function (q) { if (nou[q.l] === undefined) nou[q.l] = k++; q.l = nou[q.l]; });
     var noms = bateja(Q, d, B), T = Q.map(function (q, i) {
