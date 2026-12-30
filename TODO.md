@@ -18,6 +18,7 @@ The conversation that built everything up to .15 is closed for good, at the owne
 
 Rebuilt on 2026-12-29 after his motto (above), from a working prototype that he approved. What is left:
 
+- [ ] **Abril on Android.** Compare bars 11 and 43 by ear. Check which of the two apply options feels natural, the remaining question on beat 3 of bar 47 after confirming beat 4, cancellation in the detail sheet, undo and reopening.
 - [ ] **He tries it on his phone and on the iPad.** The new screen has only been run in Chrome on a computer, at the sizes of a phone (upright and on its side) and of an iPad. To look at on a real one: the sound of the chords against the song, the system's back button, dragging the line of the song, and whether a slow phone keeps up. «Al piano» has never been on an iPad: full screen (the system's own close button may cover the top left corner), wake lock, a page-turner pedal.
 - [ ] **Texts of the pages**: drafts, none read by him, and nearly all are new. Ask him whether he wants them in an artifact or on the site (`?frases=1`).
 - [ ] **Songs from YouTube, reopened** (2026-12-29; he had tried «Cocaine» on the iPad and could only hear the chords): only tested with a simulated player, never with YouTube nor on an iPad. To look at: whether Safari lets the page's chords sound over the video, whether ▶ starts it without touching it, what an advertisement does to the clock, and how far the chords are from the song (`video.inici`; the «tap on the first beat» of step 3 would settle it).
@@ -82,7 +83,7 @@ Taken by the owner. Do not propose them again.
 | Large type | The degree, unless the user changes it in the sheet: no switch in sight (2026-12-29) |
 | Discarded (2026-12-29) | Playing in another key and capo; dark mode; slower playback; printing |
 | Doubts | They come out where they sound, one at a time, and **the song does not stop**: a pill announces the question, and it leaves by itself (2026-12-29). A «?» marks the doubtful chords |
-| Manual edits | «Només aquí» by default. Allow an explicit opt-in for equivalent occurrences, on each edit (owner, 2026-12-30). See README step 5 for eligibility and commit semantics. |
+| Chord review and edits | Both guided and manual edits start with «Només aquí». Grouping is for listening. Applying to selected equivalent bars leaves their doubts open unless the musician explicitly confirms those bars as well (owner, 2026-12-30). See README step 5. |
 | Shared material | The owner distinguishes formal identity from harmonic similarity. A longer part can reuse eight bars from A and have two additional bars of its own. Keep the ending inside B and keep local chord variants available. The experimental study view is described in README step 6. |
 | Repeats | The song goes from beginning to end; each part once only in «Tota la cançó». A short recording that is a loop is shown there once, if all its laps are equal (2026-12-29) |
 | Player | ▶ and the chords on top; song, chords, beat and repeating the part, in «···» (2026-12-29) |

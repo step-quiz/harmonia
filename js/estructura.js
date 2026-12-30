@@ -68,7 +68,7 @@
   }
   // El que s'ha canviat al primer d'aquests llocs val per a tots. Si n'hi ha cap que ja era diferent, a partir d'ara és perquè ho és
   function copiaA(p, L) {
-    var o = L[0], k, x; L.slice(1).forEach(function (l) { for (k = 0; k < l.b1 - l.b0; k++) { x = l.b0 + k; p.acord[x] = puja(p.acord[o.b0 + k], l.to); ['matis', 'baix', 'seguretat'].forEach(function (c) { if (p[c]) p[c][x] = p[c][o.b0 + k]; }); } });
+    var o = L[0], k, x; L.slice(1).forEach(function (l) { for (k = 0; k < l.b1 - l.b0; k++) { x = l.b0 + k; p.acord[x] = puja(p.acord[o.b0 + k], l.to); ['matis', 'baix'].forEach(function (c) { if (p[c]) p[c][x] = p[c][o.b0 + k]; }); } });
     if (te(p) && germanes(p, o.b0).length > L.length - 1) marca(p, o.b0, o.b1);
   }
   // L'abast d'una edició manual es decideix sobre la peça original. La primera
@@ -81,7 +81,7 @@
     if (b - a === p.compas) llocs(p, a, b).slice(1).forEach(function (l) {
       var desti = C.find(function (x) { return x.b0 === l.b0 && x.b1 === l.b1; });
       if (!desti || l.b1 - l.b0 !== p.compas) return;
-      for (var j = 0; j < p.compas; j++) if (puja(p.centre[a + j], l.to) !== p.centre[l.b0 + j]) return;
+      for (var j = 0; j < p.compas; j++) if (puja(p.centre[a + j], l.to) !== p.centre[l.b0 + j] || p.protegits && p.protegits.has(l.b0 + j)) return;
       altres.push({ num: desti.num, b0: l.b0, to: l.to });
     });
 
@@ -91,18 +91,21 @@
       var v = inici[i - a];
       return p.acord[i] !== v[0] || matis(p, i) !== v[1] || baix(p, i) !== v[2];
     }
-    function aplica(totes) {
-      var i = a;
+    function aplica(tria) {
+      var i = a, destins = altres.filter(function (x) {
+        return tria === true || Array.isArray(tria) && tria.indexOf(x.num) >= 0;
+      });
       while (i < b) {
         if (!canviat(i)) { i++; continue; }
         var des = i++;
         while (i < b && canviat(i)) i++;
         var L = [{ b0: des, b1: i, to: 0 }];
-        if (totes === true) altres.forEach(function (x) {
+        destins.forEach(function (x) {
           L.push({ b0: x.b0 + des - a, b1: x.b0 + i - a, to: x.to });
         });
         copiaA(p, L);
       }
+      return destins;
     }
     return { altres: altres.map(function (x) { return x.num; }), aplica: aplica };
   }
@@ -246,7 +249,9 @@
   // op: { escolta(segon, segon, despres), atura(), canvia(acords) → s'ha respost; acords: n'ha canviat algun; acaba() → s'ha tancat el full }
   function fullCompara(p, l, op) {
     var fetes = 0;
-    function posa(a, b, q) { p.acord[a] = puja(p.acord[b], q); p.matis[a] = p.matis[b]; p.baix[a] = p.baix[b]; if (p.seguretat) p.seguretat[a] = 1; }
+    function posa(a, b, q) {
+      p.acord[a] = puja(p.acord[b], q); p.matis[a] = p.matis[b]; p.baix[a] = p.baix[b];
+    }
     function seguent() {
       var x = lletres(p).filter(function (y) { return y.l === l; })[0], L = x ? perComparar(p, x) : [], vell = document.querySelector('.full'), u = L[0]; if (!u) { if (vell) vell.tanca(); return op.acaba(); }
       var m = x.model, t = x.I[u.i], q = t[3] - m[3], A = [[x.I.indexOf(m), u.m0, u.m0 + u.t1 - u.t0, u.m1], [u.i, u.t0, u.t1, u.t1]].sort(function (a, b) { return a[0] - b[0]; }), im = x.I.indexOf(m), un = u.num === u.fi;
@@ -257,9 +262,21 @@
       function respon(fes) { op.atura(); if (fes) fes(); else marca(p, u.t0, u.t1); fetes++; op.canvia(!!fes); seguent(); }
       A.forEach(function (v, j) { var e = T.crea('<div><button type="button">▶ ' + (v[0] + 1) + 'a vegada</button><div class="gra-part"></div></div>'); z.appendChild(e); H.graella.pinta(e.lastChild, p, { des: v[1], fins: v[3] }); e.firstChild.addEventListener('click', function () { sona(j); }); F.push(e); });
       function comModel() { for (var k = u.t0; k < u.t1; k++) posa(k, u.m0 + k - u.t0, q); }
-      // Com l'altra: el model, i les vegades que feien el mateix que el model
-      function comAltra() { for (var k = u.t0; k < u.t1; k++) { var b = u.m0 + k - u.t0, vell = p.acord[b]; germanes(p, b).concat([[b, 0]]).forEach(function (g) { if (g[0] !== k && (g[0] === b || !revisat(p, g[0], g[0] + 1)) && p.acord[g[0]] === puja(vell, g[1])) posa(g[0], k, g[1] - q); }); } }
-      [['No, són diferents', null]].concat(A.map(function (v) { return ['Sí, com la ' + (v[0] + 1) + 'a', v[0] === im ? comModel : comAltra]; })).forEach(function (r) { var b = T.crea('<button type="button">' + r[0] + '</button>'); b.addEventListener('click', function () { respon(r[1]); }); f.appendChild(b); });
+      // La resposta A/B només autoritza les dues passades escoltades.
+      function comAltra() { for (var k = u.t0; k < u.t1; k++) posa(u.m0 + k - u.t0, k, -q); }
+      function protegida(inici) {
+        for (var i = inici; i < inici + u.t1 - u.t0; i++) {
+          if (p.protegits && p.protegits.has(i) || revisat(p, i, i + 1)) return true;
+        }
+        return false;
+      }
+      var opcions = [['No, són diferents', null]];
+      A.forEach(function (v) {
+        var model = v[0] === im;
+        if (!protegida(model ? u.t0 : u.m0)) opcions.push(['Sí, com la ' + (v[0] + 1) + 'a', model ? comModel : comAltra]);
+      });
+      if (opcions.length < 3) f.appendChild(T.crea('<p class="ajuda">Hi ha una decisió anterior. Si la vols canviar, toca directament el compàs.</p>'));
+      opcions.forEach(function (r) { var b = T.crea('<button type="button">' + r[0] + '</button>'); b.addEventListener('click', function () { respon(r[1]); }); f.appendChild(b); });
       var e = T.crea('<button type="button" class="enllac">Torna-les a sentir</button>'); e.addEventListener('click', totes); f.appendChild(e);
       d.querySelector('[data-q=tanca]').addEventListener('click', function () { op.atura(); d.tanca(); op.acaba(); }); d.mostra(u.num); totes();
     }

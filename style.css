@@ -177,7 +177,17 @@ main:has(.avenc) .tria, main:has(.avenc) #llista { display: none; }
 .abast .commutador { background: var(--linia); }
 .abast button { font-size: .94rem; padding: .3rem .4rem; min-height: 2.75rem; line-height: 1.2; }
 .abast details { font-size: .9rem; margin-top: .25rem; }
-.abast summary { cursor: pointer; padding: .45rem; }
+.abast summary, .escoltes summary { cursor: pointer; padding: .65rem .25rem; font-weight: 500; }
+.escoltes { font-size: .94rem; margin: -.5rem 0 .4rem; }
+.passades { display: flex; flex-wrap: wrap; gap: .45rem; justify-content: center; padding-bottom: .4rem; }
+.passades button, .conjunta button { border: 1px solid var(--linia); background: var(--fons); min-height: 2.75rem; padding: .35rem .7rem; }
+.passades button[aria-pressed=true], .conjunta button[aria-pressed=true] { color: var(--tinta); border-color: var(--tinta); font-weight: 600; }
+.conjunta button { margin-top: .5rem; width: 100%; }
+.conjunta button::before, .passades button[aria-pressed]::before { content: ""; margin-right: .55rem; width: 1.15rem; height: 1.15rem; border: 1px solid var(--gris); border-radius: .32rem; }
+.passades button[aria-pressed=true]::before, .conjunta button[aria-pressed=true]::before { content: "✓"; background: var(--tinta); border-color: var(--tinta); color: var(--fons); font-size: .9rem; }
+.full:has(.temps-tria) .cap { flex-wrap: wrap; gap: .15rem; }
+.full:has(.temps-tria) .cap strong { font-size: 1.1rem; }
+.full:has(.temps-tria) .cap button { padding: .25rem .4rem; font-size: .94rem; }
 .temps-tria { display: flex; gap: .4rem; align-items: center; margin-bottom: .8rem; } .temps-tria span { color: var(--gris); margin-right: .3rem; } .temps-tria button { min-width: 2.9rem; padding: 0; }
 .paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.3rem, 1fr)); gap: .5rem; } .paleta .triada { box-shadow: 0 0 0 3px var(--tinta); } .paleta .g0 { background: var(--suau); }
 .matisos { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; } .matisos button { min-width: 3.2rem; padding: .3rem .8rem; }

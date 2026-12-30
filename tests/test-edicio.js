@@ -24,11 +24,12 @@ function unchanged(p, old, touched) {
 for (const scope of [undefined, false, true]) {
   const p = song(), old = before(p), e = edit(p);
   assert.deepEqual(e.altres, [3, 4]);
+  // Even a legacy source marked with 1 must never replace a destination's confidence.
   p.matis[2] = p.matis[3] = '7'; p.seguretat[2] = p.seguretat[3] = 1;
   e.aplica(scope);
   const touched = scope ? [2,3,10,11,14,15] : [2,3];
   unchanged(p, old, touched);
-  for (const i of touched) assert.deepEqual(beats(p,i), [i >= 12 ? 9 : 7, '7', 0, 1]);
+  for (const i of touched) assert.deepEqual(beats(p,i), [i >= 12 ? 9 : 7, '7', 0, i < 4 ? 1 : old.seguretat[i]]);
   if (!scope) {
     assert.deepEqual(p.parts.clares, [[2,4,1]]);
     assert.ok(S.notes(p, G.compassos(p), S.lletres(p)[0]).some(n => n.includes('compàs 1')));
@@ -43,10 +44,19 @@ for (const meter of [3,4]) {
   p.seguretat[b] = p.seguretat[b+2] = 1;
   e.aplica(true);
   for (const i of [0, 2 * meter]) {
-    assert.deepEqual(beats(p,i), [21,'',3,1]);
-    assert.deepEqual(beats(p,i+2), [7,'sus4',0,1]);
+    assert.deepEqual(beats(p,i), [21,'',3,old.seguretat[i]]);
+    assert.deepEqual(beats(p,i+2), [7,'sus4',0,old.seguretat[i+2]]);
   }
   unchanged(p, old, [0,2,2*meter,2*meter+2,b,b+2]);
+}
+// A subset is one edit. Selecting the transposed pass never selects the other one.
+{
+  const p = song(), old = before(p), e = edit(p);
+  p.acord[3] = 4;
+  assert.deepEqual(e.aplica([4, 99]).map(x => x.num), [4]);
+  assert.equal(p.acord[15], 6);
+  assert.deepEqual(p.seguretat, old.seguretat);
+  unchanged(p, old, [3, 15]);
 }
 // Every beat of the proposed destination must match before the edit starts.
 for (const mismatch of ['acord', 'matis', 'baix', 'centre', 'review']) {

@@ -40,7 +40,7 @@
     // ── Les línies
     function graella(l) { l.clau = clau(l); l.gr = H.graella.pinta(l.fila, p, { des: l.b0, fins: l.b1, toca: op.compas, sol: true }); }
     // Tot el que es veu en una línia: si no ha canviat, no cal tornar-la a pintar
-    function clau(l) { var A = H.ajustos, k = [A.val('gran'), A.val('noms'), H.graella.seguent(p, l.b1 - 1)], b; for (b = l.b0; b < l.b1; b++) k.push(p.acord[b], p.centre[b], p.centre[b - 1], p.matis[b], p.baix[b], p.seguretat ? p.seguretat[b].toFixed(2) : 1); return k.join(); }
+    function clau(l) { var A = H.ajustos, k = [A.val('gran'), A.val('noms'), H.graella.seguent(p, l.b1 - 1)], b; for (b = l.b0; b < l.b1; b++) k.push(p.acord[b], p.centre[b], p.centre[b - 1], p.matis[b], p.baix[b], p.pendents ? +p.pendents.has(b) : p.seguretat ? p.seguretat[b].toFixed(2) : 1); return k.join(); }
     // info: { centre, text (a sota del centre, a l'obertura), trams: [{ b0, b1, nom }] }
     function pinta(peça, info) {
       p = peça; LIN = []; linia = ara = pols = -1; dins.innerHTML = '<div class="obertura"><h2></h2><p></p></div>'; dins.querySelector('h2').textContent = info.centre; dins.querySelector('p').textContent = info.text; fi = p.temps[p.temps.length - 1];
