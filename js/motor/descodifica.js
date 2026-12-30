@@ -4,7 +4,7 @@
 // Un sol Viterbi amb estats (centre, acord): 24 centres × 24 acords.
 //   centre = tònica + 12·(menor)        acord = fonamental + 12·(menor)
 // La puntuació d'un camí és la suma de
-//   · com encaixa cada croma amb l'acord (una xarxa petita entrenada, TAULES.xarxa)
+//   · com encaixa cada croma amb l'acord (dues xarxes entrenades: TAULES.xarxa i, amb el que sona al voltant, TAULES.entorn)
 //   · com encaixa cada croma amb el centre (TAULES.centre); aquí hi ha la sensible
 //   · la probabilitat del grau i del canvi de grau dins del centre (TAULES.graus)
 //   · la probabilitat que l'acord canviï en aquella pulsació del compàs
@@ -35,6 +35,7 @@
   };
 
   function log(x) { return Math.log(x < 1e-12 ? 1e-12 : x); }
+  function ENTORN() { return typeof module !== 'undefined' && module.exports ? require('./entorn.js') : arrel.HARMONIA.entorn; }
 
   // Normalitza un croma de 12: arrel (redueix el pes dels pics) i norma 1
   function normalitza(v, desde, sor, posicio) {
@@ -133,6 +134,16 @@
       for (k = 0; k < 24; k++) K[t * 24 + k] -= z;
     }
     return K;
+  }
+
+  // Tot el que se sap de cada pulsació, abans de la gramàtica: la xarxa d'aquí, que la mira gairebé sola, i la de entorn.js, que en mira el voltant i els llocs
+  // semblants. A parts iguals: la segona encerta més, però on hi ha un acord curt es refia massa del que sona al costat. g: fiabilitat dels greus
+  var PES_ENTORN = 0.5;
+  function provaTot(X, T, taules, g) {
+    var L = barreja(provaAcords(X, T, taules.xarxa, false), g, function () { return provaAcords(X, T, taules.xarxa, true); }), E, i; if (!taules.entorn) return L;
+    E = barreja(ENTORN().prova(X, T, taules.entorn, false), g, function () { return ENTORN().prova(X, T, taules.entorn, true); });
+    for (i = 0; i < L.length; i++) L[i] = (1 - PES_ENTORN) * L[i] + PES_ENTORN * E[i];
+    return L;
   }
 
   // El pop repeteix el bucle: dos llocs que s'assemblen durant unes quantes pulsacions
@@ -254,7 +265,7 @@
     var p = {}, i; for (i in PER_DEFECTE) p[i] = PER_DEFECTE[i]; for (i in opcions || {}) p[i] = opcions[i];
     // Amb un altaveu petit els greus no hi són i els pesos que hi compten fallen: hi ha un segon joc de pesos.
     var g = p.greus === undefined ? fiabilitatGreus(X, T, taules) : p.greus,
-      L = barreja(provaAcords(X, T, taules.xarxa, false), g, function () { return provaAcords(X, T, taules.xarxa, true); }), sola = L,
+      L = provaTot(X, T, taules, g), sola = L,
       K = barreja(provaCentres(X, T, taules.centre, p.finestra || 8), g, function () { return provaCentres(X, T, taules.centreSG, p.finestra || 8); });
     if (p.repeteix > 0) L = plega(X, L, T, p);
     var TA = preparaTaules(taules.graus, p.sensible), millor = null, tots = [];
@@ -322,7 +333,7 @@
   // Probabilitat que un tros (el mateix acord dins d'un compàs) sigui un error. Regressió logística sobre 10 trets, ajustada amb cançons
   // que la xarxa no havia vist (tools/entrenament/dubtes.js). Troba força més errors que la probabilitat del Viterbi sola, que es refia
   // massa de la gramàtica: allà on la veu i el baix es contradiuen, posa el I i n'està segura.
-  var PES_DUBTE = [-0.283, -0.662, 0.137, -0.576, -0.446, -0.27, 0.316, 0.125, 0.461, -0.157, 0.214];
+  var PES_DUBTE = [-0.192, -0.745, 0.143, -0.321, -0.362, -0.199, 0.168, 0.297, 0.106, -0.04, 0.118];
   function dubta(X, T, L, P, acord, centre, n, fase, fes) {
     var B = new Float64Array(12), A = new Float64Array(24), b0 = 0, i, b, k, m, m2, p, d, e, x, a, tr, s;
     function talla(v) { return Math.max(-5, Math.min(5, v)); }
@@ -344,7 +355,7 @@
   // (tools/entrenament/centre.js). La del Viterbi sola enganya: quan deia 0,99, l'encertava 9 vegades de cada 10; quan deia 0,95, 7.
   // Trets de cada candidat: 4 del Viterbi, 2 de mode i quina part del temps sona cada grau (9 si és major i 9 si és menor:
   // I ii iii IV V vi ♭VII iv altres, i III iv IV v V VI VII altres).
-  var PES_CENTRE = [0.0073, 0.1078, 0.2897, 0.6337, -0.3162, 0.1382, 3.1053, 4.0774, 4.0948, 0.5217, 0.5297, 2.2871, -1.6173, 3.1721, 0.157, 7.0584, 0.8936, 1.1894, 0.3441, -1.8638, -0.3263, -0.6979, -2.3481, -0.4391];
+  var PES_CENTRE = [0.0078, 0.1165, 0.2659, 0.7116, -0.3182, 0.1066, 3.1238, 3.2528, 3.7432, 0.6226, 0.5705, 1.1297, -1.5585, 2.6316, 0.1535, 6.2399, 0.4168, 1.3848, 0.5544, -1.9148, -0.3141, -0.4502, -2.0348, -0.464];
   var LLINDAR_CENTRE = 0.65;
   var GRAUS_MAJOR = { 0: 0, 14: 1, 16: 2, 5: 3, 7: 4, 21: 5, 10: 6, 17: 7 }, GRAUS_MENOR = { 12: 0, 3: 1, 17: 2, 5: 3, 19: 4, 7: 5, 8: 6, 10: 7 };
   function dubtaCentre(perCentre, P, centre, acord, T, n, fase, rival, tria) {
@@ -443,7 +454,7 @@
     return R;
   }
 
-  var API = { suspesos: suspesos, tretsBuits: tretsBuits, buits: buits, provaSeguida: provaSeguida, encaix: encaix, dubta: dubta, comencaPer: comencaPer, LLINDAR_CENTRE: LLINDAR_CENTRE, fiabilitatGreus: fiabilitatGreus, barreja: barreja, proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
+  var API = { suspesos: suspesos, tretsBuits: tretsBuits, buits: buits, provaSeguida: provaSeguida, encaix: encaix, dubta: dubta, comencaPer: comencaPer, LLINDAR_CENTRE: LLINDAR_CENTRE, fiabilitatGreus: fiabilitatGreus, barreja: barreja, provaTot: provaTot, proposaBaix: proposaBaix, descodifica: descodifica, provaAcords: provaAcords, normalitza: normalitza, PER_DEFECTE: PER_DEFECTE };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else (arrel.HARMONIA = arrel.HARMONIA || {}).descodifica = API;
 })(typeof self !== 'undefined' ? self : this);

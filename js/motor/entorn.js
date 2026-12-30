@@ -1,0 +1,103 @@
+// ════════════════════════════════════════════════════════
+// js/motor/entorn.js — La xarxa que escolta l'entorn de cada pulsació
+//
+// La xarxa de descodifica.js mira cada pulsació gairebé sola. Aquesta mira també les 15 de davant i les 15 de darrere, i la mitjana dels altres llocs de la
+// cançó que sonen igual: sap que enmig de quatre compassos de Fa no hi sol haver una pulsació de La m, i que aquest compàs, les altres vegades, era un Si♭.
+//
+//   prova(X, T, N, senseGreus) → log P(tríada), T × 24. X: croma per pulsació (12 aguts, 12 greus), com a descodifica.js · N: els pesos (TAULES.entorn)
+//
+// Mira la cançó des de cada una de les 12 fonamentals. Entrades de cada pulsació, 73: el seu croma (24), la mitjana de la cançó (24), la dels llocs semblants
+// (24) i quants n'hi ha. Una capa plana, quatre convolucions de 3 amb forats de 1, 2, 4 i 8 pulsacions que se sumen al que ja hi havia, i 3 sortides: major,
+// menor i suspès. L'entrena tools/entrenament/entorn.py
+// ════════════════════════════════════════════════════════
+(function (arrel) {
+  'use strict';
+
+  // Els mateixos valors que a l'entrenament (entorn.py). PES_MITJANA: es mira dues vegades, amb la mitjana de la cançó i sense, com a descodifica.js
+  var LLINDAR = 0.45, DIAGONAL = 4, PES_MITJANA = 0.25, PES_SUSPES = -0.5, E = 73;
+  var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+  // Els pesos venen en text, 12 bits cadascun. S'obren un sol cop. Els de cada convolució, separats: els de la pulsació d'abans, els d'ara i els de després
+  function obre(N) {
+    if (N.obert) return N.obert;
+    function llegeix(nom) { var e = N.w[nom][0], s = N.w[nom][1], R = new Float32Array(s.length / 2), i; for (i = 0; i < R.length; i++) R[i] = e * (B64.indexOf(s[2 * i]) * 64 + B64.indexOf(s[2 * i + 1]) - 2048) / 2047; return R; }
+    var h = N.h, capes = N.K.map(function (d, l) {
+      var c = llegeix('c.' + l + '.weight'), W = [0, 1, 2].map(function (k) { var R = new Float32Array(h * h), i; for (i = 0; i < h * h; i++) R[i] = c[3 * i + k]; return R; });
+      return { d: d, W: W, b: llegeix('c.' + l + '.bias'), M: llegeix('m.' + l + '.weight'), mb: llegeix('m.' + l + '.bias') };
+    });
+    return (N.obert = { h: h, A: llegeix('a.weight'), b: llegeix('a.bias'), capes: capes, O: llegeix('o.weight'), ob: llegeix('o.bias'), marge: Math.max.apply(null, N.K) });
+  }
+
+  // Arrel i norma 1 de cada meitat (aguts i greus). v: pas valors per pulsació → R: n per pulsació, a partir de la columna off
+  function norma(v, T, pas, R, n, off) {
+    for (var t = 0; t < T; t++) for (var h = 0; h < 24; h += 12) {
+      var s = 0, k, x; for (k = 0; k < 12; k++) { x = v[t * pas + h + k]; if (x > 0) s += x; }
+      s = Math.sqrt(s) + 1e-3; for (k = 0; k < 12; k++) { x = v[t * pas + h + k]; R[t * n + off + h + k] = x > 0 ? Math.sqrt(x) / s : 0; }
+    }
+  }
+
+  // De cada pulsació, la mitjana d'ella i dels llocs que s'hi assemblen durant ±DIAGONAL pulsacions (com «plega», però amb el croma), i log2 de quants són
+  function semblants(Z, T) {
+    var F = new Float32Array(T * 24), mu = new Float64Array(24), C = new Float32Array(T * T), R = new Float32Array(T * 25), t, s, j, k, x, n, w;
+    norma(Z, T, 24, F, 24, 0); for (t = 0; t < T; t++) for (k = 0; k < 24; k++) mu[k] += F[t * 24 + k] / T;
+    for (t = 0; t < T; t++) { x = 0; for (k = 0; k < 24; k++) { F[t * 24 + k] -= mu[k]; x += F[t * 24 + k] * F[t * 24 + k]; } x = Math.sqrt(x) + 1e-6; for (k = 0; k < 24; k++) F[t * 24 + k] /= x; }
+    for (t = 0; t < T; t++) for (s = t; s < T; s++) { x = 0; for (k = 0; k < 24; k++) x += F[t * 24 + k] * F[s * 24 + k]; C[t * T + s] = C[s * T + t] = x; }
+    for (t = 0; t < T; t++) {
+      w = 1; for (k = 0; k < 24; k++) R[t * 25 + k] = Z[t * 24 + k];
+      for (s = 0; s < T; s++) {
+        if (Math.abs(s - t) <= DIAGONAL) continue;
+        for (x = 0, n = 0, j = -DIAGONAL; j <= DIAGONAL; j++) if (t + j >= 0 && t + j < T && s + j >= 0 && s + j < T) { x += C[(t + j) * T + s + j]; n++; }
+        x = (x / n - LLINDAR) / (1 - LLINDAR); if (x <= 0) continue; w += x; for (k = 0; k < 24; k++) R[t * 25 + k] += x * Z[s * 24 + k];
+      }
+      for (k = 0; k < 24; k++) R[t * 25 + k] /= w; R[t * 25 + 24] = Math.log(w) / Math.LN2 / 3;
+    }
+    return R;
+  }
+
+  // Una convolució: mira cada pulsació i les que són a c.d de distància, i se suma al que ja hi havia. y porta m files de zeros a cada punta.
+  // En una funció a part, amb les seves variables: dins de «passa», el navegador la fa tres vegades més a poc a poc
+  function convolucio(c, y, T, h, m) {
+    var W0 = c.W[0], W1 = c.W[1], W2 = c.W[2], M = c.M, b = c.b, mb = c.mb, z = new Float32Array(y.length), u = new Float32Array(h), t, i, j, q, s, a0, a1, a2;
+    for (t = m; t < T + m; t++) {
+      a1 = t * h; a0 = a1 - c.d * h; a2 = a1 + c.d * h;
+      for (i = 0, q = 0; i < h; i++) { s = b[i]; for (j = 0; j < h; j++, q++) s += W0[q] * y[a0 + j] + W1[q] * y[a1 + j] + W2[q] * y[a2 + j]; u[i] = s > 0 ? s : 0; }
+      for (i = 0, q = 0; i < h; i++) { s = mb[i]; for (j = 0; j < h; j++, q++) s += M[q] * u[j]; z[a1 + i] = y[a1 + i] + s; }
+    }
+    return z;
+  }
+
+  // Una passada: log P de les 36 classes. F: T × 73. mitjana: si es mira la mitjana de la cançó · greus: si es miren els greus
+  function passa(P, F, T, mitjana, greus) {
+    var h = P.h, m = P.marge, Q = new Float64Array(T * 36), fix = new Float32Array(h), y, r, t, i, j, k, q, s, x, g;
+    for (r = 0; r < 12; r++) {
+      // capa plana. La mitjana de la cançó és la mateixa a totes les pulsacions: se suma un sol cop
+      for (i = 0; i < h; i++) { s = P.b[i]; if (mitjana) for (k = 0; k < 12; k++) { s += P.A[i * E + 24 + k] * F[24 + (k + r) % 12]; if (greus) s += P.A[i * E + 36 + k] * F[36 + (k + r) % 12]; } fix[i] = s; }
+      y = new Float32Array((T + 2 * m) * h);
+      for (t = 0; t < T; t++) for (i = 0, g = t * E; i < h; i++) {
+        s = fix[i] + P.A[i * E + 72] * F[g + 72]; q = i * E;
+        for (k = 0; k < 12; k++) { x = g + (k + r) % 12; s += P.A[q + k] * F[x] + P.A[q + 48 + k] * F[x + 48]; if (greus) s += P.A[q + 12 + k] * F[x + 12] + P.A[q + 60 + k] * F[x + 60]; }
+        if (s > 0) y[(t + m) * h + i] = s;
+      }
+      for (j = 0; j < P.capes.length; j++) y = convolucio(P.capes[j], y, T, h, m);
+      for (t = 0; t < T; t++) for (k = 0; k < 3; k++) { s = P.ob[k]; for (i = 0; i < h; i++) s += P.O[k * h + i] * y[(t + m) * h + i]; Q[t * 36 + k * 12 + r] = s; }
+    }
+    for (t = 0; t < T; t++) { x = -Infinity; s = 0; for (k = 0; k < 36; k++) x = Math.max(x, Q[t * 36 + k]); for (k = 0; k < 36; k++) s += Math.exp(Q[t * 36 + k] - x); s = Math.log(s) + x; for (k = 0; k < 36; k++) Q[t * 36 + k] -= s; }
+    return Q;
+  }
+
+  function prova(X, T, N, senseGreus) {
+    var P = obre(N), F = new Float32Array(T * E), Z = new Float32Array(T * 24), M = new Float64Array(24), R = new Float64Array(T * 24), t, k, s, n = 0;
+    for (t = 0; t < T; t++) { s = 1e-6; for (k = 0; k < 12; k++) s += X[t * 24 + k]; if (s > 2e-6) n++; for (k = 0; k < 24; k++) { Z[t * 24 + k] = X[t * 24 + k] / s; M[k] += Z[t * 24 + k]; } }
+    norma(Z, T, 24, F, E, 0); for (k = 0; k < 24; k++) M[k] /= n || 1; norma(M, 1, 24, F, E, 24);              // la mitjana només cal a la primera fila
+    var S = semblants(Z, T); norma(S, T, 25, F, E, 48); for (t = 0; t < T; t++) F[t * E + 72] = S[t * 25 + 24];
+    var amb = passa(P, F, T, true, !senseGreus), sol = passa(P, F, T, false, !senseGreus);
+    // Un suspès és una altra manera de fer l'acord major de la mateixa fonamental, com a descodifica.js
+    function v(t, k) { return Math.exp(PES_MITJANA * amb[t * 36 + k] + (1 - PES_MITJANA) * sol[t * 36 + k]); }
+    for (t = 0; t < T; t++) { for (s = 0, k = 0; k < 24; k++) s += R[t * 24 + k] = v(t, k) + (k < 12 ? Math.exp(PES_SUSPES) * v(t, 24 + k) : 0); for (k = 0; k < 24; k++) R[t * 24 + k] = Math.log(R[t * 24 + k] / s + 1e-9); }
+    return R;
+  }
+
+  var API = { prova: prova };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else (arrel.HARMONIA = arrel.HARMONIA || {}).entorn = API;
+})(typeof self !== 'undefined' ? self : this);

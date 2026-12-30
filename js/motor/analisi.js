@@ -9,10 +9,10 @@
 // ════════════════════════════════════════════════════════
 (function (arrel) {
   'use strict';
-  var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), parts: require('./parts.js'), setimes: require('./setimes.js'), taules: require('./taules.js') } : arrel.HARMONIA;
+  var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), parts: require('./parts.js'), setimes: require('./setimes.js'), taules: Object.assign(require('./taules.js'), { entorn: require('./taules-entorn.js') }) } : arrel.HARMONIA;
 
   // Canvia-la cada vegada que canviï el resultat: el mode learn compara versions
-  var VERSIO = '2026-12-29.16';
+  var VERSIO = '2026-12-30.17';
   var DURADA_MAX = 480, DURADA_MIN = 8;
 
   function prepara(mostres, freq, avisa) {

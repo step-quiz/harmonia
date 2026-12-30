@@ -1,6 +1,6 @@
 # Harmonia: engine history
 
-History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 to .16: 2026-12-29). Site changes only where they shipped with an engine version.
+History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 to .16: 2026-12-29; .17: 2026-12-30). Site changes only where they shipped with an engine version.
 
 ## Same recordings, every version
 
@@ -18,6 +18,7 @@ Whole files, no user input, each published version run on the same audio. Chords
 | .9 to .11 | same* | same* | same* | same* |
 | .12 to .14 | 89.4 %* | 96.3 %* | 94.9 %* | same* |
 | .15, .16 | 88.9 %* | 93.6 %* | 94.9 %* | same* |
+| .17 | 89.9 %* | 97.8 %* | 94.9 %* | same* |
 
 *Checked on the stored analysis (`detall` or beat chroma) of the corpus, not again on the audio.
 
@@ -29,12 +30,49 @@ Three songs are few, and .4 to .8 were developed while looking at them. The Bill
 
 445 real songs not used for training, one random excerpt each, annotated beats (so tempo errors do not show here). Chords / centre (tonic only) / both.
 
-| Seconds | .1 and .3 | .4 to .11 | .12 to .14 | .15, .16 |
-|---|---|---|---|---|
-| 10 | 79.4 / 63.2 / 53.2 | 80.1 / 65.5 / 54.9 | 80.8 / 65.9 / 56.0 | 81.4 / 67.3 / 57.5 |
-| 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 | 83.4 / 75.4 / 65.5 | 83.8 / 76.3 / 66.5 |
-| 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 | 84.8 / 80.2 / 70.3 | 85.2 / 80.7 / 71.0 |
-| 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 | 84.7 / 81.3 / 71.1 | 85.1 / 82.1 / 72.0 |
+| Seconds | .1 and .3 | .4 to .11 | .12 to .14 | .15, .16 | .17 |
+|---|---|---|---|---|---|
+| 10 | 79.4 / 63.2 / 53.2 | 80.1 / 65.5 / 54.9 | 80.8 / 65.9 / 56.0 | 81.4 / 67.3 / 57.5 | 82.8 / 67.5 / 58.2 |
+| 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 | 83.4 / 75.4 / 65.5 | 83.8 / 76.3 / 66.5 | 84.6 / 75.6 / 66.5 |
+| 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 | 84.8 / 80.2 / 70.3 | 85.2 / 80.7 / 71.0 | 86.4 / 81.4 / 72.3 |
+| 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 | 84.7 / 81.3 / 71.1 | 85.1 / 82.1 / 72.0 | 86.8 / 82.4 / 73.5 |
+
+## .17: what sounds around
+
+Reason: he asked for a strategy to improve the engine, looking at the work of others too. The first network hears each beat almost alone; the recent engines that were read all hear some seconds before and after. `entorn.js` does it too, and adds what none of them has: the other places of the same song that sound alike. How it works: `README.md`, «Engine», 4; how it is trained: `tools/entrenament/README.md`.
+
+| | .16 | .17 |
+|---|---|---|
+| Billboard, 883 excerpts of 60 s, songs not seen: chords | 83.7 % | 85.8 % (+2.08 ± 0.23) |
+| The same, 887 whole songs: chords; centre | 83.1; 81.0 % | 85.8; 81.2 % (+2.68 ± 0.21; +0.26 ± 0.42) |
+| RWC, development (50); test (43): chords | 81.0; 82.2 % | 83.3; 83.3 % |
+| **The 20 open recordings**: chords; roots | 82.7; 85.5 % | **86.2; 87.8 %** |
+| The same, 75 excerpts of 30 s | 81.0 % | 83.5 % (+2.5 ± 1.4) |
+| Batches 1, 2; Carole King; Drexler | 87.0, 79.1; 79.0; 81.1 % | 87.7, 87.1; 80.9; 84.7 % |
+| The owner's six, files; loudspeaker | 80.0; 76.3 % | 83.9; 79.5 % |
+| **The exam: the 8 closed songs** (seen once) | 88.8 % | **91.4 %** |
+| `corpus/` (19 songs): chords; centre | 85.2; 75.3 % | 87.2; 75.3 % |
+| Chords of one beat, Billboard whole; his 32 recordings | 56; 49 % | 51; 41 % |
+| Doubts marked in the 20 open recordings: chunks | 17 % | 9 % |
+| Parts: exact cuts, within a bar, pairs, names | 62.5, 66.3, 75.0, 65 % | 62.3, 65.8, 75.0, 65 % |
+| Sevenths: right, found | 68, 58 % | 67, 66 % |
+| Suspended: right, found | 57, 29 % | 60, 32 % |
+| Time for a whole song, after the chroma | 1.0 s | 2.1 s |
+
+- **What each piece gives**, half against half, 443 excerpts of 60 s (first network alone: 84.79 %): with the neighbouring beats, 86.32; with the similar places too, 86.5. In whole songs, which is what he records, the similar places count more: 84.6 → 86.0 % in his recordings.
+- **The price: the short chords.** With the neighbours a chord of one beat fell from 51.1 to 43.7 % (Billboard, 60 s); weighting each beat by (length)^−0.25 in the training leaves it at 46.0. Tempo and metre do not change in any recording; the centre, only in «Back to Black», from Re major to Re minor, which is the right one.
+- **What goes down:** «I Want You Back» 62.6 → 60.4 %, «…Baby One More Time» 81.7 → 81.0 and, only through the simulated loudspeaker, «Carnaval» 76.7 → 70.9: its V before the Mi m is read as Mi m. The other 29 open recordings stay or go up; «Back to Black», 79 → 100 %.
+- **No gain:** averaging two or three context networks (+0.03 to +0.07 ± 0.15); other values of `kappa`, `pesTrans` and `llindar`. **`alfa`** ties in all the chords and moves the short ones; seen when the version was closed, so it stays at 1.3. 883 excerpts of 60 s, and his 32 open recordings (chords of one beat in brackets):
+
+  | `alfa` | 1.3 | 1.5 | 1.7 | 2 |
+  |---|---|---|---|---|
+  | Billboard | 85.80 (46.0) | +0.07 ± 0.04 (48.2) | +0.09 ± 0.09 (50.4) | +0.04 ± 0.09 (52.5) |
+  | Recordings | 84.5 (40.6) | 84.5 (43.3) | 84.2 (45.1) | 84.0 (47.2) |
+
+- **Learning from similar songs.** Transitions between degrees taken from the songs of Billboard that share more pairs of chords with this one, second pass: +0.21 ± 0.13. With the true grammar of the song itself, the ceiling: +0.70 ± 0.29. If the table of first chords is touched too, the centre collapses.
+- **The engines of others**, table in `README.md`. ChordMini's BTC, the best one, makes other mistakes: mixed into the decoder of .16 it gave +2.4 ± 0.9 points on his recordings. On top of .17 it gives nothing (+0.0 ± 0.2, +0.3 ± 0.4 and +0.4 ± 0.6 with weights of 0.2, 0.35 and 0.5), so it is not worth learning from it. Only the weights that PyTorch opens in its safe mode were used; those of BTC-ISMIR19 and of ISMIR2019-Large-Vocabulary-Chord-Recognition do not.
+- **Read, not tried:** separating the instruments before listening, +0.25 points (APSIPA 2025); artificial songs added to Billboard, +2.7 in major and minor (arXiv 2508.05878); tabs or MIDI of a known song aligned with the recording, over 3 % (DECIBEL, arXiv 2002.09748) and up to 4.7 (McVicar, 2011).
+- **From here on, compare versions with `tools/entrenament/compara.js`**: song by song, whole songs too, with the margin of the difference.
 
 ## .16: tempo, beats and metre
 

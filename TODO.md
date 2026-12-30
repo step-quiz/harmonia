@@ -2,13 +2,13 @@
 
 > Talk to the owner in Catalan. He wants to go step by step, deciding at each one. What was tried before: `changes.md`.
 
-## Start here (2026-12-29, engine .16)
+## Start here (2026-12-30, engine .17)
 
 The conversation that built everything up to .15 is closed for good, at the owner's wish. Nothing was left half done in the repository. Keep this section short and true at the end of every conversation.
 
-- **Two lines of work:** the interface («The interface», below), which needs only this repository, and the engine («Open problems of the engine»). They were one conversation each until 2026-12-29, when he put both in the hands of the same one.
+- **Two lines of work:** the interface («The interface», below), which needs only this repository, and the engine («Open problems of the engine»). On 2026-12-30 he said that he likes everything of the interface so far, and put the engine first: what he wants there, in «Next in the engine».
 - **His motto for the interface**, 2026-12-29: «keep it simple, user-friendly, apple style, nice and easygoing». The page before it, with everything on show, was «frustrating, overwhelming» to him.
-- **For the engine, ask him first for `harmonia-PRIVAT-no-pujar-a-GitHub.zip`** (24 MB; only he has it). It holds his recordings, the timed answers, the list of closed songs and the scripts that measure a version against another; its README says how to set it up in five minutes and which figures must come out. Unpack it outside the clone. Without it, only `corpus/` and Billboard can be measured. Second edition, 2026-12-29: «Dock of the Bay» and «I Want You Back» carry the chords that he decided by ear, so its figures are higher than those of the first one, which are the ones in `changes.md` up to .16.
+- **For the engine, ask him first for `harmonia-PRIVAT-no-pujar-a-GitHub.zip`** (24 MB; only he has it). It holds his recordings, the timed answers, the list of closed songs and the scripts that measure a version against another; its README says how to set it up in five minutes and which figures must come out. Unpack it outside the clone. Without it, only `corpus/` and Billboard can be measured. Second edition, 2026-12-29: «Dock of the Bay» and «I Want You Back» carry the chords that he decided by ear, so its figures are higher than those of the first one, which are the ones in `changes.md` up to .16. Its README gives what must come out with .15 and .16; with .17 the last lines are: closed (8) 91.4 / 91.6, his recordings (20) 86.2 / 87.8.
 - **Ask him too for `rwc100.json.gz`** if the change can move beats, chords or centre: `node tools/avalua-rwc.js` (`corpus/README.md`).
 - **How he works.** On an Android phone nearly always: short messages, the result first. Send him a line every time something is finished; he complained once of an hour of silence. One to four decisions go in one multiple-choice dialog; five or more, in a review page (skill `artifact-revisio`). Deliveries: skill `web-step-quiz` (a ZIP for `_uploads/`, with the numbered steps every time). He plays the music through a Bluetooth speaker and records it with an app, and answers musical doubts by ear: give him the second, or a short MP3 of the place.
 - **Branches.** `openai` (until 2026-12-29, `MILLORES-MOTOR-OPENAI`) is another AI's work, and he opened it to us: read up to `179ea7d` (2026-12-29); what served came in with .14, and its last pack gave nothing (`changes.md`, .16). `MILLORES-MOTOR-CHATGPT` was closed to us until he opened it on 2026-12-29, but that day it was not on GitHub.
@@ -18,7 +18,7 @@ The conversation that built everything up to .15 is closed for good, at the owne
 
 Rebuilt on 2026-12-29 after his motto (above), from a working prototype that he approved. What is left:
 
-- [ ] **He tries it on his phone and on the iPad.** The new screen has only been run in Chrome on a computer, at the sizes of a phone (upright and on its side) and of an iPad. To look at on a real one: the sound of the chords against the song, the system's back button, dragging the line of the song, and whether a slow phone keeps up. «Al piano» has never been on an iPad: full screen (the system's own close button may cover the top left corner), wake lock, a page-turner pedal.
+- [ ] **On a real phone and on the iPad.** He likes all of it so far (2026-12-30). We have only run the new screen in Chrome on a computer, at the sizes of a phone (upright and on its side) and of an iPad. To look at on a real one: the sound of the chords against the song, the system's back button, dragging the line of the song, and whether a slow phone keeps up. «Al piano» has never been on an iPad: full screen (the system's own close button may cover the top left corner), wake lock, a page-turner pedal.
 - [ ] **Texts of the pages**: drafts, none read by him, and nearly all are new. Ask him whether he wants them in an artifact or on the site (`?frases=1`).
 - [ ] **Songs from YouTube, reopened** (2026-12-29; he had tried «Cocaine» on the iPad and could only hear the chords): only tested with a simulated player, never with YouTube nor on an iPad. To look at: whether Safari lets the page's chords sound over the video, whether ▶ starts it without touching it, what an advertisement does to the clock, and how far the chords are from the song (`video.inici`; the «tap on the first beat» of step 3 would settle it).
 - [ ] The quiz will inherit the settings, and the screen of a song too.
@@ -34,17 +34,17 @@ Rebuilt on 2026-12-29 after his motto (above), from a working prototype that he 
 
 ## Recordings
 
-34 songs with timed answers in the private kit; the owner's six and batch 1 of the bench are also in `corpus/` (chroma, no audio). Chords with .16:
+34 songs with timed answers in the private kit; the owner's six and batch 1 of the bench are also in `corpus/` (chroma, no audio). Chords with .17:
 
 | Group | Songs | Chords | What to know |
 |---|---|---|---|
-| **Bench, closed** | 8 songs | **89 %** | The exam of every version: 80 % with .14, 89 % with .15 |
-| Bench, batch 1 | Ain't No Sunshine, Will You Love Me Tomorrow, Dock of the Bay, I Want You Back, Unchained Melody | 84 % | |
-| Bench, batch 2 | Back to Black (first 2:35), …Baby One More Time, All of Me, Piano Man, Someone Like You | 79 % | |
-| Bench, batches 3 and 4, open | Don't Leave Me This Way, Torn | 90 % | |
-| Jorge Drexler | El pianista del gueto de Varsovia, La edad del cielo, Sea, Alto el fuego, Horas | 81 % | |
-| Carole King | So Far Away, It's Too Late, Way Over Yonder | 79 % | «Natural Woman» is apart, in `corpus/2026-12-29-2.json`: its answer began as the engine's proposal |
-| The owner's six | from his files; through his speaker, simulated | 80; 76 % | |
+| **Bench, closed** | 8 songs | **91 %** | The exam of every version: 80 % with .14, 89 % with .15 and .16, 91 % with .17 |
+| Bench, batch 1 | Ain't No Sunshine, Will You Love Me Tomorrow, Dock of the Bay, I Want You Back, Unchained Melody | 88 % | |
+| Bench, batch 2 | Back to Black (first 2:35), …Baby One More Time, All of Me, Piano Man, Someone Like You | 87 % | |
+| Bench, batches 3 and 4, open | Don't Leave Me This Way, Torn | 92 % | |
+| Jorge Drexler | El pianista del gueto de Varsovia, La edad del cielo, Sea, Alto el fuego, Horas | 85 % | |
+| Carole King | So Far Away, It's Too Late, Way Over Yonder | 81 % | «Natural Woman» is apart, in `corpus/2026-12-29-2.json`: its answer began as the engine's proposal |
+| The owner's six | from his files; through his speaker, simulated | 84; 79 % | |
 
 **Rules of the bench** (20 pop, rock and soul songs; approved by him on 2026-12-28; list, links and lengths in his private review page and in the kit):
 
@@ -93,12 +93,24 @@ Taken by the owner. Do not propose them again.
 | Fa/Sol, Sol9sus4 | Written «Sol11» (2026-12-29) |
 | Copies | The site is the only copy; the private artifact is abandoned |
 
+## Next in the engine
+
+His words, 2026-12-30: concentrate on the engine; what strategy can improve it; other authors' programs may be looked at. The work of others was read and three of their models were run on his open recordings (`changes.md`, .17). What he decided then:
+
+- [x] **.17: a network that hears what sounds around.**
+- [ ] **Recognise known songs, later** («Més endavant»: first the engine). When the recording is one of the 742 songs of Billboard, propose the chords that the musicians wrote (CC0) instead of the engine's. To build: a search by chroma that does not mind key or tempo, the alignment with the recording, and what to say on screen. It would only help with pop and rock of 1958–1991.
+- **Not worth it:** learning from ChordMini's BTC, the best of the other engines. Added to .16 it gave +2.4 points, and added to .17, nothing.
+
 ## Open problems of the engine
 
 Most useful first. Figures and failed attempts: `changes.md`.
 
-- [ ] **Short chords.** Started and set aside on 2026-12-29, when the interface went first; figures, ceilings and what failed: `changes.md`, «Short chords». One beat, 74 % right in his recordings; a bar or more, 94 %. «I Want You Back» (a chord per beat in half of its bars) stays at 60 % although its beats are right since .16, and the wrong grid of .15 gave 67 %: in every lap the Mi♭ before the La♭ is swallowed by it. With the disc's chroma, 76 %: it is the decoder, not the sound. What there is to win is in knowing which chords the song uses (+3.7 points on Billboard if it were known), more than in knowing its rhythm (+1.4). The only gain so far: a second pass with the rhythm of the song itself, +0.21 ± 0.07, not shipped.
-- [ ] **Weak chords in a loop.** «The Lazy Song» repeats B F# E and B D# E: many F# are read as B, and D# major as G#m. Averaging the repeats does not solve it (`changes.md`, .10).
+- [ ] **Short chords: the price of .17, and the next thing to do.** Table by length in `README.md`: a chord of one beat is right 41 % of the time in his recordings (49 % with .16), all the others are better than ever. It is 4 % of the time, but «I Want You Back» lives there (a chord per beat in half of its bars: 60 %; every lap swallows the Mi♭ before the La♭). With what is known (`changes.md`, .17 and «Short chords»), in this order:
+  1. **Trust the evidence more** (`alfa` in `PER_DEFECTE`), which was fitted for the first network alone. Tried when .17 was already finished: with 1.5 instead of 1.3, 2 or 3 points more in the short chords and the rest the same, on Billboard and on his recordings; with 1.7, 4 points more and −0.3 in all his recordings. It needs a refit (`refes.sh … dubtes`).
+  2. A context network trained with more weight for the short chords (now (length)^−0.25), or that says «here it changes» apart from which chord it is.
+  3. The second pass with the rhythm of the song itself (+0.21 ± 0.07 on .16).
+  4. Ceilings (.16): knowing which chords the song uses, +3.7 points; the rhythm of the song, +1.4.
+- [ ] **Weak chords in a loop.** «The Lazy Song» repeats B F# E and B D# E: many F# were read as B, and D# major as G#m. With .17, 97, 95 and 79 % in its three recordings of `corpus/` (90, 92 and 77 with .16).
 - [ ] **Parts.** (0) Small changes in the evidence of the cuts move whole partitions: two versions with the same mean give different maps of the same song («Sea», «El pianista»). A consensus among the 200 best partitions gains 0.5 points on Billboard and loses 2 on his recordings. (a) In a slow song counted at double tempo the parts come out in halves; «la meitat» fixes it. (b) «Ain't No Sunshine»: every verse starts two bars early, because it ends as it begins; the voice would tell, and the engine does not listen to it. (c) Loudness, drums and voice are not used: Billboard has no audio, so any such cue has to be checked with his recordings.
 - [ ] **Chords with the 3rd or the 5th in the bass** (69 % and 46 % right in RWC, against 83 % with the root). Without the bass they rise to 85 % and 72 %, but root-position chords fall to 71 %. In «Piano Man», 45 % of the time.
 - [ ] **Page or recorder app?** He still doubts why the YouTube link gives worse results than a file from the app (2026-12-29). Measured with one song: 75 % with the page's old recorder, 90 % with the app, 91 % with the page's new recorder (`changes.md`, «Recorder of the page»). To settle it: two or three songs of batch 1 recorded from the link; the kit has them from the app.
