@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════
 (function (H) {
   'use strict';
-  var RECORD = 2500;   // ms de mesures que es recorden
+  var RECORD = 2500, PREM = 'Prem el botó de reproducció del vídeo.';       // RECORD: ms de mesures que es recorden
 
   // Un rellotge que encerta el segon del vídeo a partir de lectures endarrerides. ara: ms · llegeix(ara, segon llegit) → el segon d'ara, o null si encara no se sap
   function rellotge() {
@@ -24,28 +24,34 @@
 
   // Posa el vídeo a la caixa. video: { id, inici } · falla(): no es pot obrir o no es deixa incrustar
   function obre(caixa, video, falla) {
-    var j = null, estat = -1, mort = false, viu = false, demanat = null, vol = null, avis = 0, R = rellotge(), finestra = document.createElement('div'), diu = document.createElement('p'); caixa.innerHTML = ''; caixa.hidden = false; finestra.className = 'video'; diu.className = 'ajuda'; diu.setAttribute('role', 'status'); caixa.appendChild(finestra); caixa.appendChild(diu);
+    // estat, com els de YouTube: −1 encara no ha començat, 0 s'ha acabat, 1 sona, 2 pausa, 3 espera dades · demanat: el segon on s'ha demanat que toqui, fins que sona · vol: el segon on s'ha saltat, fins que el rellotge ho diu
+    var j = null, estat = -1, mort = false, viu = false, demanat = null, vol = null, des = 0, insistit = false, aturant = false, avis = 0, R = rellotge(), finestra = document.createElement('div'), diu = document.createElement('p'); caixa.innerHTML = ''; caixa.hidden = false; finestra.className = 'video'; diu.className = 'ajuda'; diu.setAttribute('role', 'status'); caixa.appendChild(finestra); caixa.appendChild(diu);
     document.body.classList.add('amb-video');
     var jo = {
       canvi: function () { /* el reproductor hi posa la seva: el vídeo ha començat a sonar o s'ha aturat, des d'aquí o des dels seus botons */ },
       hiEs: function () { return !mort; }, sona: function () { return !mort && viu; },   // també mentre espera dades
       // El segon de la peça que sona ara, o null si encara no se sap
       quan: function () {
-        if (!j || estat !== 1) return null; var s = j.temps(); if (vol !== null) { if (Math.abs(s - vol) > 1.5) return null; vol = null; R.zero(); }   // després d'un salt, uns instants encara diu el segon d'abans
-        var v = R.llegeix(performance.now(), s); return v === null ? null : v - video.inici;
+        if (!j || estat !== 1) return null; var s = j.temps(), ja = performance.now();
+        // Després d'un salt, uns instants encara diu el segon d'abans. Si al cap d'un segon encara hi és, el salt s'ha perdut (passa quan el vídeo l'ha hagut d'engegar el dit): s'hi torna una vegada i, si no, se segueix on sigui
+        if (vol !== null && Math.abs(s - vol) > 1.5) { if (ja - des < 1000) return null; des = ja; if (!insistit) { insistit = true; j.toca(vol); return null; } }
+        if (vol !== null) { vol = null; R.zero(); }
+        var v = R.llegeix(ja, s); return v === null ? null : v - video.inici;
       },
       toca: function (t) {
         if (mort) return;
         viu = true; demanat = Math.max(0, video.inici + t); clearTimeout(avis); diu.textContent = ''; if (!j) { diu.textContent = 'Obrint el vídeo…'; return; }
-        vol = demanat; R.zero(); j.toca(demanat); if (estat === 1) demanat = null; else avis = setTimeout(function () { if (demanat !== null && estat !== 3) diu.textContent = 'Prem el botó de reproducció del vídeo.'; }, 1800);
+        vol = demanat; des = performance.now(); insistit = false; R.zero(); j.toca(demanat); if (estat === 1 && !aturant) demanat = null; else avis = setTimeout(function () { if (demanat !== null && estat !== 3) diu.textContent = PREM; }, 3000);
       },
-      atura: function () { clearTimeout(avis); demanat = null; viu = false; if (!mort && j && (estat === 1 || estat === 3)) j.atura(); },
+      atura: function () { var cal = estat === 1 || estat === 3 || demanat !== null; clearTimeout(avis); demanat = null; viu = false; diu.textContent = ''; if (!mort && j && cal) { aturant = true; j.atura(); } },
       treu: function () { mort = true; clearTimeout(avis); if (j) j.treu(); caixa.innerHTML = ''; caixa.hidden = true; document.body.classList.remove('amb-video'); }
     };
     function malament() { if (mort) return; jo.treu(); falla(); }
     H.youtube.posa(finestra, video.id, video.inici, function (que) {
-      if (mort) return; if (que === 'error') return malament();
-      estat = que === 'toca' ? 1 : que === 'pausa' ? 2 : que === 'final' ? 0 : 3; if (estat !== 3) viu = estat === 1; if (estat === 1) { demanat = null; diu.textContent = ''; clearTimeout(avis); } R.zero(); if (estat !== 3) jo.canvi(viu);
+      if (mort) return; if (que === 'error') return malament(); if (que === 'bloquejat') { if (demanat !== null) diu.textContent = PREM; return; }
+      estat = que === 'toca' ? 1 : que === 'pausa' ? 2 : que === 'final' ? 0 : que === 'carrega' ? 3 : -1; R.zero(); if (estat === 3 || estat < 0) return; aturant = false;
+      if (estat === 2 && demanat !== null) return;       // la pausa d'abans, que arriba quan ja s'ha tornat a demanar que toqui
+      viu = estat === 1; if (viu) { des = performance.now(); demanat = null; diu.textContent = ''; clearTimeout(avis); } jo.canvi(viu);
     }).then(function (x) { if (mort) return x.treu(); j = x; if (demanat !== null) jo.toca(demanat - video.inici); }, malament);
     return jo;
   }

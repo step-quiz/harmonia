@@ -195,24 +195,27 @@
   // a compàs, a Billboard (82,2 %) i a les gravacions de David (87,7 %). Fer-los ben iguals (MOLT en comptes de 0) hi perd un punt.
   // Una diferència és clara si el so la prefereix de MOLT (logaritme de la versemblança): només d'aquestes se'n parla a la pàgina
   var MOLT = 5;
+  // On comença de debò un tros, per comparar-lo amb les altres vegades de la part. El primer pot dur al davant una anacrusi o un parell de compassos solts
+  // (puntes), o faltar-li el començament del primer compàs: llavors ini no és b0, i pot ser negatiu
+  function ini(t) { return t.ini === undefined ? t.b0 : t.ini; }
   function iguala(T, d) {
     var ac = Array.from(d.acord), sg = d.seguretat ? Array.from(d.seguretat) : null, V = {}, clares = [];
     function prova(b, a) { return a < 0 ? -7 : Math.max(-7, d.P[b * 24 + a]); }
     T.forEach(function (t) { (V[t.l] = V[t.l] || []).push(t); });
     Object.keys(V).forEach(function (l) {
-      var I = V[l], m = 0, j, c = []; if (I.length < 2) return; I.forEach(function (t) { m = Math.max(m, t.b1 - t.b0); });
-      for (j = 0; j < m; j++) {
-        var W = {}, J = I.filter(function (t) { return t.b0 + j < t.b1; }), bo = null;
-        J.forEach(function (t) { var a = puja(d.acord[t.b0 + j], -t.to), w = W[a] = W[a] || { a: a, n: 0, v: 0, s: 0 }; w.n++; if (sg) w.s += d.seguretat[t.b0 + j]; });
-        Object.keys(W).forEach(function (a) { var w = W[a]; J.forEach(function (t) { w.v += prova(t.b0 + j, puja(w.a, t.to)); }); if (!bo || w.n > bo.n || w.n === bo.n && w.v > bo.v) bo = w; });
-        c.push({ a: bo.a, s: bo.s / bo.n });
+      var I = V[l], m = 0, m0 = 0, j, c = {}; if (I.length < 2) return; I.forEach(function (t) { m = Math.max(m, t.b1 - ini(t)); m0 = Math.min(m0, t.b0 - ini(t)); });
+      for (j = m0; j < m; j++) {
+        var W = {}, J = I.filter(function (t) { return ini(t) + j >= t.b0 && ini(t) + j < t.b1; }), bo = null;
+        J.forEach(function (t) { var b = ini(t) + j, a = puja(d.acord[b], -t.to), w = W[a] = W[a] || { a: a, n: 0, v: 0, s: 0 }; w.n++; if (sg) w.s += d.seguretat[b]; });
+        Object.keys(W).forEach(function (a) { var w = W[a]; J.forEach(function (t) { w.v += prova(ini(t) + j, puja(w.a, t.to)); }); if (!bo || w.n > bo.n || w.n === bo.n && w.v > bo.v) bo = w; });
+        if (bo) c[j] = { a: bo.a, s: bo.s / bo.n };
       }
       I.forEach(function (t) {
-        for (var j = 0, L = t.b1 - t.b0; j < L;) {
-          var a = d.acord[t.b0 + j], e = j, v = 0; if (a === puja(c[j].a, t.to)) { if (sg) sg[t.b0 + j] = c[j].s; j++; continue; }
-          while (e < L && d.acord[t.b0 + e] === a && a !== puja(c[e].a, t.to)) { v += prova(t.b0 + e, a) - prova(t.b0 + e, puja(c[e].a, t.to)); e++; }
-          if (v > MOLT) clares.push([t.b0 + j, t.b0 + e]);
-          for (; j < e; j++) if (v <= 0) { ac[t.b0 + j] = puja(c[j].a, t.to); if (sg) sg[t.b0 + j] = c[j].s; }
+        for (var o = ini(t), j = t.b0 - o, L = t.b1 - o; j < L;) {
+          var a = d.acord[o + j], e = j, v = 0; if (a === puja(c[j].a, t.to)) { if (sg) sg[o + j] = c[j].s; j++; continue; }
+          while (e < L && d.acord[o + e] === a && a !== puja(c[e].a, t.to)) { v += prova(o + e, a) - prova(o + e, puja(c[e].a, t.to)); e++; }
+          if (v > MOLT) clares.push([o + j, o + e]);
+          for (; j < e; j++) if (v <= 0) { ac[o + j] = puja(c[j].a, t.to); if (sg) sg[o + j] = c[j].s; }
         }
       });
     });
@@ -225,8 +228,8 @@
     T.forEach(function (t) {
       var I = T.filter(function (s) { return s.l === t.l; }); if (I.length < 2) return;
       for (var b = t.b0; b < t.b1; b++) {
-        var J = I.filter(function (s) { var c = s.b0 + b - t.b0; return c < s.b1 && puja(acord[c], t.to - s.to) === acord[b]; });
-        for (var k = 0; k < 12; k++) { var u = 0, v = 0; J.forEach(function (s) { var c = 24 * (s.b0 + b - t.b0), w = mod(k + s.to - t.to, 12); u += X[c + w]; v += X[c + 12 + w]; }); Y[b * 24 + k] = u / J.length; Y[b * 24 + 12 + k] = v / J.length; }
+        var J = I.filter(function (s) { var c = ini(s) + b - ini(t); return c >= s.b0 && c < s.b1 && puja(acord[c], t.to - s.to) === acord[b]; });
+        for (var k = 0; k < 12; k++) { var u = 0, v = 0; J.forEach(function (s) { var c = 24 * (ini(s) + b - ini(t)), w = mod(k + s.to - t.to, 12); u += X[c + w]; v += X[c + 12 + w]; }); Y[b * 24 + k] = u / J.length; Y[b * 24 + 12 + k] = v / J.length; }
       }
     });
     return Y;
@@ -248,11 +251,11 @@
     var noms = bateja(Q, d, B), T = Q.map(function (q, i) {
       var c = q.cap || 0, a = primera[q.l] = primera[q.l] || q, v = {}, to = 0, n = 0, j, x;
       if (a !== q) for (j = 0; j < Math.min(q.n - c, a.n - (a.cap || 0)); j++) { x = z.to[(a.i + (a.cap || 0) + j) * N + q.i + c + j]; v[x] = (v[x] || 0) + 1; if (v[x] > n) { n = v[x]; to = x; } }
-      return { b0: i ? B[q.i].b0 : 0, b1: i < Q.length - 1 ? B[Q[i + 1].i].b0 : d.L, l: q.l, to: to };
+      return { b0: i ? B[q.i].b0 : 0, b1: i < Q.length - 1 ? B[Q[i + 1].i].b0 : d.L, ini: B[q.i + c].b0 - B[q.i + c].p, l: q.l, to: to };
     });
     var a = iguala(T, d); return { trossos: T, noms: noms, clares: a.clares, acord: a.acord, seguretat: a.seguretat };
   }
 
-  var API = { NOMS: NOMS, PES: PES, troba: troba, compassos: compassos, semblances: semblances, tretsTalls: tretsTalls, talls: talls, busca: busca, tretsMeitats: tretsMeitats, parteix: parteix, puntes: puntes, separaFinal: separaFinal, tretsNoms: tretsNoms, bateja: bateja, iguala: iguala, ajunta: ajunta, puja: puja, posaTaules: function (t) { TP = t; } };
+  var API = { NOMS: NOMS, PES: PES, troba: troba, compassos: compassos, semblances: semblances, tretsTalls: tretsTalls, talls: talls, busca: busca, tretsMeitats: tretsMeitats, parteix: parteix, puntes: puntes, separaFinal: separaFinal, tretsNoms: tretsNoms, bateja: bateja, ini: ini, iguala: iguala, ajunta: ajunta, puja: puja, posaTaules: function (t) { TP = t; } };
   if (node) module.exports = API; else (arrel.HARMONIA = arrel.HARMONIA || {}).parts = API;
 })(typeof self !== 'undefined' ? self : this);

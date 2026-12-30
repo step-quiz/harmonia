@@ -1,9 +1,10 @@
 // ════════════════════════════════════════════════════════
 // js/app.js — Els tres modes
 //
-//   (sense paràmetre)   quiz amb les cançons del banc. Encara no hi és: ara la portada ho diu i porta a ?solution=1
+//   (sense paràmetre)   el qüestionari, amb les cançons del banc (js/quiz.js); amb ?quadra=1, l'eina per quadrar-ne els vídeos
 //   ?solution=1         el web proposa l'harmonia d'una gravació i l'usuari la corregeix; tot queda en aquest navegador
-//   ?learn=1            David resol cançons i copia el JSON (js/learn.js, que només es demana en aquest mode)
+//   ?learn=1            David resol cançons i copia el JSON (js/learn.js)
+// El que només fa servir un mode es demana quan hi cal, i no surt a index.html.
 //
 // Una pàgina pot fixar el mode sense adreça amb <html data-mode="learn">, i treure el que on es publiqui no pot
 // funcionar amb data-sense="youtube baixa" (així es fa la còpia de prova que es publica com a artifact).
@@ -13,9 +14,9 @@
   var A = H.ajustos, T = H.taller, M = H.magatzem, E = H.editor, CLAU = 'harmonia_solucions', GRAVACIONS = 10, q = new URLSearchParams(location.search), fixat = document.documentElement.getAttribute('data-mode');
   var P = document.getElementById('principal'), rotul = document.getElementById('mode');
 
-  function portada() {
-    P.innerHTML = '<h1>Descobreix l\'harmonia de les cançons que escoltes</h1><p>Encara no hi ha cap cançó per descobrir. Mentrestant, pots analitzar una cançó teva.</p><p><a class="boto gros" href="?solution=1">Analitza una cançó</a></p>';
-  }
+  // Un darrere l'altre
+  function carrega(L) { return L.reduce(function (a, u) { return a.then(function () { return new Promise(function (si, no) { var s = document.createElement('script'); s.src = u; s.onload = si; s.onerror = no; document.body.appendChild(s); }); }); }, Promise.resolve()); }
+  function noHaArribat() { P.innerHTML = '<p class="avis" role="alert">La pàgina no ha arribat sencera. Mira si tens connexió i torna-la a carregar.</p>'; }
 
   // ── ?solution=1 ──────────────────────────────────────────
   function solucio() {
@@ -60,7 +61,7 @@
   }
 
   H.app = { principal: P, rotul: rotul };
-  if (fixat === 'learn' || q.get('learn') === '1') { ['js/motor/json.js', 'js/motor/analisi.js', 'js/learn.js'].reduce(function (a, u) { return a.then(function () { return new Promise(function (si) { var s = document.createElement('script'); s.src = u; s.onload = si; document.body.appendChild(s); }); }); }, Promise.resolve()).then(function () { H.learn(); }); }
+  if (fixat === 'learn' || q.get('learn') === '1') carrega(['js/motor/json.js', 'js/motor/analisi.js', 'js/learn.js']).then(function () { H.learn(); }, noHaArribat);
   else if (fixat === 'solution' || q.get('solution') === '1') solucio();
-  else portada();
+  else carrega(['js/motor/json.js', 'js/banc.js', 'js/quiz.js']).then(function () { H.quiz.portada(P, q.get('quadra') === '1'); }, noHaArribat);
 })(window.HARMONIA);

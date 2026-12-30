@@ -1,6 +1,6 @@
 # Harmonia: engine history
 
-History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 to .16: 2026-12-29; .17 and .18: 2026-12-30). Site changes only where they shipped with an engine version.
+History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 to .16: 2026-12-29; .17 to .19: 2026-12-30). Site changes only where they shipped with an engine version.
 
 ## Same recordings, every version
 
@@ -20,6 +20,7 @@ Whole files, no user input, each published version run on the same audio. Chords
 | .15, .16 | 88.9 %* | 93.6 %* | 94.9 %* | same* |
 | .17 | 89.9 %* | 97.8 %* | 94.9 %* | same* |
 | .18 | 91.3 %* | 95.1 %* | 98.3 %* | same* |
+| .19 | 91.8 %* | 98.6 %* | 98.3 %* | same* |
 
 *Checked on the stored analysis (`detall` or beat chroma) of the corpus, not again on the audio.
 
@@ -31,12 +32,47 @@ Three songs are few, and .4 to .8 were developed while looking at them. The Bill
 
 445 real songs not used for training, one random excerpt each, annotated beats (so tempo errors do not show here). Chords / centre (tonic only) / both.
 
-| Seconds | .1 and .3 | .4 to .11 | .12 to .14 | .15, .16 | .17 | .18 |
-|---|---|---|---|---|---|---|
-| 10 | 79.4 / 63.2 / 53.2 | 80.1 / 65.5 / 54.9 | 80.8 / 65.9 / 56.0 | 81.4 / 67.3 / 57.5 | 82.8 / 67.5 / 58.2 | 83.9 / 66.9 / 58.8 |
-| 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 | 83.4 / 75.4 / 65.5 | 83.8 / 76.3 / 66.5 | 84.6 / 75.6 / 66.5 | 86.1 / 75.6 / 67.5 |
-| 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 | 84.8 / 80.2 / 70.3 | 85.2 / 80.7 / 71.0 | 86.4 / 81.4 / 72.3 | 87.5 / 81.4 / 73.2 |
-| 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 | 84.7 / 81.3 / 71.1 | 85.1 / 82.1 / 72.0 | 86.8 / 82.4 / 73.5 | 87.4 / 82.1 / 73.9 |
+| Seconds | .1 and .3 | .4 to .11 | .12 to .14 | .15, .16 | .17 | .18 | .19 |
+|---|---|---|---|---|---|---|---|
+| 10 | 79.4 / 63.2 / 53.2 | 80.1 / 65.5 / 54.9 | 80.8 / 65.9 / 56.0 | 81.4 / 67.3 / 57.5 | 82.8 / 67.5 / 58.2 | 83.9 / 66.9 / 58.8 | 84.2 / 67.3 / 59.2 |
+| 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 | 83.4 / 75.4 / 65.5 | 83.8 / 76.3 / 66.5 | 84.6 / 75.6 / 66.5 | 86.1 / 75.6 / 67.5 | 86.4 / 75.7 / 68.0 |
+| 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 | 84.8 / 80.2 / 70.3 | 85.2 / 80.7 / 71.0 | 86.4 / 81.4 / 72.3 | 87.5 / 81.4 / 73.2 | 87.8 / 82.2 / 74.2 |
+| 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 | 84.7 / 81.3 / 71.1 | 85.1 / 82.1 / 72.0 | 86.8 / 82.4 / 73.5 | 87.4 / 82.1 / 73.9 | 87.9 / 82.3 / 74.4 |
+
+## .19: chords that share notes
+
+Reason: two thirds of the errors that .18 left in his recordings are another chord that shares notes with the right one, like Fa over La read as La m. His choice, 2026-12-30.
+
+- **A second batch of invented recordings** (`fabrica2.py`, `tools/entrenament/README.md`): inversions, pedals, accompaniments without the root, a voice that sings.
+- **The second network is larger** (96 units, 165,000 weights) **and also hears the background of the places that sound alike**, without what the voice sings once (`README.md`, «Engine», 4). It looks once instead of twice, so the analysis takes the same time, and weighs 0.6 against the first one (before, 0.5).
+- **Repeats are compared from where the part really starts** (`ini`). Another AI, working on the branch `OPENAI-EDICIO-PARTS-16`, saw it on the page: the first time of a part may bring a pickup or loose bars in front, and then every beat was compared with its neighbour, both when the engine makes the repeats equal and when the page tells the differences. It happened in 6 of the 26 open songs: «Alto el fuego» showed 9 differences that did not exist, «Sea» 8, «La edad del cielo» 7. On the chords, +0.2 ± 0.1 points in his 32 recordings.
+- **On the page**, the way of correcting chords of that same branch, without its study map: `README.md`, «Flow of a song», 3 and 5.
+
+| | .18 | .19 |
+|---|---|---|
+| Billboard, 883 excerpts of 60 s, songs not seen: chords; centre of the path | 86.8; 79.8 % | 87.1; 79.8 % (+0.32 ± 0.19; −0.03 ± 0.40) |
+| The same, whole songs, one out of three | 86.3; 79.8 % | 86.6; 79.1 % (+0.27 ± 0.25; −0.68 ± 0.39) |
+| Centre proposed, 1,767 excerpts of 60 s | 79.7 % | 80.3 % |
+| RWC, development (50); test (43): chords | 84.7; 84.0 % | 85.0; 84.2 % |
+| **The 20 open recordings**: chords; roots | 86.5; 88.0 % | **87.0; 88.4 %** |
+| Batches 1, 2; Carole King; Drexler | 89.4, 85.8; 81.5; 85.2 % | 89.3, 88.2; 81.4; 85.2 % |
+| The owner's six, files; loudspeaker | 81.5; 81.0 % | 82.9; 81.8 % |
+| His 32 recordings, chords of 1, 2, 3, and 4 beats or more | 55, 78, 81, 88 % | 55, 79, 83, 89 % |
+| **The exam: the 8 closed songs** (seen once) | 91.7 % | **92.6 %** |
+| `corpus/` (19 songs): chords; centre | 87.2; 75.3 % | 88.4; 75.3 % |
+| Doubts marked in the 20 open recordings: chunks | 12 % | 12 % |
+| Parts: exact cuts, within a bar, pairs, names | 63.0, 66.5, 75.5, 65 % | 63.2, 66.7, 75.4, 65 % |
+| Sevenths: right, found | 67, 61 % | 68, 60 % |
+| Suspended: right, found | 60, 32 % | 60, 33 % |
+| Time for a whole song, after the chroma | the same | the same (+20 % in the longest one, 991 beats) |
+
+- **Small, but every set of real sound rises**, the closed songs included. Up: «Fotut mirall» 69.6 → 79.4 %, «All of Me» 84.7 → 89.8, «Piano Man» 72.8 → 76.8, «Violeta» 68.0 → 70.8, «Alto el fuego» 76.8 → 79.1. Down: «Darío», from the file, 98.7 → 91.9, «Horas» 86.4 → 84.4, «Don't Leave Me This Way» 92.5 → 90.7, «I Want You Back» 68.2 → 67.0. A song moves three or four points with every training (.18).
+- **What each piece gives** (halves; Billboard 60 s; his 32 recordings; RWC development). The new recordings, with the network of before: −0.0 ± 0.2; +0.5 ± 0.3; +0.6 ± 0.4, with 0.7 of weight. The larger network with the background and the extra voice in the training, on top: +0.3; +0.1; −0.1. They were tried together.
+- **Inverted chords, still the weak spot.** Beat by beat, songs not seen, before the grammar: with another note than the root in the bass, 47.6 % right with the network of before and 50.8 with this one; with the root, 88.6 and 88.2. On RWC (development), after the grammar: 3rd in the bass 76 → 77 %, 5th 56 → 60, root 88 → 88. The network does learn them in the invented songs (3rd 62 → 78 %, 5th 71 → 81), but little of it crosses over to real ones.
+- **What it says instead** (Billboard, beats, networks of halves). C over G: right 53 %, read as G 33 %. C over E: 71 %; as Em 11, as Am 4. Am over C: 25 %; as C 61. In root position, a minor chord is read as major with the same root 7 % of the time, and as its relative 3 %. Of 14.4 points of error, 6.8 are root-position major chords, 3.7 minor ones, and 3.9 chords over another note; one of these is not an error, but Fa over Sol, which the network learns as a suspended chord of Sol.
+- **No gain: a second reading.** The second network was also told what the first pass had heard: the probability of every chord on each beat, how much the song uses each one, and the centre. It gains 0.2 points beat by beat and loses them after the grammar: Billboard −0.2 ± 0.2, his recordings +0.1 ± 0.3, RWC +0.3 ± 0.6.
+- **No gain: more things to learn at once** (the note in the bass and the notes of the chord, two more outputs): the same chords, 47 % of the inverted ones. As a proposer of inversions it is no better than the logistic regression in use (68 % right when it finds 60 %; that one, 74 and 56).
+- **An idea measured and not built: learning from the corrections.** Each correction would count as evidence, and the song would be decided again: `plega` takes it to the places that sound alike. Simulated on the 26 open songs, a user who corrects every wrong chord from beginning to end needs 21.5 corrections per song if each one changes only its place, 13.6 if he also applies it to the other times of the part (what «Aplica també al 43» does), 15.2 if the engine learns, and 12.2 with both things. Little on top of what the page already offers.
 
 ## .18: where the chord changes
 

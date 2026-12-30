@@ -138,9 +138,9 @@
   }
 
   // Tot el que se sap de cada pulsació, abans de la gramàtica: la xarxa d'aquí (A), que la mira gairebé sola, i la de entorn.js, que en mira el voltant i els
-  // llocs semblants. A parts iguals: la segona encerta més, però on hi ha un acord curt es refia massa del que sona al costat. g: fiabilitat dels greus.
+  // llocs semblants. La segona encerta més i pesa més, però on hi ha un acord curt es refia massa del que sona al costat. g: fiabilitat dels greus.
   // A «.canvi», el que diu la segona de si l'acord canvia a cada pulsació (logit)
-  var PES_ENTORN = 0.5;
+  var PES_ENTORN = 0.6;
   function provaTot(A, X, T, taules, g, bar) {
     var E = ENTORN().prova(X, T, taules.entorn, false, bar), B = g < 1 ? ENTORN().prova(X, T, taules.entorn, true, bar) : E;
     var L = A.map(function (v, i) { return (1 - PES_ENTORN) * v + PES_ENTORN * (g * E[i] + (1 - g) * B[i]); });
@@ -340,7 +340,7 @@
   // Probabilitat que un tros (el mateix acord dins d'un compàs) sigui un error. Regressió logística sobre 10 trets, ajustada amb cançons
   // que la xarxa no havia vist (tools/entrenament/dubtes.js). Troba força més errors que la probabilitat del Viterbi sola, que es refia
   // massa de la gramàtica: allà on la veu i el baix es contradiuen, posa el I i n'està segura.
-  var PES_DUBTE = [-0.265, -0.627, 0.114, -0.278, -0.271, 0.014, 0.207, 0.387, 0.061, -0.059, -0.066];
+  var PES_DUBTE = [-0.244, -0.605, 0.087, -0.27, -0.116, 0.102, 0.148, 0.379, 0.053, -0.088, -0.003];
   function dubta(X, T, L, P, acord, centre, n, fase, fes) {
     var B = new Float64Array(12), A = new Float64Array(24), b0 = 0, i, b, k, m, m2, p, d, e, x, a, tr, s;
     function talla(v) { return Math.max(-5, Math.min(5, v)); }
@@ -362,7 +362,7 @@
   // (tools/entrenament/centre.js). La del Viterbi sola enganya: quan deia 0,99, l'encertava 9 vegades de cada 10; quan deia 0,95, 7.
   // Trets de cada candidat: 4 del Viterbi, 2 de mode i quina part del temps sona cada grau (9 si és major i 9 si és menor:
   // I ii iii IV V vi ♭VII iv altres, i III iv IV v V VI VII altres).
-  var PES_CENTRE = [0.0081, 0.1198, 0.2473, 0.6932, -0.3027, 0.1299, 3.1649, 2.8612, 3.7826, 0.7288, 0.5036, 1.0185, -1.4188, 2.7406, 0.1255, 6.3256, 0.3703, 1.301, 0.1516, -1.3156, -0.3713, -0.4608, -1.9484, -0.4207];
+  var PES_CENTRE = [0.0075, 0.1111, 0.2344, 0.7631, -0.3169, 0.102, 3.3966, 2.8394, 3.8996, 0.9121, 0.5866, 1.24, -1.4435, 2.6764, 0.1108, 6.6668, 0.546, 1.58, 0.2562, -0.6374, -0.6205, -0.1049, -2.2272, -0.4732];
   var LLINDAR_CENTRE = 0.65;
   var GRAUS_MAJOR = { 0: 0, 14: 1, 16: 2, 5: 3, 7: 4, 21: 5, 10: 6, 17: 7 }, GRAUS_MENOR = { 12: 0, 3: 1, 17: 2, 5: 3, 19: 4, 7: 5, 8: 6, 10: 7 };
   function dubtaCentre(perCentre, P, centre, acord, T, n, fase, rival, tria) {

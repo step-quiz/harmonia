@@ -50,4 +50,20 @@ const V = 'I IV vi V', C = 'IV V iii vi', B = 'ii V iii vi ii II V V';
   p = nova(); p.acord[88] = 2; p.acord[93] = 4; p.parts.clares.push([88, 94]); let R = E.perComparar(p, E.lletres(p)[1]); prova('les diferències per comparar d\'oïda: els compassos seguits, junts', R.length === 1 && JSON.stringify(R[0]) === '{"i":1,"m0":24,"m1":32,"t0":88,"t1":96,"num":7,"fi":8}', JSON.stringify(R));
   E.marca(p, 88, 96); prova('un cop comprovades, ja no es pregunten, però es continuen dient', E.perComparar(p, E.lletres(p)[1]).length === 0 && E.notes(p, H.graella.compassos(p), E.lletres(p)[1]).length === 2);
 }
+// La primera vegada d'una part pot portar coses al davant (una pulsació d'anacrusi i dos compassos solts) o començar a mig compàs. Es compara des d'on comença
+{
+  const E = window.HARMONIA.estructura, C = window.HARMONIA.graella.compassos, A8 = [0, 5, 7, 0, 9 + 12, 2 + 12, 7, 0], bloc = A8.flatMap(x => [x, x, x, x]), J = require('../js/motor/json.js');
+  const peça = (davant, fase, ini) => { const a = davant.concat(bloc, bloc), n = davant.length + 32; return { temps: a.map((x, i) => i / 2).concat(a.length / 2), acord: a, centre: a.map(() => 0), matis: a.map(() => ''), baix: a.map(() => 0), seguretat: a.map(() => 1), compas: 4, fase, parts: { trossos: [[0, n, 0, 0].concat(ini ? [ini] : []), [n, n + 32, 0, 0]], noms: ['A'], clares: [] } }; };
+  // el motor: a la pulsació 20 de la segona vegada hi sent un acord que el so no prefereix. Amb la primera a lloc, el corregeix; desquadrada, no podria
+  const p = peça([7, 5, 5, 5, 5, 7, 7, 7, 7], 3, 9), L = p.acord.length, ac = p.acord.slice(), Q = new Float64Array(L * 24).fill(-5); p.acord.forEach((x, i) => { Q[i * 24 + x] = -0.5; }); ac[41 + 6] = 9;
+  let r = P.iguala([{ b0: 0, b1: 41, ini: 9, l: 0, to: 0 }, { b0: 41, b1: 73, ini: 41, l: 0, to: 0 }], { acord: ac, P: Q }); prova('amb coses al davant de la primera vegada, s\'igualen des d\'on comença la part', r.acord.join() === p.acord.join() && !r.clares.length, r.clares.length + ' diferències clares');
+  const bucle = E.lletres(p)[0]; prova('la pàgina en troba el mateix lloc', E.llocs(p, 13, 17).map(x => x.b0).join() === '13,45' && bucle.model[0] === 41, E.llocs(p, 13, 17).map(x => x.b0).join(' i '));
+  prova('i diu què porta al davant', E.notes(p, C(p), bucle).join() === 'La 1a vegada, hi ha 2 compassos al davant: IV | V.', E.notes(p, C(p), bucle).join(' '));
+  const q = JSON.parse(JSON.stringify(J.llegeix(J.escriu({ resultat: Object.assign({ centres: [], altres: p.acord.map(() => []) }, p, { croma: '' }), peça: p, revisio: null, durada: 40 })).real.parts.trossos)); prova('anada i tornada pel JSON, amb el començament', JSON.stringify(q) === '[[0,41,0,0,9],[41,73,0,0]]', JSON.stringify(q));
+  E.parteix(p, 0, 16); prova('partir-la, des d\'on comença', p.parts.trossos.map(t => t[0]).join() === '0,25,41,57' && p.parts.trossos[0][4] === 9, p.parts.trossos.map(t => t[0]).join(' '));
+  // comença al segon temps: li falta la primera pulsació
+  const u = peça([], 1, 0); ['acord', 'centre', 'matis', 'baix', 'seguretat'].forEach(k => u[k].shift()); u.temps.pop(); u.parts.trossos = [[0, 31, 0, 0, -1], [31, 63, 0, 0]];
+  prova('si li falta el primer temps, també', E.llocs(u, 3, 7).map(x => x.b0).join() === '3,35' && !E.notes(u, C(u), E.lletres(u)[0]).length, E.llocs(u, 3, 7).map(x => x.b0).join(' i '));
+  u.fase = 0; E.quadra(u); u.fase = 1; E.quadra(u); prova('i en moure els compassos i tornar-los a lloc', JSON.stringify(u.parts.trossos) === '[[0,31,0,0,-1],[31,63,0,0]]', JSON.stringify(u.parts.trossos));
+}
 console.log(mal ? mal + ' casos malament' : 'Parts: tots els casos correctes'); process.exit(mal ? 1 : 0);

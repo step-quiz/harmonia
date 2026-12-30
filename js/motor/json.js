@@ -8,7 +8,7 @@
 //   revisio  què n'ha fet l'usuari de la proposta: centre i compassos, «confirmat», «canviat» o «acceptat» (l'ha desada sense mirar-s'ho);
 //            dubtes, quants n'hi havia; revisats, quants n'ha mirat un per un; tocada, si ha canviat algun acord; parts, si ha canviat les parts;
 //            comparades, quantes diferències entre dues vegades d'una part ha comprovat d'oïda
-//   parts    les parts de la cançó, per ordre: [lletra (fins al 2026-12-29, i encara a «motor», un nom), primera pulsació, l'última més una, semitons que ha pujat respecte de la primera vegada (si no és 0)].
+//   parts    les parts de la cançó, per ordre: [lletra (fins al 2026-12-29, i encara a «motor», un nom), primera pulsació, l'última més una, semitons que ha pujat respecte de la primera vegada (si no és 0), pulsació on comença de debò (si no és la primera: js/estructura.js)].
 //            El mateix nom vol dir la mateixa part. Null si la gravació és massa curta. Des del 2026-12-28.10
 //   motor.graus   el mateix, com ho va dir el motor. Porta sèptimes des del 2026-12-29.11, i sus4 i 11 des del 2026-12-29.12
 //   motor.trigat  segons que ha durat l'anàlisi en aquell aparell
@@ -45,8 +45,8 @@
   function escriuTemps(t) { var d = [], a = Math.round(t[0] * 1000), i; for (i = 1; i < t.length; i++) { var b = Math.round(t[i] * 1000); d.push(b - a); a = b; } return { t0: Math.round(t[0] * 1000) / 1000, d: d.join(' ') }; }
   function llegeixTemps(o) { var a = Math.round(o.t0 * 1000), R = [a / 1000]; o.d.split(' ').forEach(function (x) { a += +x; R.push(a / 1000); }); return R; }
 
-  function escriuParts(p) { return p.parts ? p.parts.trossos.map(function (t) { var x = [p.parts.noms[t[2]], t[0], t[1]]; if (t[3]) x.push(t[3]); return x; }) : null; }
-  function llegeixParts(P) { if (!P) return null; var N = []; return { trossos: P.map(function (x) { if (N.indexOf(x[0]) < 0) N.push(x[0]); return [x[1], x[2], N.indexOf(x[0]), x[3] || 0]; }), noms: N, clares: [] }; }
+  function escriuParts(p) { return p.parts ? p.parts.trossos.map(function (t) { var x = [p.parts.noms[t[2]], t[0], t[1]], i = t[4] === undefined || t[4] === null ? t[0] : t[4]; if (t[3] || i !== t[0]) x.push(t[3]); if (i !== t[0]) x.push(i); return x; }) : null; }
+  function llegeixParts(P) { if (!P) return null; var N = []; return { trossos: P.map(function (x) { if (N.indexOf(x[0]) < 0) N.push(x[0]); return [x[1], x[2], N.indexOf(x[0]), x[3] || 0].concat(x[4] === undefined ? [] : [x[4]]); }), noms: N, clares: [] }; }
 
   // canço: { id, titol, artista, notes, video, origen, so, durada, quan, peça (la resposta), resultat (el del motor), punts }
   function escriu(c) {
@@ -60,12 +60,10 @@
   }
   function iguals(a, b) { return a.length === b.length && a.every(function (x, i) { return Math.abs(x - b[i]) < 0.0015; }); }
 
-  // Del JSON a dades: { real: peça, motor: peça }
-  function llegeix(o) {
-    var t = llegeixTemps(o.temps), L = t.length - 1, a = llegeixGraus(o.real.graus, o.real.centres, L), tm = o.motor.temps ? llegeixTemps(o.motor.temps) : t, m = llegeixGraus(o.motor.graus, o.motor.centres, tm.length - 1);
-    return { real: { temps: t, acord: a.acord, centre: a.centre, matis: a.matis, baix: a.baix, compas: o.real.compas, fase: o.real.fase, parts: llegeixParts(o.real.parts) }, motor: { temps: tm, acord: m.acord, centre: m.centre, matis: m.matis, baix: m.baix, compas: o.motor.compas, fase: o.motor.fase, parts: llegeixParts(o.motor.parts) } };
-  }
+  // Del JSON a dades. peça: una de les dues (r: «real» o «motor») · llegeix: { real: peça, motor: peça }
+  function peça(temps, r) { var t = llegeixTemps(temps), a = llegeixGraus(r.graus, r.centres, t.length - 1); return { temps: t, acord: a.acord, centre: a.centre, matis: a.matis, baix: a.baix, compas: r.compas, fase: r.fase, parts: llegeixParts(r.parts) }; }
+  function llegeix(o) { return { real: peça(o.temps, o.real), motor: peça(o.motor.temps || o.temps, o.motor) }; }
 
-  var API = { FORMAT: FORMAT, escriu: escriu, llegeix: llegeix, escriuGraus: escriuGraus, escriuCentres: escriuCentres };
+  var API = { FORMAT: FORMAT, escriu: escriu, llegeix: llegeix, peça: peça, escriuGraus: escriuGraus, escriuCentres: escriuCentres };
   if (node) module.exports = API; else arrel.HARMONIA.json = API;
 })(typeof self !== 'undefined' ? self : this);

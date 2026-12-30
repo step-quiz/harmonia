@@ -68,7 +68,18 @@
         e.preventDefault(); var p = ui.peça(), mis = $('.missatge'), C = H.graella.compassos(p), des = Math.max(1, +this.des.value || 1), fins = +this.fins.value || Infinity, i0 = 0; while (i0 < C.length && C[i0].num < des) i0++;
         if (i0 >= C.length) { mis.textContent = 'Aquesta gravació només té ' + C[C.length - 1].num + ' compassos.'; return; }
         var r = G.llegeixProgressio(this.text.value, p.centre[C[i0].b0]); if (r.error || !r.compassos.length) { mis.textContent = r.error ? 'No entenc «' + r.error + '». Escriu graus (I, vi, V/V) o noms (Do, La m).' : 'Escriu la progressió, per exemple I V vi IV.'; return; }
-        for (var i = i0; i < C.length && C[i].num <= fins; i++) { var A = r.compassos[(i - i0) % r.compassos.length], c0 = C[i], tot = p.compas, d0 = i === 0 ? tot - (c0.b1 - c0.b0) : 0; for (var b = c0.b0; b < c0.b1; b++) { var x = A[Math.min(A.length - 1, Math.floor((b - c0.b0 + d0) * A.length / tot))]; p.acord[b] = x.a; p.matis[b] = x.matis; p.baix[b] = x.baix; p.seguretat[b] = 1; } }
+        var canvis = [], conflictes = [];
+        for (var i = i0; i < C.length && C[i].num <= fins; i++) {
+          var A = r.compassos[(i - i0) % r.compassos.length], c0 = C[i], tot = p.compas, d0 = i === 0 ? tot - (c0.b1 - c0.b0) : 0;
+          for (var b = c0.b0; b < c0.b1; b++) {
+            var x = A[Math.min(A.length - 1, Math.floor((b - c0.b0 + d0) * A.length / tot))];
+            if (p.acord[b] === x.a && p.matis[b] === x.matis && p.baix[b] === x.baix) continue;
+            if (p.protegits.has(b) && conflictes.indexOf(c0.num) < 0) conflictes.push(c0.num);
+            canvis.push([b, x]);
+          }
+        }
+        if (conflictes.length && !window.confirm('Substitueixes decisions anteriors als compassos ' + conflictes.join(', ') + '. Si canvia un acord que havies confirmat, el dubte es tornarà a obrir. Vols continuar?')) return;
+        canvis.forEach(function (q) { var b = q[0], x = q[1]; p.acord[b] = x.a; p.matis[b] = x.matis; p.baix[b] = x.baix; });
         mis.textContent = ''; ui.canvia();
       });
 

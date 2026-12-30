@@ -12,7 +12,7 @@
   var H = typeof module !== 'undefined' && module.exports ? { senyal: require('./senyal.js'), ritme: require('./ritme.js'), descodifica: require('./descodifica.js'), parts: require('./parts.js'), setimes: require('./setimes.js'), taules: Object.assign(require('./taules.js'), { entorn: require('./taules-entorn.js') }) } : arrel.HARMONIA;
 
   // Canvia-la cada vegada que canviï el resultat: el mode learn compara versions
-  var VERSIO = '2026-12-30.18';
+  var VERSIO = '2026-12-30.19';
   var DURADA_MAX = 480, DURADA_MIN = 8;
 
   function prepara(mostres, freq, avisa) {
@@ -131,7 +131,7 @@
       centre: Array.from(r.centre), acord: Array.from(r.acord), seguretat: Array.from(r.seguretat, function (v) { return Math.round(v * 100) / 100; }),
       baix: baix, matis: matis, altres: acords, ppm: Math.round(ppm * 100) / 100, meitat: g.meitat, tempos: altres,
       centres: C2.slice(0, 4).map(function (c) { return [c[0], Math.round(c[1] * 100) / 100]; }), dubteCentre: r.dubteCentre, greus: Math.round(r.greus * 100) / 100, croma: empaqueta(X, L),
-      parts: q ? { trossos: q.trossos.map(function (s) { return [s.b0, s.b1, s.l, s.to]; }), noms: q.noms, clares: q.clares } : null
+      parts: q ? { trossos: q.trossos.map(function (s) { return [s.b0, s.b1, s.l, s.to].concat(s.ini === s.b0 ? [] : [s.ini]); }), noms: q.noms, clares: q.clares } : null
     };
   }
 

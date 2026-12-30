@@ -63,7 +63,8 @@
   // el del costat porta el mateix acord i ja en té. S'encerta igual, i les tirades d'un acord que canvien pel camí passen del 8 al 2 %
   var CANCO = 0.3, VEI = 1;
 
-  // d, com a «trets»; parts: els trossos de la cançó ({ b0, b1, l, to }, de parts.js), si en té. Torna el matís de cada pulsació: '', '7' o 'maj7'
+  // d, com a «trets»; parts: els trossos de la cançó ({ b0, b1, ini, l, to }, de parts.js), si en té. Torna el matís de cada pulsació: '', '7' o 'maj7'
+  function ini(t) { return t.ini === undefined ? t.b0 : t.ini; }
   function troba(d, parts) {
     var W = taules(), ac = d.acord, T = trets(d), S = [], Y, R = [], C = {}, b, i;
     for (b = 0; b < d.L; b++) { S.push([-99, -99]); R.push(''); }
@@ -73,7 +74,7 @@
     (parts || []).forEach(function (p) {
       var I = parts.filter(function (q) { return q.l === p.l; }); if (I.length < 2) return;
       for (b = p.b0; b < p.b1; b++) {
-        var J = []; I.forEach(function (q) { var c = q.b0 + b - p.b0; if (c < q.b1 && ac[c] < 12 === ac[b] < 12 && mod(ac[c] - ac[b] + p.to - q.to, 12) === 0) J.push(S[c]); });
+        var J = []; I.forEach(function (q) { var c = ini(q) + b - ini(p); if (c >= q.b0 && c < q.b1 && ac[c] < 12 === ac[b] < 12 && mod(ac[c] - ac[b] + p.to - q.to, 12) === 0) J.push(S[c]); });
         if (J.length > 1) Y[b] = [0, 1].map(function (i) { return mitjana(J.map(function (s) { return s[i]; })); });
       }
     });

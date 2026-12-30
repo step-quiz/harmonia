@@ -220,11 +220,13 @@
   }
   // Un acord de dur segons, per tocar-lo quan calgui (js/reproductor.js), i el cop de cada pulsació; u: la primera del compàs
   function sintetitza(a, matis, baix, dur) { var y = new Float32Array(Math.ceil((dur + 0.08) * FREQ)); acord(y, a, 0, dur, 1, matis, baix); return y; }
+  // Una nota sola (MIDI), amb la seva octava de sota: el teclat del qüestionari
+  function sola(n) { var y = new Float32Array(Math.round(2.3 * FREQ)); nota(y, n, 0, 2.2, 1, 1.3); nota(y, n - 12, 0, 2.2, 0.8, 1.5); return y; }
   var clics = {};
   function clic(u) { if (!clics[u]) nota(clics[u] = new Float32Array(Math.round(0.12 * FREQ)), u ? 96 : 84, 0, 0.05, u ? 0.5 : 0.25, 0.03); return clics[u]; }
   // Un sol acord, per provar-lo d'oïda
   var solt = null;
-  function toca(a, matis, baix) { var y = new Float32Array(FREQ * 1.6); acord(y, a, 0.02, 1.5, 0.22, matis, baix); if (!solt) solt = new Audio(); if (solt.src) URL.revokeObjectURL(solt.src); mena('playback'); solt.src = URL.createObjectURL(wav(y, FREQ)); solt.play().catch(function () { /* cal un toc abans */ }); }
+  function toca(a, matis, baix) { var y = new Float32Array(FREQ * 1.6); acord(y, a, 0.02, 1.5, 0.22, matis, baix); if (!solt) solt = new Audio(); if (solt.src) URL.revokeObjectURL(solt.src); if (!document.body.classList.contains('amb-video')) mena('playback'); solt.src = URL.createObjectURL(wav(y, FREQ)); solt.play().catch(function () { /* cal un toc abans */ }); }
 
-  H.so = { FREQ: FREQ, quinMicro: quinMicro, espectre: espectre, micro: micro, fitxer: fitxer, cançons: cançons, enters: enters, decimals: decimals, despert: despert, wav: wav, sintetitza: sintetitza, clic: clic, toca: toca };
+  H.so = { FREQ: FREQ, quinMicro: quinMicro, espectre: espectre, micro: micro, fitxer: fitxer, cançons: cançons, enters: enters, decimals: decimals, despert: despert, wav: wav, sintetitza: sintetitza, sola: sola, clic: clic, toca: toca };
 })(window.HARMONIA = window.HARMONIA || {});

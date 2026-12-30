@@ -14,10 +14,10 @@
   function agenda(p) { var R = []; H.graella.compassos(p).forEach(function (c) { H.graella.trossos(p, c).forEach(function (t) { R[t.b0] = { a: t.a, fi: t.b1, matis: p.matis && p.matis[t.b0], baix: p.baix && p.baix[t.b0] }; }); }); return R; }
 
   // op: { gravacio (o null), peça(), video (el de js/video.js, o null), graella() → { posa(segon o null) }, rang(segon) → [segon, segon] de la part que hi sona,
-  //       final(): la cançó s'ha acabat }
+  //       final(): la cançó s'ha acabat, delVideo(): si hi és, què es fa quan l'usuari engega el vídeo des dels seus botons }
   function obre(op) {
     var g = op.gravacio, V = op.video || null, ctx = null, buf = null, node = null, canal = null, sobre = null, vius = [], fets = {}, oients = [], A = null, i;
-    var on = { 'canço': !!(g || V), acords: !V, pols: false }, viu = false, perVideo = false, c0 = 0, s0 = 0, lloc = 0, volta = null, fi = Infinity, que = null, darrer, despres = null, cua = null, bate = 0, dorm = null, corre = false, bucle = false, espera = 0, max = 0.01, rms = 0;
+    var on = { 'canço': !!(g || V), acords: !V, pols: false }, viu = false, perVideo = false, c0 = 0, s0 = 0, lloc = 0, volta = null, fi = Infinity, que = null, darrer, despres = null, cua = null, bate = 0, sola = null, revifat = 0, dorm = null, corre = false, bucle = false, espera = 0, max = 0.01, rms = 0;
     if (g) { for (i = 0; i < g.mostres.length; i++) { var x = Math.abs(g.mostres[i]); rms += x * x; if (x > max) max = x; } rms = Math.sqrt(rms / g.mostres.length) / max; } else rms = 0.2;
 
     function avisa() { oients.forEach(function (f) { f(); }); }
@@ -26,9 +26,11 @@
     function hiHa(f) { return f === 'canço' && !hiEs() ? false : que ? que.indexOf(f) >= 0 || f === 'acords' && !hiEs() : on[f]; }
     function durada() { var T = op.peça().temps; return buf ? buf.duration : T[T.length - 1] + 0.3; }
     function prepara() {
-      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* només Safari: que soni encara que el mòbil estigui en silenci */ }
+      // Només Safari. Amb la gravació, «playback»: que soni encara que l'aparell estigui en silenci. Amb el vídeo no pot ser, perquè és una sessió exclusiva i fa callar les altres de la pàgina,
+      // també la del vídeo, que és d'un altre web (w3.org/TR/audio-session): amb «auto», els acords s'hi barregen
+      try { if (navigator.audioSession) navigator.audioSession.type = V ? 'auto' : 'playback'; } catch (e) { /* no en té */ }
       if (!ctx) {
-        var C = window.AudioContext || window.webkitAudioContext; try { ctx = new C({ sampleRate: H.so.FREQ }); } catch (e) { ctx = new C(); }       // a la freqüència de la gravació, no cal remostrejar res
+        var C = window.AudioContext || window.webkitAudioContext; try { ctx = V ? new C() : new C({ sampleRate: H.so.FREQ }); } catch (e) { ctx = new C(); }       // a la freqüència de la gravació, no cal remostrejar res
         if (g) { buf = ctx.createBuffer(1, g.mostres.length, g.freq); buf.getChannelData(0).set(g.mostres); } canal = ctx.createGain(); canal.connect(ctx.destination); sobre = ctx.createGain(); sobre.connect(ctx.destination);
       }
       if (ctx.state !== 'running') ctx.resume();
@@ -50,7 +52,9 @@
       if (T[b] >= t - 0.03) return; for (a = b; a > 0 && !A[a]; a--); cua.b = b + 1; if (hiHa('acords') && A[a] && t >= T[0]) acord(A[a], c, Math.min(T[A[a].fi], volta ? volta[1] : fi) - t, volum());
     }
     function mira() {
-      if (!viu) return; vius = vius.filter(function (x) { return x.fi > ctx.currentTime - 0.2; }); var t = perVideo ? V.quan() : 0, p = op.peça(), T = p.temps, L = p.acord.length, lim = ctx.currentTime + (document.hidden ? AMAGADA : MARGE), q, b, e; if (t === null) { cua = null; return; }
+      if (!viu) return; if (ctx.state !== 'running' && performance.now() - revifat > 1000) { revifat = performance.now(); ctx.resume(); }       // l'iPad el pot aturar quan arrenca el vídeo
+      if (perVideo && ctx.state !== 'running') { cua = null; return; }       // amb el rellotge de l'àudio aturat, tot el que s'hi programés sonaria de cop en tornar
+      vius = vius.filter(function (x) { return x.fi > ctx.currentTime - 0.2; }); var t = perVideo ? V.quan() : 0, p = op.peça(), T = p.temps, L = p.acord.length, lim = ctx.currentTime + (document.hidden ? AMAGADA : MARGE), q, b, e; if (t === null) { cua = null; return; }
       if (perVideo) { if (!cua) apunta(t, ctx.currentTime - retard()); else cua.base = ctx.currentTime - retard() - t; }
       for (;;) {
         b = cua.b; if (b >= L || volta && T[b] >= volta[1] - 0.02) { if (!volta || perVideo) break; cua.base += volta[1] - volta[0]; cua.b = 0; while (T[cua.b] < volta[0] - 0.02) cua.b++; continue; }
@@ -81,23 +85,27 @@
     function bat() {
       if (!viu) { corre = false; return; } requestAnimationFrame(bat); var t = ara(), q = op.graella(), T = op.peça().temps; if (t === null) return;
       if (perVideo) {
-        if (volta && t >= volta[1] - 0.02) { calla(); cua = null; V.toca(volta[0]); return; }
+        var cru = V.quan(); if (volta && (t >= volta[1] - 0.02 || cru !== null && cru < volta[0] - 1.5)) { calla(); cua = null; V.toca(volta[0]); return; }
         if (t >= fi - 0.03 && darrer !== undefined) { var x = darrer; darrer = undefined; V.atura(); perVideo = false; s0 = fi; c0 = ctx.currentTime - 0.2; acord({ a: x }, ctx.currentTime + 0.05, 1.55, 0.24); darrer = -1; cua = { b: 1e9, base: 0 }; return; }
         if (t >= Math.min(fi, T[T.length - 1])) return acaba();
       }
       if (!que) lloc = t; if (q) q.posa(t < fi ? t : null);
     }
     // El vídeo també es pot engegar i aturar des dels seus botons
-    if (V) V.canvi = function (si) { if (si && !viu) { prepara(); que = null; volta = null; fi = Infinity; darrer = undefined; cua = null; on['canço'] = true; perVideo = viu = true; vetlla(true); clearInterval(bate); bate = setInterval(mira, 60); if (!corre) { corre = true; bat(); } } else if (!si && perVideo) { calla(); clearInterval(bate); if (!V.sona()) { perVideo = viu = false; vetlla(false); } } avisa(); };
+    if (V) V.canvi = function (si) { if (si && !viu && op.delVideo) return op.delVideo(); if (si && !viu) { prepara(); que = null; volta = null; fi = Infinity; darrer = undefined; cua = null; on['canço'] = true; perVideo = viu = true; vetlla(true); clearInterval(bate); bate = setInterval(mira, 60); if (!corre) { corre = true; bat(); } } else if (!si && perVideo) { calla(); clearInterval(bate); if (!V.sona()) { perVideo = viu = false; vetlla(false); } } avisa(); };
 
     var jo = {
       toca: function () { engega(lloc); }, atura: atura, sona: function () { return viu; }, ara: function () { var t = ara(); return t === null ? lloc : t; },
       desDe: function (t) { lloc = t; engega(t); }, situa: function (t) { if (viu) atura(); lloc = t; var q = op.graella(); if (q) q.posa(t); },
-      // De t0 a t1, una vegada i una altra
-      volta: function (t0, t1, q) { engega(t0, { volta: [t0, t1], que: q || 'canço' }); },
+      // De t0 a t1, una vegada i una altra; la primera, des del segon «des»
+      volta: function (t0, t1, q, des) { engega(des === undefined ? t0 : des, { volta: [t0, t1], que: q || 'canço' }); },
+      // Una nota sola, ara mateix i damunt del que soni; la d'abans calla. siPot: només si l'àudio ja és obert, perquè l'iPad no el deixa obrir fins que s'aixeca el dit. Torna si ha sonat
+      nota: function (n, siPot) { if (siPot && (!ctx || ctx.state !== 'running')) return false; prepara(); if (sola) try { sola.v.gain.setTargetAtTime(0, ctx.currentTime, 0.02); } catch (e) { /* ja s'havia acabat */ } toca(H.so.sola(n), ctx.currentTime + 0.01, 0.32); sola = vius[vius.length - 1]; return true; },
+      // El que sona d'una volta o d'un tros, sense tornar-lo a començar
+      sentir: function (q) { if (viu && que) { que = q; jo.refes(); } },
       tros: function (t0, t1, q, final, fet) { engega(t0, { fi: t1, que: q || 'canço i acords', final: final, despres: fet }); },
       // La peça ha canviat: el que ja estava a punt de sonar es torna a fer
-      refes: function () { if (!viu || !ctx) return; calla(); cua = null; var t = perVideo ? V.quan() : segon(ctx.currentTime); if (t !== null) apunta(t, perVideo ? ctx.currentTime - retard() : ctx.currentTime); },
+      refes: function () { if (!viu || !ctx) return; calla(); cua = null; var t = perVideo ? V.quan() : segon(ctx.currentTime); if (t !== null && (!perVideo || ctx.state === 'running')) apunta(t, perVideo ? ctx.currentTime - retard() : ctx.currentTime); },
       encesa: function (f) { return on[f]; }, fonts: function () { return ['canço', 'acords', 'pols'].filter(function (f) { return f !== 'canço' || hiEs(); }); },
       // Sempre n'hi ha d'haver una d'encesa
       commuta: function (f) { if (on[f] && !jo.fonts().some(function (x) { return x !== f && on[x]; })) return; on[f] = !on[f]; if (viu && !que) { var t = ara(); if (t !== null) engega(t); } avisa(); },
