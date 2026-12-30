@@ -7,9 +7,10 @@
 //   · com encaixa cada croma amb l'acord (dues xarxes entrenades: TAULES.xarxa i, amb el que sona al voltant, TAULES.entorn)
 //   · com encaixa cada croma amb el centre (TAULES.centre); aquí hi ha la sensible
 //   · la probabilitat del grau i del canvi de grau dins del centre (TAULES.graus)
-//   · la probabilitat que l'acord canviï en aquella pulsació del compàs
+//   · la probabilitat que l'acord canviï en aquella pulsació
 //   · un cost fix per canviar de centre (modulació)
-// El compàs (3 o 4) i on comença es proven tots: guanya el camí millor.
+// Es fa en dues passades. A la primera només hi ha la primera xarxa, i el canvi depèn del temps del compàs: es proven tots els compassos (3 o 4) i on comencen,
+// i guanya el camí millor. A la segona, amb els compassos posats, la xarxa de l'entorn dona els acords i diu on canvien.
 // Al final, cada tros rep la probabilitat de ser un error (vegeu «dubta»): d'aquí surten els dubtes que es pregunten.
 // El centre també: vegeu «dubtaCentre».
 // ════════════════════════════════════════════════════════
@@ -136,15 +137,17 @@
     return K;
   }
 
-  // Tot el que se sap de cada pulsació, abans de la gramàtica: la xarxa d'aquí, que la mira gairebé sola, i la de entorn.js, que en mira el voltant i els llocs
-  // semblants. A parts iguals: la segona encerta més, però on hi ha un acord curt es refia massa del que sona al costat. g: fiabilitat dels greus
+  // Tot el que se sap de cada pulsació, abans de la gramàtica: la xarxa d'aquí (A), que la mira gairebé sola, i la de entorn.js, que en mira el voltant i els
+  // llocs semblants. A parts iguals: la segona encerta més, però on hi ha un acord curt es refia massa del que sona al costat. g: fiabilitat dels greus.
+  // A «.canvi», el que diu la segona de si l'acord canvia a cada pulsació (logit)
   var PES_ENTORN = 0.5;
-  function provaTot(X, T, taules, g) {
-    var L = barreja(provaAcords(X, T, taules.xarxa, false), g, function () { return provaAcords(X, T, taules.xarxa, true); }), E, i; if (!taules.entorn) return L;
-    E = barreja(ENTORN().prova(X, T, taules.entorn, false), g, function () { return ENTORN().prova(X, T, taules.entorn, true); });
-    for (i = 0; i < L.length; i++) L[i] = (1 - PES_ENTORN) * L[i] + PES_ENTORN * E[i];
-    return L;
+  function provaTot(A, X, T, taules, g, bar) {
+    var E = ENTORN().prova(X, T, taules.entorn, false, bar), B = g < 1 ? ENTORN().prova(X, T, taules.entorn, true, bar) : E;
+    var L = A.map(function (v, i) { return (1 - PES_ENTORN) * v + PES_ENTORN * (g * E[i] + (1 - g) * B[i]); });
+    L.canvi = E.canvi.map(function (v, t) { return g * v + (1 - g) * B.canvi[t]; }); return L;
   }
+  // Probabilitat que l'acord canviï a la pulsació t: la que diu la xarxa, si ja ha parlat, o la de sempre en aquell temps del compàs
+  function pCanvi(p, t, n, fase) { return p.canvi ? Math.min(0.99, Math.max(0.001, 1 / (1 + Math.exp(-p.canvi[t])))) : (n === 3 ? p.canvi3 : p.canvi4)[(t + fase) % n]; }
 
   // El pop repeteix el bucle: dos llocs que s'assemblen durant unes quantes pulsacions
   // seguides es presten la prova acústica. La veu canvia de vegada en vegada; l'acord, no.
@@ -183,14 +186,14 @@
   }
 
   function viterbi(L, K, T, TA, p, n, fase) {
-    var S = 576, pc = n === 3 ? p.canvi3 : p.canvi4, prev = new Float64Array(S), cur = new Float64Array(S),
+    var S = 576, prev = new Float64Array(S), cur = new Float64Array(S),
       back = new Int16Array(T * S), t, k, c, a, best, arg, x, base, lp, lq, km = new Float64Array(24), ka = new Int16Array(24);
     // Pulsació on s'espera el primer acord de la part: la primera, o el compàs següent si es comença amb els temps 3 o 4
     var tI = fase <= 1 ? 0 : n - fase;
     for (k = 0; k < 24; k++) for (c = 0; c < 24; c++)
       prev[k * 24 + c] = TA.ini[k * 24 + c] + p.alfa * L[c] + p.kappa * K[k] + (tI === 0 ? p.pesInici * TA.primer[k * 24 + c] : 0);
     for (t = 1; t < T; t++) {
-      var pp = pc[(t + fase) % n]; lp = log(pp); lq = log(1 - pp);
+      var pp = pCanvi(p, t, n, fase); lp = log(pp); lq = log(1 - pp);
       // millor acord de cada centre, per a les modulacions
       var m1 = -1e18, k1 = -1, m2 = -1e18, k2 = -1;
       for (k = 0; k < 24; k++) {
@@ -225,7 +228,7 @@
   // Endavant–enrere amb la mateixa graella: probabilitat de cada acord i de cada centre a cada pulsació.
   // tau suavitza la confiança (la prova de pulsacions veïnes no és independent).
   function probabilitats(L, K, T, TA, p, n, fase) {
-    var S = 576, pc = n === 3 ? p.canvi3 : p.canvi4, tau = p.tau, F = new Float64Array(T * S), B = new Float64Array(T * S), t, k, c, a, z, x, m,
+    var S = 576, tau = p.tau, F = new Float64Array(T * S), B = new Float64Array(T * S), t, k, c, a, z, x, m,
       tI = fase <= 1 ? 0 : n - fase, E = new Float64Array(T * S), eT = new Float64Array(24 * 576), eI = new Float64Array(S), mod = Math.exp(-p.modula);
     for (k = 0; k < eT.length; k++) eT[k] = Math.exp(p.pesTrans * TA.tr[k]);
     for (k = 0; k < S; k++) eI[k] = Math.exp(TA.ini[k]);
@@ -236,7 +239,7 @@
     function norma(A, o) { z = 0; for (k = 0; k < S; k++) z += A[o + k]; for (k = 0; k < S; k++) A[o + k] /= z || 1; }
     for (k = 0; k < S; k++) F[k] = eI[k] * E[k]; norma(F, 0);
     for (t = 1; t < T; t++) {
-      var q = pc[(t + fase) % n], o = (t - 1) * S, tot = 0; for (k = 0; k < S; k++) tot += F[o + k];
+      var q = pCanvi(p, t, n, fase), o = (t - 1) * S, tot = 0; for (k = 0; k < S; k++) tot += F[o + k];
       for (k = 0; k < 24; k++) for (c = 0; c < 24; c++) {
         x = 0; for (a = 0; a < 24; a++) if (a !== c) x += F[o + k * 24 + a] * eT[k * 576 + a * 24 + c];
         F[t * S + k * 24 + c] = (F[o + k * 24 + c] * (1 - q) + q * (x + tot * mod * eI[k * 24 + c])) * E[t * S + k * 24 + c];
@@ -245,7 +248,7 @@
     }
     for (k = 0; k < S; k++) B[(T - 1) * S + k] = 1;
     for (t = T - 2; t >= 0; t--) {
-      q = pc[(t + 1 + fase) % n]; o = (t + 1) * S; var G = new Float64Array(S), sm = 0;
+      q = pCanvi(p, t + 1, n, fase); o = (t + 1) * S; var G = new Float64Array(S), sm = 0;
       for (k = 0; k < S; k++) { G[k] = B[o + k] * E[o + k]; sm += G[k] * eI[k]; }
       for (k = 0; k < 24; k++) for (c = 0; c < 24; c++) {
         x = 0; for (a = 0; a < 24; a++) if (a !== c) x += eT[k * 576 + c * 24 + a] * G[k * 24 + a];
@@ -265,7 +268,7 @@
     var p = {}, i; for (i in PER_DEFECTE) p[i] = PER_DEFECTE[i]; for (i in opcions || {}) p[i] = opcions[i];
     // Amb un altaveu petit els greus no hi són i els pesos que hi compten fallen: hi ha un segon joc de pesos.
     var g = p.greus === undefined ? fiabilitatGreus(X, T, taules) : p.greus,
-      L = provaTot(X, T, taules, g), sola = L,
+      A = barreja(provaAcords(X, T, taules.xarxa, false), g, function () { return provaAcords(X, T, taules.xarxa, true); }), L = A, sola,
       K = barreja(provaCentres(X, T, taules.centre, p.finestra || 8), g, function () { return provaCentres(X, T, taules.centreSG, p.finestra || 8); });
     if (p.repeteix > 0) L = plega(X, L, T, p);
     var TA = preparaTaules(taules.graus, p.sensible), millor = null, tots = [];
@@ -277,6 +280,10 @@
         if (!millor || r.punts > millor.punts) millor = r;
       }
     });
+    // Segona passada. La primera ha dit quin compàs és i on comença; ara la xarxa que escolta l'entorn ja sap a quin temps cau cada pulsació, i diu també on
+    // canvia l'acord. punts1: la nota de la primera, per comparar-la amb la dels altres compassos
+    var punts1 = millor.punts; sola = provaTot(A, X, T, taules, g, { n: millor.n, fase: millor.fase }); p.canvi = sola.canvi;
+    L = p.repeteix > 0 ? plega(X, sola, T, p) : sola; millor = viterbi(L, K, T, TA, p, millor.n, millor.fase);
     var centre = new Int16Array(T), acord = new Int16Array(T), s = millor.fi;
     for (var t = T - 1; t >= 0; t--) { centre[t] = Math.floor(s / 24); acord[t] = s % 24; if (t) s = millor.back[t * 576 + s]; }
     var pr = p.confiança === false ? null : probabilitats(L, K, T, TA, p, millor.n, millor.fase), seg = new Float32Array(T), pCentre = new Float64Array(24);
@@ -286,7 +293,7 @@
       dubta(X, T, sola, pr.acords, acord, centre, millor.n, millor.fase, function (b0, b1, tr, d) { for (t = b0; t < b1; t++) seg[t] = 1 - d; });
       // la nota de cada centre si no es deixa modular: la fa servir «dubtaCentre»
       // Amb dos acords per compàs, començar-lo mig compàs més tard sona gairebé igual: si la nota és semblant, també es mira així
-      var rival = -1; if (millor.n === 4) tots.forEach(function (h) { if (h[0] === 4 && h[1] === (millor.fase + 2) % 4 && millor.punts - h[2] < 10) rival = h[1]; });
+      var rival = -1; if (millor.n === 4) tots.forEach(function (h) { if (h[0] === 4 && h[1] === (millor.fase + 2) % 4 && punts1 - h[2] < 10) rival = h[1]; });
       var un = {}; for (i in p) un[i] = p[i]; un.modula = 1e9;
       dc = dubtaCentre(viterbi(L, K, T, TA, un, millor.n, millor.fase).perCentre, pCentre, centre, acord, T, millor.n, millor.fase, rival, p.triaCentre !== false);
       if (dc.canvia) for (t = 0; t < T; t++) if (centre[t] === dc.canvia[0]) centre[t] = dc.canvia[1];
@@ -333,7 +340,7 @@
   // Probabilitat que un tros (el mateix acord dins d'un compàs) sigui un error. Regressió logística sobre 10 trets, ajustada amb cançons
   // que la xarxa no havia vist (tools/entrenament/dubtes.js). Troba força més errors que la probabilitat del Viterbi sola, que es refia
   // massa de la gramàtica: allà on la veu i el baix es contradiuen, posa el I i n'està segura.
-  var PES_DUBTE = [-0.192, -0.745, 0.143, -0.321, -0.362, -0.199, 0.168, 0.297, 0.106, -0.04, 0.118];
+  var PES_DUBTE = [-0.265, -0.627, 0.114, -0.278, -0.271, 0.014, 0.207, 0.387, 0.061, -0.059, -0.066];
   function dubta(X, T, L, P, acord, centre, n, fase, fes) {
     var B = new Float64Array(12), A = new Float64Array(24), b0 = 0, i, b, k, m, m2, p, d, e, x, a, tr, s;
     function talla(v) { return Math.max(-5, Math.min(5, v)); }
@@ -355,7 +362,7 @@
   // (tools/entrenament/centre.js). La del Viterbi sola enganya: quan deia 0,99, l'encertava 9 vegades de cada 10; quan deia 0,95, 7.
   // Trets de cada candidat: 4 del Viterbi, 2 de mode i quina part del temps sona cada grau (9 si és major i 9 si és menor:
   // I ii iii IV V vi ♭VII iv altres, i III iv IV v V VI VII altres).
-  var PES_CENTRE = [0.0078, 0.1165, 0.2659, 0.7116, -0.3182, 0.1066, 3.1238, 3.2528, 3.7432, 0.6226, 0.5705, 1.1297, -1.5585, 2.6316, 0.1535, 6.2399, 0.4168, 1.3848, 0.5544, -1.9148, -0.3141, -0.4502, -2.0348, -0.464];
+  var PES_CENTRE = [0.0081, 0.1198, 0.2473, 0.6932, -0.3027, 0.1299, 3.1649, 2.8612, 3.7826, 0.7288, 0.5036, 1.0185, -1.4188, 2.7406, 0.1255, 6.3256, 0.3703, 1.301, 0.1516, -1.3156, -0.3713, -0.4608, -1.9484, -0.4207];
   var LLINDAR_CENTRE = 0.65;
   var GRAUS_MAJOR = { 0: 0, 14: 1, 16: 2, 5: 3, 7: 4, 21: 5, 10: 6, 17: 7 }, GRAUS_MENOR = { 12: 0, 3: 1, 17: 2, 5: 3, 19: 4, 7: 5, 8: 6, 10: 7 };
   function dubtaCentre(perCentre, P, centre, acord, T, n, fase, rival, tria) {

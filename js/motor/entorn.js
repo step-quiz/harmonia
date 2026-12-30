@@ -4,17 +4,19 @@
 // La xarxa de descodifica.js mira cada pulsació gairebé sola. Aquesta mira també les 15 de davant i les 15 de darrere, i la mitjana dels altres llocs de la
 // cançó que sonen igual: sap que enmig de quatre compassos de Fa no hi sol haver una pulsació de La m, i que aquest compàs, les altres vegades, era un Si♭.
 //
-//   prova(X, T, N, senseGreus) → log P(tríada), T × 24. X: croma per pulsació (12 aguts, 12 greus), com a descodifica.js · N: els pesos (TAULES.entorn)
+//   prova(X, T, N, senseGreus, bar) → log P(tríada), T × 24, i a «.canvi» el logit que l'acord canviï a cada pulsació. X: croma per pulsació (12 aguts, 12
+//   greus), com a descodifica.js · N: els pesos (TAULES.entorn) · bar: { n, fase }, el compàs i la posició que hi té la primera pulsació, si ja se sap
 //
-// Mira la cançó des de cada una de les 12 fonamentals. Entrades de cada pulsació, 73: el seu croma (24), la mitjana de la cançó (24), la dels llocs semblants
-// (24) i quants n'hi ha. Una capa plana, quatre convolucions de 3 amb forats de 1, 2, 4 i 8 pulsacions que se sumen al que ja hi havia, i 3 sortides: major,
-// menor i suspès. L'entrena tools/entrenament/entorn.py
+// Mira la cançó des de cada una de les 12 fonamentals. Entrades de cada pulsació, 78: el seu croma (24), la mitjana de la cançó (24), la dels llocs semblants
+// (24), quants n'hi ha, a quin temps del compàs cau (4) i si el compàs és de 3. Una capa plana, quatre convolucions de 3 amb forats de 1, 2, 4 i 8 pulsacions
+// que se sumen al que ja hi havia, i 3 sortides: major, menor i suspès. El canvi surt de la mitjana i del màxim de les 12 mirades. L'entrena
+// tools/entrenament/entorn.py
 // ════════════════════════════════════════════════════════
 (function (arrel) {
   'use strict';
 
   // Els mateixos valors que a l'entrenament (entorn.py). PES_MITJANA: es mira dues vegades, amb la mitjana de la cançó i sense, com a descodifica.js
-  var LLINDAR = 0.45, DIAGONAL = 4, PES_MITJANA = 0.25, PES_SUSPES = -0.5, E = 73;
+  var LLINDAR = 0.45, DIAGONAL = 4, PES_MITJANA = 0.25, PES_SUSPES = -0.5, E = 78;
   var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
   // Els pesos venen en text, 12 bits cadascun. S'obren un sol cop. Els de cada convolució, separats: els de la pulsació d'abans, els d'ara i els de després
@@ -25,7 +27,7 @@
       var c = llegeix('c.' + l + '.weight'), W = [0, 1, 2].map(function (k) { var R = new Float32Array(h * h), i; for (i = 0; i < h * h; i++) R[i] = c[3 * i + k]; return R; });
       return { d: d, W: W, b: llegeix('c.' + l + '.bias'), M: llegeix('m.' + l + '.weight'), mb: llegeix('m.' + l + '.bias') };
     });
-    return (N.obert = { h: h, A: llegeix('a.weight'), b: llegeix('a.bias'), capes: capes, O: llegeix('o.weight'), ob: llegeix('o.bias'), marge: Math.max.apply(null, N.K) });
+    return (N.obert = { h: h, A: llegeix('a.weight'), b: llegeix('a.bias'), capes: capes, O: llegeix('o.weight'), ob: llegeix('o.bias'), U: llegeix('u.weight'), ub: llegeix('u.bias'), V: llegeix('v.weight'), vb: llegeix('v.bias')[0], marge: Math.max.apply(null, N.K) });
   }
 
   // Arrel i norma 1 de cada meitat (aguts i greus). v: pas valors per pulsació → R: n per pulsació, a partir de la columna off
@@ -66,34 +68,38 @@
     return z;
   }
 
-  // Una passada: log P de les 36 classes. F: T × 73. mitjana: si es mira la mitjana de la cançó · greus: si es miren els greus
+  // Una passada: log P de les 36 classes, i el canvi. F: T × 78. mitjana: si es mira la mitjana de la cançó · greus: si es miren els greus
   function passa(P, F, T, mitjana, greus) {
-    var h = P.h, m = P.marge, Q = new Float64Array(T * 36), fix = new Float32Array(h), y, r, t, i, j, k, q, s, x, g;
+    var h = P.h, m = P.marge, Q = new Float64Array(T * 36), fix = new Float32Array(h), mitjanes = new Float32Array(T * h), maxims = new Float32Array(T * h).fill(-1e9), y, r, t, i, j, k, q, s, x, g;
     for (r = 0; r < 12; r++) {
       // capa plana. La mitjana de la cançó és la mateixa a totes les pulsacions: se suma un sol cop
       for (i = 0; i < h; i++) { s = P.b[i]; if (mitjana) for (k = 0; k < 12; k++) { s += P.A[i * E + 24 + k] * F[24 + (k + r) % 12]; if (greus) s += P.A[i * E + 36 + k] * F[36 + (k + r) % 12]; } fix[i] = s; }
       y = new Float32Array((T + 2 * m) * h);
       for (t = 0; t < T; t++) for (i = 0, g = t * E; i < h; i++) {
-        s = fix[i] + P.A[i * E + 72] * F[g + 72]; q = i * E;
+        s = fix[i]; q = i * E; for (k = 72; k < E; k++) s += P.A[q + k] * F[g + k];
         for (k = 0; k < 12; k++) { x = g + (k + r) % 12; s += P.A[q + k] * F[x] + P.A[q + 48 + k] * F[x + 48]; if (greus) s += P.A[q + 12 + k] * F[x + 12] + P.A[q + 60 + k] * F[x + 60]; }
         if (s > 0) y[(t + m) * h + i] = s;
       }
       for (j = 0; j < P.capes.length; j++) y = convolucio(P.capes[j], y, T, h, m);
+      for (t = 0; t < T; t++) for (i = 0; i < h; i++) { x = y[(t + m) * h + i]; q = t * h + i; mitjanes[q] += x / 12; if (x > maxims[q]) maxims[q] = x; }
       for (t = 0; t < T; t++) for (k = 0; k < 3; k++) { s = P.ob[k]; for (i = 0; i < h; i++) s += P.O[k * h + i] * y[(t + m) * h + i]; Q[t * 36 + k * 12 + r] = s; }
     }
     for (t = 0; t < T; t++) { x = -Infinity; s = 0; for (k = 0; k < 36; k++) x = Math.max(x, Q[t * 36 + k]); for (k = 0; k < 36; k++) s += Math.exp(Q[t * 36 + k] - x); s = Math.log(s) + x; for (k = 0; k < 36; k++) Q[t * 36 + k] -= s; }
+    Q.canvi = new Float64Array(T);
+    for (t = 0; t < T; t++) { g = P.vb; for (j = 0; j < P.ub.length; j++) { s = P.ub[j]; q = 2 * j * h; for (i = 0; i < h; i++) s += P.U[q + i] * mitjanes[t * h + i] + P.U[q + h + i] * maxims[t * h + i]; if (s > 0) g += P.V[j] * s; } Q.canvi[t] = g; }
     return Q;
   }
 
-  function prova(X, T, N, senseGreus) {
+  function prova(X, T, N, senseGreus, bar) {
     var P = obre(N), F = new Float32Array(T * E), Z = new Float32Array(T * 24), M = new Float64Array(24), R = new Float64Array(T * 24), t, k, s, n = 0;
     for (t = 0; t < T; t++) { s = 1e-6; for (k = 0; k < 12; k++) s += X[t * 24 + k]; if (s > 2e-6) n++; for (k = 0; k < 24; k++) { Z[t * 24 + k] = X[t * 24 + k] / s; M[k] += Z[t * 24 + k]; } }
     norma(Z, T, 24, F, E, 0); for (k = 0; k < 24; k++) M[k] /= n || 1; norma(M, 1, 24, F, E, 24);              // la mitjana només cal a la primera fila
-    var S = semblants(Z, T); norma(S, T, 25, F, E, 48); for (t = 0; t < T; t++) F[t * E + 72] = S[t * 25 + 24];
+    var S = semblants(Z, T); norma(S, T, 25, F, E, 48); for (t = 0; t < T; t++) { F[t * E + 72] = S[t * 25 + 24]; if (bar) { F[t * E + 73 + (t + bar.fase) % bar.n] = 1; F[t * E + 77] = bar.n === 3 ? 1 : 0; } }
     var amb = passa(P, F, T, true, !senseGreus), sol = passa(P, F, T, false, !senseGreus);
     // Un suspès és una altra manera de fer l'acord major de la mateixa fonamental, com a descodifica.js
     function v(t, k) { return Math.exp(PES_MITJANA * amb[t * 36 + k] + (1 - PES_MITJANA) * sol[t * 36 + k]); }
     for (t = 0; t < T; t++) { for (s = 0, k = 0; k < 24; k++) s += R[t * 24 + k] = v(t, k) + (k < 12 ? Math.exp(PES_SUSPES) * v(t, 24 + k) : 0); for (k = 0; k < 24; k++) R[t * 24 + k] = Math.log(R[t * 24 + k] / s + 1e-9); }
+    R.canvi = amb.canvi.map(function (x, t) { return PES_MITJANA * x + (1 - PES_MITJANA) * sol.canvi[t]; });
     return R;
   }
 

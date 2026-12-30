@@ -1,6 +1,6 @@
 # Harmonia: engine history
 
-History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 to .16: 2026-12-29; .17: 2026-12-30). Site changes only where they shipped with an engine version.
+History, for whoever is about to change the engine: figures of every version, what each one changed and why, and what was tried and dropped. How the engine works now: `README.md`. What is open: `TODO.md`. `VERSIO` in `js/motor/analisi.js` names the version (.1 to .8: 2026-12-27; .9 and .10: 2026-12-28; .11 to .16: 2026-12-29; .17 and .18: 2026-12-30). Site changes only where they shipped with an engine version.
 
 ## Same recordings, every version
 
@@ -19,6 +19,7 @@ Whole files, no user input, each published version run on the same audio. Chords
 | .12 to .14 | 89.4 %* | 96.3 %* | 94.9 %* | same* |
 | .15, .16 | 88.9 %* | 93.6 %* | 94.9 %* | same* |
 | .17 | 89.9 %* | 97.8 %* | 94.9 %* | same* |
+| .18 | 91.3 %* | 95.1 %* | 98.3 %* | same* |
 
 *Checked on the stored analysis (`detall` or beat chroma) of the corpus, not again on the audio.
 
@@ -30,12 +31,47 @@ Three songs are few, and .4 to .8 were developed while looking at them. The Bill
 
 445 real songs not used for training, one random excerpt each, annotated beats (so tempo errors do not show here). Chords / centre (tonic only) / both.
 
-| Seconds | .1 and .3 | .4 to .11 | .12 to .14 | .15, .16 | .17 |
-|---|---|---|---|---|---|
-| 10 | 79.4 / 63.2 / 53.2 | 80.1 / 65.5 / 54.9 | 80.8 / 65.9 / 56.0 | 81.4 / 67.3 / 57.5 | 82.8 / 67.5 / 58.2 |
-| 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 | 83.4 / 75.4 / 65.5 | 83.8 / 76.3 / 66.5 | 84.6 / 75.6 / 66.5 |
-| 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 | 84.8 / 80.2 / 70.3 | 85.2 / 80.7 / 71.0 | 86.4 / 81.4 / 72.3 |
-| 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 | 84.7 / 81.3 / 71.1 | 85.1 / 82.1 / 72.0 | 86.8 / 82.4 / 73.5 |
+| Seconds | .1 and .3 | .4 to .11 | .12 to .14 | .15, .16 | .17 | .18 |
+|---|---|---|---|---|---|---|
+| 10 | 79.4 / 63.2 / 53.2 | 80.1 / 65.5 / 54.9 | 80.8 / 65.9 / 56.0 | 81.4 / 67.3 / 57.5 | 82.8 / 67.5 / 58.2 | 83.9 / 66.9 / 58.8 |
+| 30 | 82.1 / 74.1 / 63.4 | 83.1 / 76.1 / 65.6 | 83.4 / 75.4 / 65.5 | 83.8 / 76.3 / 66.5 | 84.6 / 75.6 / 66.5 | 86.1 / 75.6 / 67.5 |
+| 60 | 83.9 / 77.6 / 67.6 | 84.4 / 80.8 / 70.5 | 84.8 / 80.2 / 70.3 | 85.2 / 80.7 / 71.0 | 86.4 / 81.4 / 72.3 | 87.5 / 81.4 / 73.2 |
+| 90 | 83.8 / 78.7 / 68.3 | 84.4 / 81.2 / 70.7 | 84.7 / 81.3 / 71.1 | 85.1 / 82.1 / 72.0 | 86.8 / 82.4 / 73.5 | 87.4 / 82.1 / 73.9 |
+
+## .18: where the chord changes
+
+Reason: with .17, half of the errors left in his recordings were the chord before or the chord after: a short chord swallowed, or a change out of place. His choice among the next steps, 2026-12-30.
+
+Three things in the second network (`README.md`, «Engine», 4 and 6; `tools/entrenament/README.md`):
+
+- **It is told on which beat of the bar it is.** The first pass, with the first network alone, finds the bar as well as both together (92 % of the excerpts), so the second network runs only once and the analysis takes the same time.
+- **It says how likely it is that the chord changes on each beat**, and that takes the place of the fixed chance by position in the bar.
+- **It also learns from 909 invented recordings**, with our own chroma.
+
+| | .17 | .18 |
+|---|---|---|
+| Billboard, 883 excerpts of 60 s, songs not seen: chords; centre | 85.8; 80.0 % | 86.8; 79.8 % (+1.00 ± 0.19; −0.14 ± 0.41) |
+| The same, whole songs, one out of three | 85.5; 79.2 % | 86.3; 79.8 % (+0.75 ± 0.22; +0.54 ± 0.46) |
+| Chords of 1, 2 and 3 beats, the same excerpts | 46, 80, 86 % | 53, 82, 86 % |
+| RWC, development (50); test (43): chords | 83.3; 83.3 % | 84.7; 84.0 % |
+| **The 20 open recordings**: chords; roots | 86.2; 87.8 % | 86.5; 88.0 % |
+| Batches 1, 2; Carole King; Drexler | 87.7, 87.1; 80.9; 84.7 % | 89.4, 85.8; 81.5; 85.2 % |
+| The owner's six, files; loudspeaker | 83.9; 79.5 % | 81.5; 81.0 % |
+| His 32 recordings, chords of 1, 2, 3, and 4 beats or more | 41, 77, 86, 89 % | 55, 78, 81, 88 % |
+| Chords swallowed by a neighbour; changes in their place (20 recordings) | 3.0 points; 84 % | 1.7 points; 89 % |
+| **The exam: the 8 closed songs** (seen once) | 91.4 % | **91.7 %** |
+| `corpus/` (19 songs): chords; centre | 87.2; 75.3 % | 87.2; 75.3 % |
+| Doubts marked in the 20 open recordings: chunks | 9 % | 12 % |
+| Parts: exact cuts, within a bar, pairs, names | 62.3, 65.8, 75.0, 65 % | 63.0, 66.5, 75.5, 65 % |
+| Sevenths: right, found | 67, 66 % | 67, 61 % |
+| Suspended: right, found | 60, 32 % | 60, 32 % |
+
+- **In his recordings the total is a draw**, and the shares change: the short chords gain 14 points and the long ones lose one. Up: «I Want You Back» 60.4 → 68.2 %, «Carnaval» through the loudspeaker 70.9 → 84.9, «Germana meva» through it 81.9 → 87.7, «La edad del cielo» 81.2 → 84.6. Down: «Darío» through the loudspeaker 98.5 → 90.7, «Piano Man» 78.4 → 72.8 (Fa over La read as La m; its centre goes from Do to asking, with Sol first), «Fotut mirall» 75.1 → 69.6, «Violeta» 73.2 → 68.0, «Abril» 89.6 → 85.1, «Sea» 93.2 → 89.8.
+- **How much of that is luck.** Networks trained with half of Billboard, or with other songs, give 83.9 to 84.7 % on the 32 recordings, and each one drops different songs. With halves, which is how a version can be compared before it is finished, .18 was 0.9 ± 0.5 points better than .17; with everything, 0.0 ± 0.7. RWC and Billboard decide, as agreed (`TODO.md`, «Rules of the bench»).
+- **What each piece gives** (halves; Billboard 60 s; his 32 recordings). Bar and change: +0.6 ± 0.2; −0.2 ± 0.3, with the chords of one beat from 39 to 46 %. The invented recordings on top: +0.4; +1.1, and through the loudspeaker +2.3. Ceiling on Billboard, if every change were known: +3.5.
+- **No gain:** averaging two or three networks, also with that of .17 (Billboard −0.1 to −0.2; recordings 0.0 to +0.5 ± 0.5, for twice the time); training the first network too with the invented recordings (−0.1; +0.1); one of the two looks without the bar; `alfa`, `guany`, `PES_ENTORN` 0.65, and a bias or a scale on the change (all within 0.3).
+- **The invented recordings.** 909 songs of POP909, 41 left out. The first network that hears around (.17), which had never seen them, was right in 84 % of their beats.
+- **A mistake to avoid when trying parameters** by writing in `PER_DEFECTE`: delete afterwards the keys that were not there. A leftover one spoiled a whole round of comparisons.
 
 ## .17: what sounds around
 

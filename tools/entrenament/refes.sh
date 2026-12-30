@@ -1,6 +1,6 @@
 #!/bin/bash
 # Torna a entrenar i a ajustar tot el que surt de Billboard, en l'únic ordre que val (cada pas fa servir els pesos de l'anterior), i enganxa cada pes al
-# seu lloc. Unes dues hores. Des de l'arrel del repositori:
+# seu lloc. Dues hores i mitja. Abans, les gravacions inventades (fabrica.py). Des de l'arrel del repositori:
 #   bash tools/entrenament/refes.sh /tmp/billboard           tot
 #   bash tools/entrenament/refes.sh /tmp/billboard dubtes    des d'un pas: xarxa · entorn · dubtes · centre · buits · parts · setimes · avalua
 # Si només canvia un paràmetre del descodificador, comença a «dubtes». Els informes de cada pas queden a /tmp/refes-*.txt
