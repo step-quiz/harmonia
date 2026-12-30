@@ -240,6 +240,14 @@
     }
 
     // ── Fulls ────────────────────────────────────────────────
+    // La forma d'estudi és una vista. Canviar de vista no toca la peça ni l'historial.
+    var vistaParts = 'mapa', forma = H.forma && H.forma.estudi(p, r, c.revisio);
+    function trams() { return forma && vistaParts === 'mapa' ? H.forma.seguit(forma) : S.seguit(p); }
+    function canviaVista(v) {
+      vistaParts = v;
+      esc.pinta(p, info());
+      if (so.ara() > 0) esc.posa(so.ara());
+    }
     function fullTota() {
       var d = pregunta2('Tota la cançó', '<div class="tota"></div>'), z = d.querySelector('.tota'), v = S.bucle(p), o = {
         compara: op.compara && op.compara(c), toca: function (co, i) { d.tanca(); obreCompas(co, i); }, escolta: function (t) { d.tanca(); ves(t, true); },
@@ -247,7 +255,8 @@
         compara2: seSent() ? function (l) { S.fullCompara(p, l, { escolta: function (a, b, despres) { so.tros(a, b, 'canço', undefined, despres); }, atura: function () { so.atura(); }, canvia: function (acords) { c.revisio.comparades = (c.revisio.comparades || 0) + 1; if (acords) c.revisio.tocada = true; canvia(); }, acaba: fullTota }); } : null
       };
       d.classList.add('alt'); d.querySelector('.fila').remove(); d.vela(); d.querySelector('[data-q=tanca]').addEventListener('click', function () { d.tanca(); });
-      if (S.ambParts(p)) S.pinta(z, p, o); else if (v) S.pintaVolta(z, p, v, o); else H.graella.pinta(z, p, o);
+      if (forma) d.enTancar = H.forma.pinta(z, p, forma, o, so, vistaParts, canviaVista);
+      else if (S.ambParts(p)) S.pinta(z, p, o); else if (v) S.pintaVolta(z, p, v, o); else H.graella.pinta(z, p, o);
     }
     function fullDesa() { var d = pregunta2('Desa la cançó', '<div class="extra"></div>'); d.classList.add('alt'); d.querySelector('.fila').remove(); d.vela(); d.querySelector('[data-q=tanca]').addEventListener('click', function () { d.tanca(); }); op.extra(d.querySelector('.extra'), c, { repinta: function () { esc.refes(p, info()); }, peça: function () { return p; }, canvia: function () { c.revisio.tocada = true; canvia(); }, titol: pintaTitol }); }
     function fullTitol() {
@@ -263,20 +272,20 @@
       function pintaFonts() { q.lastChild.innerHTML = ''; L.forEach(function (f) { var b = boto(NOMS[f], '', function () { so.commuta(f); pintaFonts(); }); b.setAttribute('aria-pressed', so.encesa(f)); q.lastChild.appendChild(b); }); var b = boto('Repeteix la part', '', function () { so.repeteix(!so.repetint()); pintaFonts(); }); b.setAttribute('aria-pressed', so.repetint()); q.lastChild.appendChild(b); } pintaFonts(); z.appendChild(q);
       fila('Al piano', '', obrePiano); fila('Com ho vols veure', '', function () { A.full(k0); }); z.appendChild(T.crea('<p class="ajuda">Per canviar un acord, toca\'l.</p>'));
     }
-    function obrePiano() { esc.posa(null); piano = H.piano.obre({ peça: p, seguit: S.seguit(p), titol: op.titol() || op.buit || '', so: so, tanca: function () { piano = null; esc.posa(so.ara()); } }); }
+    function obrePiano() { esc.posa(null); piano = H.piano.obre({ peça: p, seguit: trams(), titol: op.titol() || op.buit || '', so: so, tanca: function () { piano = null; esc.posa(so.ara()); } }); }
 
     // ── Escoltar ─────────────────────────────────────────────
     // Des del segon t. Si hi havia una targeta oberta, el que s'hi provava no es dona per bo
     function ves(t, si) { if (carta) { if (carta.desfes) carta.desfes(); carta = null; esc.mira(null); } revisant = null; pindola = null; ultim = -9; esc.lliure(false); pintaSota(); if (si || so.sona()) so.desDe(t); else so.situa(t); }
     function engega() { if (so.sona()) return so.atura(); if (carta) return carta.final ? ves(p.temps[0], true) : carta.torna(); esc.lliure(false); so.toca(); }
     // El tros que es repeteix: la part, o la volta, on hi ha el segon t
-    function rang(t) { var L = S.seguit(p), i = L.length - 1; while (i && p.temps[L[i].b0] > t + 0.05) i--; return [p.temps[L[i].b0], p.temps[L[i].b1]]; }
+    function rang(t) { var L = trams(), i = L.length - 1; while (i && p.temps[L[i].b0] > t + 0.05) i--; return [p.temps[L[i].b0], p.temps[L[i].b1]]; }
 
     // ── Canvis ───────────────────────────────────────────────
     function info() {
       var s = c.so && c.so.saturat >= 0.08, u = 0, i, L = r ? r.seguretat.length : 0; for (i = 0; i < L; i++) if (r.seguretat[i] < 0.6) u++;
       return {
-        centre: A.centre(k0) + (centresDubtosos() ? '?' : ''), trams: S.seguit(p).map(function (t) { return { b0: t.b0, b1: t.b1, nom: t.volta ? '' : t.nom }; }),
+        centre: A.centre(k0) + (centresDubtosos() ? '?' : ''), trams: trams().map(function (t) { return { b0: t.b0, b1: t.b1, nom: t.volta ? '' : t.nom }; }),
         text: !seSent() ? (op.video ? 'No s\'ha pogut obrir el vídeo de YouTube.' : 'D\'aquesta cançó no n\'hi ha la gravació.') + ' Només en pots sentir els acords i la pulsació.' : 'Toca ▶ i els acords aniran sortint.' + (s ? ' El so ha arribat massa fort: si pots, abaixa el volum i torna-la a gravar.' : L && u > 0.35 * L ? ' Hi ha molts dubtes, perquè el so no ha arribat prou net.' : '')
       };
     }
@@ -289,7 +298,7 @@
     }
     function desa() { if (foto) foto.revisio = Object.assign({}, c.revisio); op.desa(c); }
     // tot: han canviat els compassos o les parts, i no només els acords
-    function canvia(tot) { if (foto) { pila.push(foto); if (pila.length > 60) pila.shift(); } k0 = centrePrincipal(p); if (tot) { esc.pinta(p, info()); if (so.ara() > 0) esc.posa(so.ara()); } else esc.refes(p, info()); so.refes(); foto = fotografia(); programa(); desa(); }
+    function canvia(tot) { if (foto) { pila.push(foto); if (pila.length > 60) pila.shift(); } k0 = centrePrincipal(p); if (tot) { forma = H.forma && H.forma.estudi(p, r, c.revisio); esc.pinta(p, info()); if (so.ara() > 0) esc.posa(so.ara()); } else esc.refes(p, info()); so.refes(); foto = fotografia(); programa(); desa(); }
 
     // ── Entrar i sortir ──────────────────────────────────────
     // La fletxa del sistema tanca el que hi hagi a sobre i, si no hi ha res, torna a les cançons. Si es torna a carregar la pàgina, la cançó es torna a obrir

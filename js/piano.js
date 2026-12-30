@@ -25,7 +25,7 @@
 
     function mostra(j) {
       i = Math.max(0, Math.min(L.length - 1, j)); var t = L[i], s = L[i + 1], b = s && s.b0;
-      $('.qui strong').textContent = t.volta ? t.nom + ' de ' + L.length : t.nom ? 'Part ' + t.nom : op.titol; $('.qui span').textContent = !s ? L.length > 1 ? 'És l\'última' : '' : s.volta ? '' : 'Després, ' + s.nom + ': ' + H.ajustos.curt(p.acord[b], p.centre[b], H.graella.seguent(p, b));
+      $('.qui strong').textContent = t.volta ? t.nom + ' de ' + L.length : t.nom ? 'Part ' + t.nom : L.length > 1 ? 'Abans d’A' : op.titol; $('.qui span').textContent = !s ? L.length > 1 ? 'És l\'última' : '' : s.volta ? '' : 'Després, ' + s.nom + ': ' + H.ajustos.curt(p.acord[b], p.centre[b], H.graella.seguent(p, b));
       Array.prototype.forEach.call(mapa.children, function (x, k) { x.classList.toggle('ara', k === i); }); var x = mapa.children[i]; if (x) mapa.scrollLeft = x.offsetLeft - (mapa.clientWidth - x.offsetWidth) / 2;
       if (L.length > 1) { $('[data-q=abans]').disabled = !i; $('[data-q=despres]').disabled = !s; }
       seg.hidden = true; gr = graella(gran, t.b0, t.b1, { segueix: segueix }); gran.scrollTop = 0;
@@ -36,7 +36,7 @@
     // Anar a una part: si la cançó sona, hi salta; si no, només es gira full, i el botó d'escoltar començarà des d'allà
     function ves(j) { if (j < 0 || j >= L.length) return; var t = p.temps[L[j].b0]; if (so.sona()) so.desDe(t); else so.situa(t); mostra(j); }
 
-    if (L.length > 1) L.forEach(function (t, k) { var b = document.createElement('button'); b.type = 'button'; b.style.flex = (t.b1 - t.b0) + ' 1 0'; b.textContent = t.nom; b.setAttribute('aria-label', (t.volta ? 'Volta ' : 'Part ') + t.nom); b.addEventListener('click', function () { ves(k); }); mapa.appendChild(b); }); else { $('.mapa').remove(); $('[data-q=abans]').remove(); $('[data-q=despres]').remove(); }
+    if (L.length > 1) L.forEach(function (t, k) { var b = document.createElement('button'); b.type = 'button'; b.style.flex = (t.b1 - t.b0) + ' 1 0'; b.textContent = t.nom || '…'; b.setAttribute('aria-label', t.nom ? (t.volta ? 'Volta ' : 'Part ') + t.nom : 'Abans d’A'); b.addEventListener('click', function () { ves(k); }); mapa.appendChild(b); }); else { $('.mapa').remove(); $('[data-q=abans]').remove(); $('[data-q=despres]').remove(); }
     function boto(q, fes) { var b = $('[data-q=' + q + ']'); if (b) b.addEventListener('click', fes); }
     boto('abans', function () { ves(i - 1); }); boto('despres', function () { ves(i + 1); }); boto('tanca', tanca);
 

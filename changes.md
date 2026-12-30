@@ -259,6 +259,14 @@ The page set like a score, built that same morning, showed everything at once: f
 - Also gone: the map, the switch «Per parts | Sencera», the names of the parts and the sheet to rename them, the striped frame of the doubts, the box of the centre, the fact line and the button «Repassa la proposta».
 - Weight, in Chrome with the processor slowed down 6 times: a song of 8 minutes (192 bars) takes 22 % of the main thread while it plays; opening a card, 0.3 s; changing a chord, 0.6 s (0.8 s before repainting only the lines that change).
 
+## Shared prefixes, 2026-12-30 (experimental branch, engine .16 unchanged)
+
+Base tree `07af9cd6`. The first occurrence can include leading beats absorbed by `puntes`. On one owner-supplied excerpt the agreement between two returns rose from 10/32 to 27/32 triads after advancing the comparison by six beats. The extended occurrence shared 30/32 beats with its best reference. Its last two bars shared 2/8 beats with a restart. These are pairwise agreements. They do not measure chord accuracy.
+
+Reapplying `iguala` to the realigned onsets reduced agreement with partial listening decisions from 14/14 to 12/14. Keep the proposed form downstream of inference. Only the display and bounded auditions consume it. The owner selected ABAC with an 8 + 2 subdivision inside B. This is a listening reference for one excerpt. The detector receives no song metadata or owner labels. Three captures of the same song constitute one positive example.
+
+Run `node tests/test-forma.js` on synthetic categorical inputs. Compare `node tools/avalua-corpus.js --parts` before and after to check the original inference path. This benchmark measures the engine's serialized partition. It does not evaluate the derived view.
+
 ## Manual edits, 2026-12-30 (experimental branch, engine .16 unchanged)
 
 Base `5c46241`. On this screen a manual correction still wrote to every matching occurrence. The detail sheet copied the entire bar, including unrelated confidence scores. Editing one occurrence is now the default. The implementation and scope rules are in README step 5.

@@ -144,6 +144,34 @@ main:has(.avenc) .tria, main:has(.avenc) #llista { display: none; }
 /* Dues vegades de la mateixa part, l'una sota l'altra */
 .oida > div { display: grid; grid-template-columns: 7.8rem minmax(0, 1fr); align-items: center; gap: .7rem; margin: .6rem 0; } .oida button { padding: .3rem .5rem; white-space: nowrap; } .oida .sona button { background: var(--tinta); color: #fff; } .oida .graella { grid-template-columns: repeat(auto-fit, minmax(3.4rem, 1fr)); } .oida .compas { min-height: 3.8rem; border-radius: .8rem; } .oida .tros { padding: .5rem .1rem .2rem; } .oida .tros b { font-size: calc(1.15rem * var(--z, 1)); }
 
+/* Mapa d'estudi: cada passada manté els seus compassos i el seu so */
+.full .avisa-forma { margin-top: 1rem; }
+.tria-forma button { padding: .3rem; font-size: .96rem; }
+.ordre-forma { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.8rem, 1fr)); gap: .38rem; margin: .95rem 0; }
+.ordre-forma button { flex-direction: column; padding: .45rem .1rem; border-radius: 1rem; }
+.ordre-forma b { font-size: 1.23rem; }
+.ordre-forma small, .fila-forma small { font-size: .88rem; font-variant-numeric: tabular-nums; color: var(--gris); }
+.ordre-forma [aria-pressed=true] small { color: inherit; }
+.estudi { padding: .75rem 1rem 1rem; }
+.estudi .cap-part { margin: 0 0 .65rem; }
+.estudi .cap-part span { flex: 1; font-weight: 500; }
+.fila-forma { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border-top: 1px solid var(--linia); padding: .7rem 0 .5rem; }
+.fila-forma small { display: block; margin-top: .1rem; }
+.estudi .escolta-forma { background: var(--fons); color: var(--tinta); width: 2.85rem; height: 2.85rem; }
+.estudi .escolta-forma svg { width: 1.15rem; height: 1.15rem; }
+.estudi .escolta-forma[aria-pressed=true] { background: var(--tinta); color: white; }
+.estudi details { margin-bottom: .45rem; }
+.estudi summary, .abans-forma summary { padding: .65rem 0; font-size: .96rem; cursor: pointer; font-weight: 600; }
+.abans-forma summary { color: var(--gris); font-weight: 500; }
+.estudi .graella { margin: .45rem 0 0; }
+.estudi details[open] .graella { margin-bottom: 1rem; }
+.parell-forma { display: flex; gap: .5rem; margin: .4rem 0 .75rem; }
+.parell-forma .escolta-forma { flex: 1; width: auto; font-size: .95rem; gap: .4rem; }
+.parell-forma .escolta-forma svg { width: .9rem; }
+.estudi .compas.ara .acords { box-shadow: 0 0 0 3px var(--tinta); }
+.estudi .cursor { display: block; position: absolute; top: -.1rem; bottom: -.1rem; width: 2px; background: var(--tinta); pointer-events: none; }
+.estudi .ajuda { margin: .3rem 0 0; font-size: .9rem; color: #56565b; }
+
 /* Corregir un compàs, i els compassos */
 .abast { margin: 0 0 .65rem; text-align: center; }
 .abast .commutador { background: var(--linia); }
