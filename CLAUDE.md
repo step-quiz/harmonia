@@ -37,6 +37,7 @@ Always read [`README.md`](README.md) (map, engine, formats: how it is now) and [
 | File | Read it when |
 |---|---|
 | [`corpus/README.md`](corpus/README.md) | The owner sends the JSON of `?learn=1` or a recording, or you need real songs to test the engine |
+| [`QUADRA.md`](QUADRA.md) | You touch `?quadra=1`, the video clock or `video.inici`, or the owner sends the numbers of «Copia els números» |
 | [`changes.md`](changes.md) | You are about to change the engine: figures of every version, and the ideas already tried and dropped |
 | [`tools/entrenament/README.md`](tools/entrenament/README.md) | You retrain or recalibrate weights |
 

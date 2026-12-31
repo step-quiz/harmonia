@@ -1,6 +1,6 @@
 # `?quadra=1`: lining up a YouTube video with its chord chart
 
-Technical description of <https://harmonia.step-quiz.net/?quadra=1>, for an assistant or developer who starts cold. It describes the code published in commit `a2b6eae` of `step-quiz/harmonia` (2026-12-30). Interface labels are quoted in Catalan, as they appear.
+Technical description of <https://harmonia.step-quiz.net/?quadra=1>, for an assistant or developer who starts cold. It describes the code of this repository as it is, like `README.md`: whoever changes the tool updates it in the same commit. Last checked against the code on 2026-12-31. Interface labels are quoted in Catalan, as they appear.
 
 **In one sentence:** for each song of the quiz it finds one number, `inici`, the second of the YouTube video at which the chord chart has its second 0. The user taps the first beat of a few bars, the page takes a median, and the user checks the result by ear against a click.
 
@@ -37,7 +37,7 @@ Fields of a song that the tool uses:
 - `comenca`: how to recognise the first bar of the stretch by ear. It completes the sentence «Fes el primer toc …».
 - `quadrat`: where `video.inici` comes from. `'dit'`: this tool. `'micro'`: a recording of the video through the microphone, up to about 0.2 s late. `null`: a guess.
 
-State of the bank in `a2b6eae` (chart seconds, except where noted):
+The bank on 2026-12-31 (chart seconds, except where noted). The numbers of the owner's own measurement have not arrived yet:
 
 | id | video | `inici` | `quadrat` | stretch | one bar | first tap | step A starts at video second |
 |---|---|---|---|---|---|---|---|
@@ -69,9 +69,10 @@ As soon as this browser holds one number, «Copia els números» appears. It cop
 
 ### Step A: taps
 
-- **▶** plays the song alone, from 8 s before the stretch (by the current `inici`, never before second 0 of the chart) to the end of the chart. Pressing it after a pause starts again from there; it does not resume. The play button of the video itself does the same.
+- **▶** plays the song alone, from 8 s before the stretch (by the current `inici`, never before second 0 of the chart) to the end of the chart. Pressing it after a pause **starts over**: the song goes back there and the taps are forgotten, because the first one numbers the bars (section 6).
+- **The video's own controls** move around the song instead. Pause, play and its timeline carry on from where they leave the video, and the taps stay.
 - **«Toca aquí»** registers a tap on `pointerdown`, not on release. With a keyboard, Enter or Space work too.
-- A tap counts only if the player is running, the video clock is known (section 5), and at least 0.3 s of video have passed since the previous one. Otherwise it is dropped without notice. The sentence above the pad shows how many have been counted.
+- A tap counts only if the player is running, the video clock is known (section 5), and it is at least 0.3 s of video away from the previous one. Otherwise it is dropped without notice. The sentence above the pad shows how many have been counted.
 - Taps are stored as **video seconds** (`U`), so they do not depend on the current, possibly wrong, `inici`.
 - The song may be tapped beyond the end of the stretch: every bar line up to the end of the chart is a valid target.
 - **«Comprova-ho amb el clic»** is enabled with four taps or more, and also with none, which skips to step B with the current number.
@@ -142,7 +143,7 @@ With independent tap errors of 30 ms (standard deviation), the simulated result 
 
 Let `δ` be how late `quan()` runs on a device. A tap on a beat that sounds at video second `x` is stored as `x − δ`, so `inici` comes out `δ` too small. When playing, the same late clock makes every chord sound `δ` later than `inici` says. Both cancel.
 
-Checked with the published code and a simulated player, tapping exactly on the beat (real value, 3.4):
+Checked with a simulated player, tapping exactly on the beat (real value, 3.4):
 
 | Readings | `inici` found | Largest error of a click against the real beats |
 |---|---|---|
@@ -186,27 +187,18 @@ Any user can open it for one song: «···», «El vídeo i els acords no van j
 | Step B sounds | song, chords and click | song and click, so as not to give the answer away |
 | On leaving | back to the list | back to the question where the user was |
 
-## 10. Known defects and limits
-
-**Defects of `a2b6eae`:**
-
-1. **Taps are lost after starting again.** The 0.3 s filter compares with a signed difference (`s - U[U.length - 1] < 0.3`), so after a pause and ▶ every tap earlier in the video than the last one is ignored and the count does not move. Reproduced: 3 taps, pause, ▶, 2 taps on the same bars, still 3. Workaround: ‹ and open the song again. Fix: empty `U` when ▶ starts step A, because the first tap numbers the bars, and use the absolute value in the filter.
-2. Step A has no button to discard the taps.
-3. «···», «Torna a començar» is offered inside the tool, and leads to the first question of the quiz.
-4. A local number is not tied to a video or to a version of the chart. If the bank changes either of them, the old number stays and is wrong.
-
-The next upload fixes 1, 2 and 3: in step A, ▶ starts over and clears the taps, the play button of the video carries on from where it is and keeps them, and the menu of the tool only offers the display settings.
-
-**Limits by design:**
+## 10. Limits
 
 - One offset per song. A video with a cut, or at another speed, cannot be lined up beyond that point.
 - The video must play at normal speed: the clock assumes it.
 - An error of the chart (a beat out of place) cannot be repaired here.
+- A local number is not tied to a video or to a version of the chart. If the bank changes either of them, the old number stays in that browser and is wrong. The only cure is to line the song up again there.
+- Inside the tool, «···» only offers the display settings: the rest of the quiz's menu would lead out of it.
 
 **When YouTube does not cooperate:** if the video is refused or cannot be embedded, the card says «El vídeo no s'ha pogut obrir» and the tool is not available for that song. If the browser does not let the page start it (expected the first time on an iPad), the page asks «Prem el botó de reproducció del vídeo.», and then jumps to the right place.
 
 ## 11. What has been tested
 
 - `tests/test-quiz.js`: `tocs` with 300 random cases, hand errors of up to 60 ms, missing taps and one tap 0.4 s off. Worst error, 57 ms.
-- `tools/prova-quiz.js`: the whole flow in desktop Chrome with a simulated YouTube player, including a player that only starts when touched, and seven screen sizes.
-- **Not tested: real YouTube playing.** On 2026-12-31 the real player loaded inside the published tool, but after ▶ it returned an error. On youtube.com, that same test browser was asked to sign in to prove that it was not a bot, so the error says nothing about the page. Phone and iPad are still to be checked by the owner.
+- `tools/prova-quiz.js`: the whole flow in desktop Chrome with a simulated YouTube player. Here: taps, starting over, the video's own controls, a clock that runs 150 ms late (section 7), and the number that is saved. Also a player that only starts when touched, and seven screen sizes.
+- **Not tested: real YouTube playing.** On 2026-12-31 the real player loaded inside the published tool, but after ▶ it returned an error. On youtube.com, that same test browser (Anthropic's cloud browser) was asked to sign in to prove that it was not a bot, so the error says nothing about the page. Phone and iPad are still to be checked by the owner.

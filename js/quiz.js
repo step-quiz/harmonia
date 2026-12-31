@@ -105,7 +105,7 @@
       '<div class="dins-quiz"><div class="graella" hidden></div><div class="carta"><h2 aria-live="polite"></h2><p aria-live="polite"></p><div class="cos"></div><div class="peu-carta"><button type="button" class="toca"></button><button type="button" class="gros"></button><button type="button" class="ico" data-q="acords" aria-label="Fes sonar també els acords" hidden>' + icona('acords') + '</button></div><div class="petits"></div></div></div></div>');
     function $(s) { return d.querySelector(s); }
     var gr = $('.graella'), cos = $('.cos'), gros = $('.gros'), toca = $('.toca'), fes = null; $('.titol-canço').textContent = c.titol; document.body.appendChild(d); document.body.appendChild(caixa); document.body.classList.add('amb-canço', 'amb-quiz');
-    var vid = H.video.obre(caixa, video, senseVideo), so = H.reproductor.obre({ gravacio: null, video: vid, peça: function () { return p; }, graella: function () { return { posa: posa }; }, rang: function () { return [t0, t1]; }, delVideo: function () { sona(); } });
+    var vid = H.video.obre(caixa, video, senseVideo), so = H.reproductor.obre({ gravacio: null, video: vid, peça: function () { return p; }, graella: function () { return { posa: posa }; }, rang: function () { return [t0, t1]; }, delVideo: function () { if (pas === 'quadra' && !clic) return false; sona(); return true; } });
     function pintaToca() { var si = so.sona(); toca.innerHTML = icona(si ? 'para' : 'toca'); toca.setAttribute('aria-label', si ? 'Atura' : 'Escolta'); }
     so.mira(pintaToca); pintaToca();
     function senseVideo() { if (mort) return; vid = null; caixa.remove(); so.senseVideo(); gr.hidden = true; $('[data-q=mes]').hidden = true; $('.carta').innerHTML = '<h2>El vídeo no s\'ha pogut obrir</h2><p>Mira si tens connexió i torna-ho a provar. Si no s\'obre, tria una altra cançó.</p>'; }
@@ -115,7 +115,8 @@
     function que() { return tenAcords() && ambAcords ? 'canço i acords' : 'canço'; }
     function sona(des) {
       if (pas !== 'quadra') return so.volta(t0, t1, que(), des);
-      if (clic) so.volta(t0, t1, op.quadra ? 'canço i acords i pols' : 'canço i pols'); else so.tros(Math.max(0, t0 - 8), 1e9, 'canço');
+      if (clic) return so.volta(t0, t1, op.quadra ? 'canço i acords i pols' : 'canço i pols');
+      U = []; pintaQuadra(); so.tros(Math.max(0, t0 - 8), 1e9, 'canço');       // torna a començar: el primer toc diu quin compàs és el primer, i els d'abans ja no valen
     }
     // La casella i, a la mateixa volta on és la cançó
     function sonaCasella(i) { sona(V.temps[b0 + Math.max(0, Math.floor(lloc / P)) * P + C[i].b]); }
@@ -227,7 +228,7 @@
     // ── Quadrar el vídeo: uns quants tocs i, després, un clic que es pot moure. Si algú ja l'ha quadrat, només el clic; amb ?quadra=1, el que ha dit el micròfon no compta
     function obreQuadra() { so.atura(); torna = pas; U = []; clic = D.inici[c.id] !== undefined || (op.quadra ? c.quadrat === 'dit' : !!c.quadrat); if (op.quadra) omple(); ves('quadra'); }
     function mou(s) { video.inici = Math.round((video.inici + s) * 1000) / 1000; if (!so.sona() || Math.abs(s) > 0.5) sona(); else so.refes(); }
-    function toc() { var s = vid && vid.quan(); if (!so.sona() || s === null) return; s += video.inici; if (U.length && s - U[U.length - 1] < 0.3) return; U.push(s); pintaQuadra(); }
+    function toc() { var s = vid && vid.quan(); if (!so.sona() || s === null) return; s += video.inici; if (U.length && Math.abs(s - U[U.length - 1]) < 0.3) return; U.push(s); pintaQuadra(); }
     function pintaQuadra() {
       var COM = V.temps[b0 + V.compas] - V.temps[b0];
       if (!clic) {
@@ -245,7 +246,7 @@
     function menu() {
       var f = T.obreFull('<div class="full" role="dialog" aria-label="Més opcions"><div class="cap"><strong>Més opcions</strong><button type="button" class="enllac" data-q="tanca">Fet</button></div><div class="menu"></div></div>'), z = f.querySelector('.menu');
       function fila(text, que) { z.appendChild(boto(text, 'fila-menu', function () { f.tanca(); que(); })); }
-      fila('Com ho vols veure', function () { A.full(k); }); fila('Què són els números?', numeros); if (vid && pas !== 'quadra') fila('El vídeo i els acords no van junts', obreQuadra); fila('Torna a començar', reinicia); f.querySelector('[data-q=tanca]').addEventListener('click', function () { f.tanca(); }); f.vela();
+      fila('Com ho vols veure', function () { A.full(k); }); if (pas !== 'quadra') { fila('Què són els números?', numeros); if (vid) fila('El vídeo i els acords no van junts', obreQuadra); fila('Torna a començar', reinicia); } f.querySelector('[data-q=tanca]').addEventListener('click', function () { f.tanca(); }); f.vela();
     }
     function surt() { if (history.state && history.state.quiz) history.back(); else tanca(); }
     function enrere() { var f = document.querySelector('.full'); if (f) { history.pushState({ quiz: c.id }, ''); f.tanca(); return; } tanca(); }

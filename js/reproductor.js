@@ -14,7 +14,7 @@
   function agenda(p) { var R = []; H.graella.compassos(p).forEach(function (c) { H.graella.trossos(p, c).forEach(function (t) { R[t.b0] = { a: t.a, fi: t.b1, matis: p.matis && p.matis[t.b0], baix: p.baix && p.baix[t.b0] }; }); }); return R; }
 
   // op: { gravacio (o null), peça(), video (el de js/video.js, o null), graella() → { posa(segon o null) }, rang(segon) → [segon, segon] de la part que hi sona,
-  //       final(): la cançó s'ha acabat, delVideo(): si hi és, què es fa quan l'usuari engega el vídeo des dels seus botons }
+  //       final(): la cançó s'ha acabat, delVideo(): si hi és, què es fa quan l'usuari engega el vídeo des dels seus botons; si torna false, segueix sol des d'on és }
   function obre(op) {
     var g = op.gravacio, V = op.video || null, ctx = null, buf = null, node = null, canal = null, sobre = null, vius = [], fets = {}, oients = [], A = null, i;
     var on = { 'canço': !!(g || V), acords: !V, pols: false }, viu = false, perVideo = false, c0 = 0, s0 = 0, lloc = 0, volta = null, fi = Infinity, que = null, darrer, despres = null, cua = null, bate = 0, sola = null, revifat = 0, dorm = null, corre = false, bucle = false, espera = 0, max = 0.01, rms = 0;
@@ -92,7 +92,7 @@
       if (!que) lloc = t; if (q) q.posa(t < fi ? t : null);
     }
     // El vídeo també es pot engegar i aturar des dels seus botons
-    if (V) V.canvi = function (si) { if (si && !viu && op.delVideo) return op.delVideo(); if (si && !viu) { prepara(); que = null; volta = null; fi = Infinity; darrer = undefined; cua = null; on['canço'] = true; perVideo = viu = true; vetlla(true); clearInterval(bate); bate = setInterval(mira, 60); if (!corre) { corre = true; bat(); } } else if (!si && perVideo) { calla(); clearInterval(bate); if (!V.sona()) { perVideo = viu = false; vetlla(false); } } avisa(); };
+    if (V) V.canvi = function (si) { if (si && !viu && op.delVideo && op.delVideo()) return; if (si && !viu) { prepara(); que = null; volta = null; fi = Infinity; darrer = undefined; cua = null; on['canço'] = true; perVideo = viu = true; vetlla(true); clearInterval(bate); bate = setInterval(mira, 60); if (!corre) { corre = true; bat(); } } else if (!si && perVideo) { calla(); clearInterval(bate); if (!V.sona()) { perVideo = viu = false; vetlla(false); } } avisa(); };
 
     var jo = {
       toca: function () { engega(lloc); }, atura: atura, sona: function () { return viu; }, ara: function () { var t = ara(); return t === null ? lloc : t; },

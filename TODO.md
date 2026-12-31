@@ -2,17 +2,26 @@
 
 > Talk to the owner in Catalan. He wants to go step by step, deciding at each one. What was tried before: `changes.md`.
 
-## Start here (2026-12-30, engine .19)
+## Start here (2026-12-31, engine .19)
 
-The conversation that built everything up to .15 is closed for good, at the owner's wish. Nothing was left half done in the repository. Keep this section short and true at the end of every conversation.
+The conversation that built .16 to .19 and the quiz is closed. Keep this section short and true at the end of every conversation.
 
-- **Two lines of work:** the interface («The interface», below), which needs only this repository, and the engine («Open problems of the engine»). On 2026-12-30 he said that he likes everything of the interface so far, and put the engine first («Next in the engine»); after .19, that same night, he chose **the quiz**: its first version is built («Steps», 3) and waits for him to try it.
-- **His motto for the interface**, 2026-12-29: «keep it simple, user-friendly, apple style, nice and easygoing». The page before it, with everything on show, was «frustrating, overwhelming» to him.
-- **For the engine, ask him first for `harmonia-PRIVAT-no-pujar-a-GitHub.zip`** (24 MB; only he has it). It holds his recordings, the timed answers, the list of closed songs and the scripts that measure a version against another; its README says how to set it up in five minutes and which figures must come out. Unpack it outside the clone. Without it, only `corpus/` and Billboard can be measured. Second edition, 2026-12-29: «Dock of the Bay» and «I Want You Back» carry the chords that he decided by ear, so its figures are higher than those of the first one, which are the ones in `changes.md` up to .16. Its README gives what must come out with .15 and .16; with .19 the last lines are: closed (8) 92.6 / 92.8, his recordings (20) 87.0 / 88.4. Nothing of the kit goes into the repository; the only exception, allowed by him on 2026-12-30, is `renderitza.c`.
-- **Ask him too for `rwc100.json.gz`** if the change can move beats, chords or centre: `node tools/avalua-rwc.js` (`corpus/README.md`).
-- **How he works.** On an Android phone nearly always: short messages, the result first. Send him a line every time something is finished, and at least every half hour if the work is long; he has complained three times of hours of silence: he is not in a hurry, he only wants to know that everything is fine. One to four decisions go in one multiple-choice dialog; five or more, in a review page (skill `artifact-revisio`). Deliveries: skill `web-step-quiz` (a ZIP for `_uploads/`, with the numbered steps every time). He plays the music through a Bluetooth speaker and records it with an app, and answers musical doubts by ear: give him the second, or a short MP3 of the place.
-- **Branches.** `openai` (until 2026-12-29, `MILLORES-MOTOR-OPENAI`) is another AI's work, and he opened it to us: read up to `179ea7d` (2026-12-29); what served came in with .14, and its last pack gave nothing (`changes.md`, .16). `MILLORES-MOTOR-CHATGPT` was closed to us until he opened it on 2026-12-29, but that day it was not on GitHub. `OPENAI-EDICIO-PARTS-16`, opened to us on 2026-12-30 and read up to `6c496dc`, starts from .16 and does not touch the engine: its way of correcting chords came in with .19 (`js/revisio.js`, «Flow of a song», 3 and 5, in `README.md`), rewritten where our parts had changed. Its study map (`js/forma.js`) stays there, by his decision.
-- **Waiting for him:** the numbers of `?quadra=1`, from his phone and from his iPad (`{"inici":{…}}`, for `tools/banc.js`, with `quadrat: 'dit'`), and whether video and chords go together there. Not urgent: two or three songs of batch 1 again, from the YouTube link, to settle a doubt of his («Page or recorder app?», below).
+- **Where we are.** Engine .19 and the first version of the quiz are published. The quiz has only run in Chrome on a computer with a simulated YouTube; the test browser of the last conversation could not play YouTube.
+- **Waiting for him:**
+  1. the numbers of `?quadra=1` from his phone and his iPad (`{"inici":{…}}`): they go to `tools/banc.js` with `quadrat: 'dit'` (`QUADRA.md`, 8);
+  2. whether on the iPad he hears the video and the chords together (`README.md`, «The player», Safari);
+  3. his opinion of the quiz, and his review of the texts, all drafts;
+  4. deleting `PLA-RWC100.md` on GitHub. It was checked: its plan was carried out on .8 (`changes.md`, «Tried and dropped»), and nothing in it is missing elsewhere.
+- **Next step:** his to choose. Interface: «Steps», 3. Engine: «Next in the engine».
+- **Left undone, for lack of room, in the last conversation:**
+  - the README of the private kit still describes .16. Its third edition only adds `xarxes/` (the networks of halves of .19, for `mitja.js` and `compara.js`) and `experiments/` (scripts as they were, with the paths of that session). To do: its «Expected» table with .19, and tools of its own for the accuracy by length of the chord and the doubts (`experiments/durada-junts19.js`, `dubtes20.js`);
+  - a browser test for the rare paths of the song screen (bars tapped with a finger, saving in learn mode, reopening without the recording): `experiments/casos.js` walks them, but only prints.
+- **His motto for the interface:** «keep it simple, user-friendly, apple style, nice and easygoing». A page with everything on show was «frustrating, overwhelming» to him.
+- **For the engine, ask him for `harmonia-PRIVAT-no-pujar-a-GitHub.zip`** (his recordings, the timed answers, the closed songs, the tools that compare versions; its README says how to set it up) **and for `rwc100.json.gz`** (`corpus/README.md`). Unpack them outside the clone. With .19 the kit must print: closed (8) 92.6 / 92.8, his recordings (20) 87.0 / 88.4. Nothing of the kit goes into the repository, only figures; the one exception he allowed is `renderitza.c`. Without it, only `corpus/` and Billboard can be measured.
+- **Engines of other authors:** on 2026-12-30 he allowed running ChordMini and ACE in the private session, with PyTorch's safe loader and only his open recordings, publishing nothing but a table. Ask again before repeating it.
+- **How he works.** Nearly always on an Android phone: short messages, the result first. Send him a line whenever something is finished, and at least every half hour: he has complained of hours of silence. One to four decisions in one multiple-choice question; five or more, in a page he can click on. Deliveries: a ZIP for `_uploads/`, with the numbered steps every time. He answers musical doubts by ear: give him the second.
+- **Branches of another AI**, opened to us by him: `MILLORES-MOTOR-OPENAI`, read up to `179ea7d` (what served came in with .14), and `OPENAI-EDICIO-PARTS-16`, read up to `6c496dc` (its way of correcting chords came in with .19; its study map stays there, by his decision).
+- **Not urgent:** two or three songs of batch 1 again, from the YouTube link («Page or recorder app?», below).
 
 ## The interface
 
@@ -133,7 +142,7 @@ Most useful first. Figures and failed attempts: `changes.md`.
 ## Site: open and never checked
 
 - [ ] Licence: no `LICENSE` or `LLICENCIA.md`. Ask whether it is the one of the other sites.
-- [ ] Ask the owner: in his reviewed JSON of «Hello» (external speaker; not in `corpus/`) he confirmed bars that seem half a bar late against the chart. The corpus keeps the chart's.
+- [ ] Ask the owner: in his reviewed JSON of «Hello» (external speaker; not in `corpus/`) he confirmed bars that seem half a bar late against the chart. The corpus keeps the chart's. He also heard a Do m at second 60.
 - [ ] Never checked on a real phone: tapping the bars with a finger; comparing by ear, moving parts. Recording from the page worked on his Android.
 - [ ] Title and artist from YouTube: the permission of the server is checked for the site's origin; in the page, only tested with a stand-in.
 - [ ] Never checked on iPhone: recording (which of the types of `MENES`, in `js/so.js`, passes the test there), playback with the ring switch off, IndexedDB, and the sound of the video while the microphone is open.
