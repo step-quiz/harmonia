@@ -16,8 +16,8 @@ body { margin: 0; background: var(--fons); color: var(--tinta); font: 1.0625rem/
 .marca { display: flex; align-items: center; gap: .5rem; color: inherit; text-decoration: none; font-weight: 600; }
 .marca svg { width: 1.5rem; height: 1.5rem; }
 .mode { color: var(--gris); font-size: .9rem; }
-main { padding-bottom: 2rem; }
-.peu { max-width: 40rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: var(--gris); font-size: .82rem; }
+main { padding-bottom: 2rem; min-height: calc(100vh - 11rem); min-height: calc(100dvh - 11rem); }
+.peu { max-width: 40rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: var(--gris); font-size: .82rem; } main:empty + .peu { visibility: hidden; }
 .peu a { color: inherit; }
 h1 { font-size: 2.1rem; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; margin: 1.5rem 0 .6rem; text-wrap: balance; }
 h2 { font-size: 1.35rem; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; margin: 2.2rem 0 .6rem; }
@@ -37,9 +37,11 @@ button[aria-pressed=true] { background: var(--tinta); color: #fff; }
 .enllac, .text { background: none; padding: .4rem .6rem; font-weight: 600; } .text { color: var(--gris); font-weight: 500; }
 .ico { width: 3rem; height: 3rem; min-height: 0; padding: 0; background: none; flex: none; }
 .ico svg, .toca svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.ico[aria-pressed] { background: none; color: var(--tinta); } .ico[aria-pressed=false] { color: #a1a1a6; }
+.ico[aria-pressed] { background: none; color: var(--tinta); } .ico[aria-pressed=false] { color: var(--gris); }
+/* Una icona amb el nom a sota */
+.ico.nom { width: auto; min-width: 3.5rem; height: auto; min-height: 3rem; flex-direction: column; gap: .1rem; padding: .2rem; border-radius: 1rem; } .ico.nom small { font-size: .76rem; line-height: 1.15; font-weight: 500; }
 .toca { width: 4.5rem; height: 4.5rem; min-height: 0; padding: 0; background: var(--tinta); color: #fff; } .toca svg { width: 1.9rem; height: 1.9rem; }
-:focus-visible { outline: 3px solid #0071e3; outline-offset: 3px; }
+:focus-visible { outline: 3px solid #0071e3; outline-offset: 3px; } [tabindex="-1"]:focus-visible { outline: none; }
 select, input, textarea { min-height: 2.9rem; padding: .5rem .9rem; background: var(--suau); border: 0; border-radius: .9rem; width: 100%; max-width: 100%; }
 label { display: block; font-size: .9rem; color: var(--gris); }
 label > input, label > select, label > textarea, .junts { color: var(--tinta); font-size: 1.0625rem; margin-top: .3rem; }
@@ -49,16 +51,16 @@ label > input, label > select, label > textarea, .junts { color: var(--tinta); f
 
 /* ── L'inici: d'on surt la cançó, i les que ja hi ha ── */
 .tria { display: grid; gap: .7rem; margin: 1.6rem 0 1rem; } .tria > * { min-height: 3.4rem; }
-.tria input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.tria .boto { color: var(--tinta); font-size: 1.0625rem; } .tria .boto:focus-within { outline: 3px solid #0071e3; outline-offset: 3px; }
+.boto input[type=file] { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
+label.boto { color: var(--tinta); font-size: 1.0625rem; } .boto:focus-within { outline: 3px solid #0071e3; outline-offset: 3px; }
 .grava { margin: 1rem 0; text-align: center; } .grava p { margin: .5rem auto; } .grava .fila { justify-content: center; }
 .grava .temps { font-size: 4rem; line-height: 1.1; font-weight: 300; font-variant-numeric: tabular-nums; }
 .volum { height: .4rem; border-radius: 9px; background: var(--linia); max-width: 18rem; margin: .8rem auto; overflow: hidden; }
 .volum span { display: block; height: 100%; width: 0; background: var(--tinta); }
 /* Mentre s'analitza una cançó, a l'inici no hi ha res més per fer */
 .avenc { margin: 3rem 0; text-align: center; } .avenc p { margin: 0 auto; font-size: 1.25rem; font-weight: 600; } .avenc [role=progressbar] { height: .4rem; max-width: 18rem; margin: 1.2rem auto; border-radius: 9px; background: var(--linia); overflow: hidden; } .avenc u { display: block; height: 100%; width: 0; border-radius: 9px; background: var(--tinta); transition: width .3s; }
-main:has(.avenc) .tria, main:has(.avenc) #llista { display: none; }
-.yt { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; } .yt label:first-child { flex: 1 1 18rem; }
+main:has(.avenc) .tria, main:has(#resultat .avenc, #feina .avenc) #llista { display: none; }
+.yt .avis { flex: 1 1 100%; margin: 0; } .yt { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; } .yt label:first-child { flex: 1 1 18rem; }
 .video { width: 100%; max-width: 32rem; aspect-ratio: 16 / 9; min-height: 200px; background: var(--suau); } .video > * { width: 100%; height: 100%; border: 0; }
 .llista { list-style: none; padding: .2rem 1.1rem; margin: .8rem 0; background: var(--suau); border-radius: 1.4rem; }
 .llista li { display: flex; align-items: center; } .llista li + li { border-top: 1px solid var(--linia); }
@@ -87,6 +89,10 @@ main:has(.avenc) .tria, main:has(.avenc) #llista { display: none; }
 .sota { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 36rem; margin: 0 auto; padding: 0 1rem; }
 .pindola { flex: none; display: flex; gap: .65rem; margin: 0 auto .9rem; min-height: 3rem; max-width: 100%; padding: .45rem 1.25rem .45rem .6rem; background: var(--tinta); color: #fff; font-weight: 600; text-align: left; line-height: 1.2; animation: puja .5s var(--corba); }
 .pindola em { width: 1.75rem; height: 1.75rem; border-radius: 50%; background: #fff; color: var(--tinta); font: 700 1rem/1.75rem var(--lletra); text-align: center; flex: none; } .pindola.clara { background: var(--suau); color: var(--tinta); padding: .45rem 1.25rem; }
+/* El botó que s'ofereix quan s'acosta un dubte. El seu lloc hi és des del començament: si anés i vingués, els acords es mourien */
+.amb-dubtes .sota { min-height: 4.7rem; }
+.pindola.atura { width: 100%; max-width: 22rem; min-height: 3.8rem; justify-content: flex-start; gap: .9rem; padding: .5rem 1.25rem .5rem .8rem; font-size: 1.15rem; animation: surt .25s; } .atura em { width: 2.4rem; height: 2.4rem; font-size: 1.3rem; line-height: 2.4rem; } .atura b, .atura small { display: block; } .atura small { font-size: .95rem; font-weight: 400; opacity: .85; }
+.tros.dubte::after { transition: transform .25s var(--corba), background-color .25s; } .tros.dubte.ofert::after { background: var(--tinta); color: #fff; transform: scale(1.35); }
 .targeta { background: var(--suau); border-radius: 1.75rem; padding: 1.25rem 1.1rem .9rem; margin-bottom: .9rem; text-align: center; min-height: 0; max-height: 62vh; overflow-y: auto; animation: puja .5s var(--corba); }
 .targeta h2 { font-size: 1.35rem; margin: 0; text-wrap: balance; } .targeta p { color: var(--gris); font-size: .95rem; margin: .25rem auto 0; text-wrap: balance; }
 .opcions { display: grid; gap: .6rem; margin: 1rem 0; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .opcions.moltes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -96,7 +102,7 @@ main:has(.avenc) .tria, main:has(.avenc) #llista { display: none; }
 
 .peu-canço { flex: none; width: 100%; max-width: 36rem; margin: 0 auto; padding: 0 1.5rem calc(1rem + env(safe-area-inset-bottom, 0px)); }
 .on { display: flex; gap: .25rem; height: 1.75rem; align-items: center; cursor: pointer; touch-action: none; border-radius: .5rem; } .on span { height: .32rem; border-radius: 9px; background: var(--linia); overflow: hidden; min-width: 2px; } .on u { display: block; height: 100%; width: 0; background: var(--tinta); }
-.botons { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: .4rem; } .botons .ico:last-child { justify-self: end; }
+.botons { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: .4rem; } .botons .ico { justify-self: start; } .botons .ico:last-child { justify-self: end; }
 
 /* ── Els acords: quatre compassos per fila ── */
 .graella { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
@@ -126,6 +132,10 @@ main:has(.avenc) .tria, main:has(.avenc) #llista { display: none; }
 .full.alt, .vela + .full { max-height: 90vh; max-height: 90dvh; }
 .full .cap { position: sticky; top: -.6rem; z-index: 3; display: flex; align-items: center; gap: .5rem; margin: 0 -1.25rem .4rem; padding: .7rem .7rem .3rem 1.25rem; background: var(--fons); } .full .cap strong { flex: 1; font-size: 1.4rem; line-height: 1.2; letter-spacing: -.01em; }
 .full p { margin: .3rem 0 .7rem; }
+.feina-full { text-align: center; } .feina-full .avenc { margin: 1rem 0 1.4rem; }
+/* Un avís que es veu a sobre de tot (js/capes.js) */
+.avis button { background: var(--fons); color: var(--tinta); }
+.avis-fix { position: fixed; z-index: 30; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(34rem, calc(100% - 2rem)); display: flex; align-items: center; gap: .9rem; padding: .8rem .8rem .8rem 1.2rem; border-radius: 1.3rem; background: var(--tinta); color: #fff; box-shadow: 0 .6rem 2rem rgba(0, 0, 0, .3); } .avis-fix p { flex: 1; margin: 0; } .avis-fix button { flex: none; background: #fff; color: var(--tinta); }
 .menu .fila-menu { display: flex; justify-content: space-between; gap: 1rem; width: 100%; min-height: 3.4rem; padding: .3rem 1.1rem; background: var(--suau); border-radius: 0; font-weight: 500; text-align: left; } .fila-menu + .fila-menu { box-shadow: inset 0 1px 0 var(--linia); } .fila-menu small { font-size: 1rem; color: var(--gris); } .fila-menu:active { transform: none; background: var(--linia); }
 .menu > .fila-menu:first-child, .grup-menu + .fila-menu { border-radius: 1.2rem 1.2rem 0 0; } .menu > .fila-menu:has(+ :not(.fila-menu)) { border-radius: 0 0 1.2rem 1.2rem; } .menu > .fila-menu:only-of-type { border-radius: 1.2rem; }
 .grup-menu { margin: 1.1rem 0; } .grup-menu > span { display: block; font-weight: 600; margin-bottom: .5rem; } .fonts { display: flex; flex-wrap: wrap; gap: .5rem; } .fonts button { padding: .4rem 1rem; } .menu > p { margin: .9rem .2rem 0; }
@@ -153,7 +163,7 @@ main:has(.avenc) .tria, main:has(.avenc) #llista { display: none; }
 .conjunta button::before, .passades button[aria-pressed]::before { content: ""; margin-right: .55rem; width: 1.15rem; height: 1.15rem; border: 1px solid var(--gris); border-radius: .32rem; }
 .passades button[aria-pressed=true]::before, .conjunta button[aria-pressed=true]::before { content: "✓"; background: var(--tinta); border-color: var(--tinta); color: var(--fons); font-size: .9rem; }
 .full:has(.temps-tria) .cap { flex-wrap: wrap; gap: .15rem; } .full:has(.temps-tria) .cap strong { font-size: 1.1rem; } .full:has(.temps-tria) .cap button { padding: .25rem .4rem; font-size: .94rem; }
-.temps-tria { display: flex; gap: .4rem; align-items: center; margin-bottom: .8rem; } .temps-tria span { color: var(--gris); margin-right: .3rem; } .temps-tria button { min-width: 2.9rem; padding: 0; }
+.temps-tria { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .8rem; } .temps-tria span { color: var(--gris); margin-right: .3rem; } .temps-tria button { min-width: 2.9rem; padding: 0; }
 .paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.3rem, 1fr)); gap: .5rem; } .paleta .triada { box-shadow: 0 0 0 3px var(--tinta); } .paleta .g0 { background: var(--suau); }
 .matisos { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; } .matisos button { min-width: 3.2rem; padding: .3rem .8rem; }
 .escriu { margin: 1rem 0; } .escriu summary { cursor: pointer; min-height: 2.9rem; display: flex; align-items: center; font-weight: 600; }
@@ -205,12 +215,15 @@ main:has(.avenc) .tria, main:has(.avenc) #llista { display: none; }
 /* ── El qüestionari ── */
 .cançons { display: grid; gap: .7rem; margin: 1.6rem 0 1.2rem; }
 .cançó { justify-content: space-between; gap: 1rem; min-height: 5.4rem; padding: .8rem 1.2rem; border-radius: 1.4rem; text-align: left; font-weight: 400; } .cançó > span:first-child { min-width: 0; } .cançó b { display: block; font-size: 1.15rem; line-height: 1.25; font-weight: 600; } .cançó small { display: block; margin-top: .1rem; color: var(--gris); font-size: .95rem; } .cançó .estat { flex: none; color: var(--gris); font-size: .9rem; }
+/* El que fa que el web serveixi per a qualsevol cançó, a dalt de tot */
+a.cançó { display: flex; align-items: center; color: inherit; text-decoration: none; background: var(--suau); } .analitza.cançó { background: var(--tinta); color: #fff; margin: 1.6rem 0 0; } .analitza small { color: #d2d2d7; } .analitza svg { flex: none; width: 2.1rem; height: 2.1rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; } .analitza + h2 { margin-top: 1.9rem; }
+.llista a.nom { display: flex; color: inherit; text-decoration: none; } h2 + .cançons { margin-top: .8rem; }
 .tira { flex: none; display: flex; gap: 2px; height: 1.7rem; border-radius: .5rem; overflow: hidden; } .tira u { background: #d9d9de; } .tira .g1 { background: var(--g1); } .tira .g2 { background: var(--g2); } .tira .g3 { background: var(--g3); } .tira .g4 { background: var(--g4); } .tira .g5 { background: var(--g5); } .tira .g6 { background: var(--g6); } .tira .g7 { background: var(--g7); }
 .quiz h1 { margin: 0; font-size: 1.0625rem; line-height: 1.45; letter-spacing: 0; text-align: center; }
 /* A dalt, els acords; a baix, on arriba el dit, la targeta. Si no hi cap tot, es mou */
 .dins-quiz { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: .8rem; width: 100%; max-width: 40rem; margin: 208px auto 0; padding: .5rem 1rem calc(.9rem + env(safe-area-inset-bottom, 0px)); }
 .canço.quiz .graella { flex: none; margin: auto 0 0; gap: .5rem; grid-template-columns: repeat(var(--c, 4), minmax(0, 1fr)); } .canço.quiz .compas { min-height: clamp(4.4rem, 10.4vh, 5.6rem); } .quiz .acords { gap: .3rem; overflow: visible; }
-.casella { min-height: 0; border-radius: 1rem; font-weight: 400; transition: background-color .3s, transform .35s var(--corba); } .casella:active { transform: none; } .casella.sona { transform: translateY(-4px); } .casella.triada { box-shadow: inset 0 0 0 3px var(--tinta); } .casella.grisa { background: var(--suau); color: var(--gris); } .casella.dubte { color: #a1a1a6; }
+.casella { min-height: 0; border-radius: 1rem; font-weight: 400; transition: background-color .3s, transform .35s var(--corba); } .casella:active { transform: none; } .casella.sona { transform: translateY(-4px); } .casella.grisa { background: var(--suau); color: var(--gris); } .casella.dubte { color: var(--tinta); box-shadow: inset 0 0 0 2px #8e8e93; } .casella.dubte::after { background: var(--tinta); color: #fff; } .casella.triada { box-shadow: inset 0 0 0 3px var(--tinta); }
 .carta { flex: none; margin: auto 0 0; background: var(--suau); border-radius: 1.75rem; padding: 1.1rem 1rem .4rem; text-align: center; } .graella:not([hidden]) + .carta { margin-top: 0; } .carta h2 { margin: 0; font-size: clamp(1.1rem, 5.2vw, 1.35rem); text-wrap: balance; } .carta p { margin: .3rem auto 0; color: var(--gris); font-size: 1rem; text-wrap: balance; }
 .peu-carta { display: flex; align-items: center; gap: .7rem; margin: .9rem 0 .6rem; } .canço.quiz .toca { flex: none; width: 3.4rem; height: 3.4rem; background: var(--fons); color: var(--tinta); } .quiz .toca svg { width: 1.6rem; height: 1.6rem; } .peu-carta .gros { flex: 1; min-height: 3.4rem; } .peu-carta .ico { margin: 0 -.3rem; }
 .petits { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .4rem; min-height: .4rem; } .petits button { padding: .3rem .4rem; min-height: 2.75rem; font-size: clamp(.92rem, 4vw, 1.0625rem); }
@@ -234,6 +247,13 @@ main:has(.avenc) .tria, main:has(.avenc) #llista { display: none; }
   .amb-quiz .full { left: 46%; right: 1rem; margin: 0; max-width: 45rem; max-height: calc(100dvh - 3.5rem); }
 }
 @media (orientation: landscape) and (max-height: 30rem) { .video-canço.gran { top: 2.9rem; } .amb-quiz .full { max-height: calc(100dvh - 2.9rem); } .canço.quiz .compas { min-height: 3.4rem; } .quiz .tros small { font-size: .74rem; } .quiz .tros b { font-size: calc(1.25rem * var(--z, 1)); } .quiz .punts { bottom: .15rem; } }
+/* Una cançó sense vídeo: tot l'espai és per als acords */
+.sense-video .dins-quiz { margin-top: 0; } .sense-video .carta { margin-bottom: auto; } .canço.sense-video .compas { min-height: clamp(4.4rem, 13vh, 8rem); }
+@media (orientation: landscape) { .sense-video .dins-quiz { margin: 0 auto; width: 100%; max-width: 48rem; padding-left: 1rem; } .amb-quiz:not(.amb-video) .full { left: 0; right: 0; margin: 0 auto; } }
 @media (hover: hover) { button:not(.compas, .fitxa, .gros, .pindola, .toca, .ico, .enllac, .text, .nom, [aria-pressed=true]):hover, .boto:hover { background: #ececf0; } .gros:not(.clar):hover, .toca:hover { background: #38383c; } }
 @keyframes puja { from { transform: translateY(1.5rem); opacity: 0; } } @keyframes puja-full { from { transform: translateY(100%); } } @keyframes surt { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ── La prova en un aparell de debò (?prova=1) ── */
+.pas { background: var(--suau); border-radius: 1.4rem; padding: 1rem 1.1rem 1.2rem; margin: .9rem 0; } .pas h2 { margin: 0 0 .3rem; font-size: 1.2rem; } .pas h2 span { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; margin-right: .3rem; border-radius: 50%; background: var(--fons); font-size: 1rem; } .pas.fet h2 span { background: var(--tinta); color: #fff; }
+.pas .pregunta { margin: 1rem 0 .4rem; font-weight: 600; } .pas .commutador { background: var(--linia); } .pas textarea, .pas .video { background: var(--fons); } .pas audio { width: 100%; margin-top: .6rem; } .video-prova:not(:empty) { margin-bottom: .8rem; }

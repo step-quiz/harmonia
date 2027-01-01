@@ -2,24 +2,22 @@
 
 > Talk to the owner in Catalan. He wants to go step by step, deciding at each one. What was tried before: `changes.md`.
 
-## Start here (2026-12-31, engine .19)
+## Start here (2027-01-01, engine .19)
 
-The conversation that built .16 to .19 and the quiz is closed. Keep this section short and true at the end of every conversation.
+Keep this section short and true at the end of every conversation.
 
-- **Where we are.** Engine .19 and the first version of the quiz are published. The quiz has only run in Chrome on a computer with a simulated YouTube; the test browser of the last conversation could not play YouTube.
+- **Where we are.** An audit of the whole project on 2027-01-01 left 23 points, and he decided all of them (his private artifact «Auditoria d'Harmonia»). What he approved is built, and so is «Atura't aquí», his own proposal of that day. The engine has not changed. Everything has only run in Chrome on a computer, with a simulated YouTube: the test browser cannot play the real one.
 - **Waiting for him:**
-  1. the numbers of `?quadra=1` from his phone and his iPad (`{"inici":{…}}`): they go to `tools/banc.js` with `quadrat: 'dit'` (`QUADRA.md`, 8);
-  2. whether on the iPad he hears the video and the chords together (`README.md`, «The player», Safari);
-  3. his opinion of the quiz, and his review of the texts, all drafts;
-  4. deleting `PLA-RWC100.md` on GitHub. It was checked: its plan was carried out on .8 (`changes.md`, «Tried and dropped»), and nothing in it is missing elsewhere.
+  1. what `?prova=1` says on his phone and on his iPad. It gathers in one text what was pending: the numbers of `?quadra=1` (they go to `tools/banc.js` with `quadrat: 'dit'`; `QUADRA.md`, 8), whether the video and the chords are heard together, the microphone, «Al piano» and the home screen;
+  2. his opinion of the quiz with his six songs: the stretch of each one and the sentence at the end (`tros` and `diu`, in `tools/banc.js`) are drafts;
+  3. his review of the texts, all drafts.
 - **Next step:** his to choose. Interface: «Steps», 3. Engine: «Next in the engine».
-- **Left undone, for lack of room, in the last conversation:**
-  - the README of the private kit still describes .16. Its third edition only adds `xarxes/` (the networks of halves of .19, for `mitja.js` and `compara.js`) and `experiments/` (scripts as they were, with the paths of that session). To do: its «Expected» table with .19, and tools of its own for the accuracy by length of the chord and the doubts (`experiments/durada-junts19.js`, `dubtes20.js`);
-  - a browser test for the rare paths of the song screen (bars tapped with a finger, saving in learn mode, reopening without the recording): `experiments/casos.js` walks them, but only prints.
+- **Put off by him** («Ja ho farem més endavant», 2027-01-01): cleaning up. The two branches below (a tag on each before deleting them, so that the study map is not lost), `PLA-RWC100.md` (checked: its plan was carried out on .8, `changes.md`, «Tried and dropped») and what is left of the private copy (`data-sense`, `data-mode`, `tools/copia-prova.js`).
+- **Left undone:** the README of the private kit still describes .16. Its third edition only adds `xarxes/` (the networks of halves of .19, for `mitja.js` and `compara.js`) and `experiments/` (scripts as they were, with the paths of that session). To do: its «Expected» table with .19, and tools of its own for the accuracy by length of the chord and the doubts (`experiments/durada-junts19.js`, `dubtes20.js`).
 - **His motto for the interface:** «keep it simple, user-friendly, apple style, nice and easygoing». A page with everything on show was «frustrating, overwhelming» to him.
 - **For the engine, ask him for `harmonia-PRIVAT-no-pujar-a-GitHub.zip`** (his recordings, the timed answers, the closed songs, the tools that compare versions; its README says how to set it up) **and for `rwc100.json.gz`** (`corpus/README.md`). Unpack them outside the clone. With .19 the kit must print: closed (8) 92.6 / 92.8, his recordings (20) 87.0 / 88.4. Nothing of the kit goes into the repository, only figures; the one exception he allowed is `renderitza.c`. Without it, only `corpus/` and Billboard can be measured.
 - **Engines of other authors:** on 2026-12-30 he allowed running ChordMini and ACE in the private session, with PyTorch's safe loader and only his open recordings, publishing nothing but a table. Ask again before repeating it.
-- **How he works.** Nearly always on an Android phone: short messages, the result first. Send him a line whenever something is finished, and at least every half hour: he has complained of hours of silence. One to four decisions in one multiple-choice question; five or more, in a page he can click on. Deliveries: a ZIP for `_uploads/`, with the numbered steps every time. He answers musical doubts by ear: give him the second.
+- **How he works.** Nearly always on an Android phone: short messages, the result first. Send him a line whenever something is finished, and at least every half hour: he has complained of hours of silence. One to four decisions in one multiple-choice question; five or more, in a page he can click on. Deliveries: a ZIP for `_uploads/`, with the numbered steps every time, and `MISSATGE.txt` inside (`CLAUDE.md`). He answers musical doubts by ear: give him the second.
 - **Branches of another AI**, opened to us by him: `MILLORES-MOTOR-OPENAI`, read up to `179ea7d` (what served came in with .14), and `OPENAI-EDICIO-PARTS-16`, read up to `6c496dc` (its way of correcting chords came in with .19; its study map stays there, by his decision).
 - **Not urgent:** two or three songs of batch 1 again, from the YouTube link («Page or recorder app?», below).
 
@@ -38,10 +36,10 @@ Rebuilt on 2026-12-29 after his motto (above), from a working prototype that he 
 - [ ] **1. Engine, `?solution=1`, `?learn=1`.** Built. 16 songs in `corpus/`, 19 entries.
 - [ ] **2. Improve the engine with recordings.** In progress; the bench of 20 is complete, and there are 35 songs with answers (29 recorded through his speaker), most of them only in the private kit. The learn mode must also tell the shortest useful recording and the best length.
 - [ ] **2b. Parts of the song.** Goal of the owner (2026-12-28): the user does not want to see the same chords three times; he wants to see the structure and then learn the chords of each part. Built in .10, compared by ear and moved by hand since .14, in «Tota la cançó» since the new screen. Next: he tries it with songs he knows. Open, below: «Parts».
-- [ ] **3. Bank of songs and quiz** (default mode, for amateur pianists). First version built on 2026-12-30 (`README.md`, «The quiz»); he has not seen it yet. Next, one at a time and in the order that he says:
+- [ ] **3. Bank of songs and quiz** (default mode, for amateur pianists). Built on 2026-12-30 (`README.md`, «The quiz»), and eight songs are visible since 2027-01-01. Next, one at a time and in the order that he says:
   - his opinion of the three questions, on the phone and at the piano, with the iPad;
   - the videos of the four songs lined up, and «Elefants» and «The Dock of the Bay» shown to everybody;
-  - more songs. For each one: a video that lets itself be embedded, its chords in `corpus/`, and a stretch of 4 to 8 bars with one centre. The songs whose answer is only in the private kit cannot go in. His own six do not need YouTube and would have exact timing: the bank would have to accept audio;
+  - more songs. For each one: a video that lets itself be embedded, its chords in `corpus/`, and a stretch of 4 to 8 bars with one centre. The songs whose answer is only in the private kit cannot go in. His own six are in since 2027-01-01, from their MP3;
   - the texts, all drafts;
   - what a song asks could depend on how hard it is (a loop of four chords, then a verse of eight bars): today they come in the order of the bank.
 - [ ] **4. `?secondvoice=1`** for amateur singers. Non-obvious voices (common tones, pedal, chromatic line, ostinato) are shortest paths over chord tones with a different cost for each kind. Thirds, sixths and motif repetition need the melody: proposal, not yet decided, that the singer sings it alone into the microphone (monophonic pitch tracking), kept in the browser and never published. Drexler's clear voice makes his songs good for it.
@@ -67,12 +65,10 @@ Rebuilt on 2026-12-29 after his motto (above), from a working prototype that he 
 - **Twenty songs do not train a network.** They measure, and tune the few parameters that have a musical reading.
 - **Answers:** McGill Billboard (10 songs), the annotations of New York University (7; no licence stated: never commit their files, only the checked answer in degrees) and, for the 3 newest, voted tabs that agree. Bars where two sources disagree go to a short list with their second, and he decides by ear.
 - **How he records:** speaker 15 cm from the phone, volume at 40 %, recorder app, no noise reduction or automatic gain, MP3 of 128 kbps or more. Several songs in one file are fine.
-- **Spotify.** Its user guidelines forbid recording its music and feeding it to machine learning models (read on 2026-12-28). He has been told: whether to go on is his decision.
-- Still to do: a GitHub workflow that runs `node tools/avalua-corpus.js` on every push (he pastes the file by hand).
 
 **Jorge Drexler**, suggested by him: rich harmony, and he knows all the songs. A group apart, so that tuning for it cannot spoil ordinary pop. Answers: «Cancionero para guitarra: Jorge Drexler» (TUMP, Montevideo, 2002), 24 songs checked with the author; he has the scan. **All rights reserved: neither the scan nor its chords ever enter this repository, only figures.** A dash joins chords of the same bar; a chord that lasts longer than a bar is written once; «Requinto en el N» = capo, N semitones up (La edad del cielo and Madre Tierra 3; Edén, Un país con el nombre de un río and Uno 2; Crece 1). No chord names in Aquellos tiempos, Luna del Cabo, Un país con el nombre de un río and Vaivén. What repeats in the errors: a major chord over its 3rd read as the minor chord of the bass note; chords without third, with 6th and 9th; diminished, half-diminished and minor sixth chords.
 
-**The owner's six songs** («Darío», «Abril», «Violeta», «Fotut mirall», «Germana meva», «Carnaval»): `corpus/2026-12-29.json`, from his MP3 and his scores. **Chords and audio may be public** (his decision), but the audio only enters the repository when step 3 is built: they can be the first songs of the bank, without YouTube and with exact timing. Decided by him: the end of «Abril» is only percussion, and its Am and D/F♯ are La m7 and Re7/Fa♯, although the score does not say so; the solo of «Violeta» goes over the chords of the verse; the centre of «Fotut mirall» is Sol menor, and that of «Darío», Si menor (the engine proposes Re major and asks between the two); the second bar of the verse of «Germana meva» is Do maj7 and, halfway, Sol sus4 9; there are no separate tracks. What fails: solos read as chords; Fmaj7 over a C pedal read as Do; A♭/B♭ as La♭.
+**The owner's six songs** («Darío», «Abril», «Violeta», «Fotut mirall», «Germana meva», «Carnaval»): `corpus/2026-12-29.json`, from his MP3 and his scores. **Chords and audio are public** (his decision): `audio/` has the MP3 of each one, for the quiz, compressed again (VBR, about 155 kbps) from the same files that were analysed, with the same timing to the millisecond. Decided by him: the end of «Abril» is only percussion, and its Am and D/F♯ are La m7 and Re7/Fa♯, although the score does not say so; the solo of «Violeta» goes over the chords of the verse; the centre of «Fotut mirall» is Sol menor, and that of «Darío», Si menor (the engine proposes Re major and asks between the two); the second bar of the verse of «Germana meva» is Do maj7 and, halfway, Sol sus4 9; there are no separate tracks. What fails: solos read as chords; Fmaj7 over a C pedal read as Do; A♭/B♭ as La♭.
 
 **Carole King**, asked for by him because of the suspended chords. Answers: Isophonics (Queen Mary University of London, <https://isophonics.net>), without a licence: never commit them.
 
@@ -95,7 +91,11 @@ Taken by the owner. Do not propose them again.
 | What the user can change | Degrees or chords in large type, Do or C, palette. Nothing else: doubts, their threshold, sevenths, bars per row and light background are the same for everybody (2026-12-29) |
 | Large type | The degree, unless the user changes it in the sheet: no switch in sight (2026-12-29) |
 | Discarded (2026-12-29) | Playing in another key and capo; dark mode; slower playback; printing |
-| Doubts | They come out where they sound, one at a time, and **the song does not stop**: a pill announces the question, and it leaves by itself (2026-12-29). A «?» marks the doubtful chords |
+| Doubts | They come out where they sound, one at a time, and **the song does not stop by itself** (2026-12-29). Since 2027-01-01, by his own proposal, it must be very easy to say «atura't aquí»: a big button for every doubt, one bar ahead, and the same when tapping a chord with «?». A «?» marks the doubtful chords |
+| Front page | «Analitza una cançó teva» at the very top, as a card (2027-01-01) |
+| Keys of each chord | Not shown (2027-01-01) |
+| Licence | None: all rights reserved (2027-01-01) |
+| YouTube in the learn mode | It goes on keeping the recorded sound in his browser; the README says so (2027-01-01) |
 | Correcting a chord | Only that place, unless the user says otherwise with one more tap; and applying it to another repeat does not settle the doubt of that one (2026-12-30). Before, every repeat with the same chords changed with it |
 | Study map | The one of the branch `OPENAI-EDICIO-PARTS-16` stays in that branch (2026-12-30) |
 | Repeats | The song goes from beginning to end; each part once only in «Tota la cançó». A short recording that is a loop is shown there once, if all its laps are equal (2026-12-29) |
@@ -117,6 +117,7 @@ His words, 2026-12-30: concentrate on the engine; what strategy can improve it; 
 - [x] **.18: where the chord changes** (his choice, 2026-12-30). Short chords recovered, and 909 invented recordings to learn from.
 - [x] **.19: chords that share notes** (his choice, 2026-12-30): Fa over La read as La m, Mi♭ as Do m, Sol as Re. 909 more invented recordings with inversions, pedals and a voice that sings, and a larger network: every set of real sound rises between 0.2 and 0.9 points. Not the jump that he expected, and he knows it.
 - [ ] **What could still be tried for the chords.** (1) A finer chroma: more than 24 values per beat (octaves, or thirds of a semitone). Billboard does not have it, but there are 1,818 recordings of our own to learn from. (2) Several networks averaged into one, because training the same network again moves a song three or four points. **Tried and useless:** telling the network what the first pass has heard, teaching it the bass and the notes too, and learning from the user's corrections (`changes.md`, .19).
+- [ ] **With the next version: songs of the exam that the network has seen** (approved, 2027-01-01). `README.md` calls the 8 closed songs the fair measure, but 10 of the 20 songs of the bench are in Billboard and only 6 of those are open: the other 4 are closed, and the published network is trained with all of Billboard. Measure each of them with the half network that has not seen it (the kit has both). And 82 of the 445 entries of the Billboard exam have an identical copy in the training half: on .11 it did not matter (under 3,000 weights); repeat the check, now that there are 170,000. The effect must be small: 90.6 % on entries already seen against 87.8 on the others.
 - [ ] **Recognise known songs, later** («Més endavant»: first the engine). When the recording is one of the 742 songs of Billboard, propose the chords that the musicians wrote (CC0) instead of the engine's. To build: a search by chroma that does not mind key or tempo, the alignment with the recording, and what to say on screen. It would only help with pop and rock of 1958–1991.
 - **Not worth it:** learning from ChordMini's BTC, the best of the other engines. Added to .16 it gave +2.4 points, and added to .17, nothing.
 - **His own six songs**, from the files: 84 % with .17, 82 with .18, 83 with .19; through the simulated loudspeaker 79, 81 and 82. The songs move much more than the mean: «Fotut mirall» 70 → 79 %, «Darío» 99 → 92. It looks like the luck of a training (`changes.md`, .18).
@@ -141,7 +142,6 @@ Most useful first. Figures and failed attempts: `changes.md`.
 
 ## Site: open and never checked
 
-- [ ] Licence: no `LICENSE` or `LLICENCIA.md`. Ask whether it is the one of the other sites.
 - [ ] Ask the owner: in his reviewed JSON of «Hello» (external speaker; not in `corpus/`) he confirmed bars that seem half a bar late against the chart. The corpus keeps the chart's. He also heard a Do m at second 60.
 - [ ] Never checked on a real phone: tapping the bars with a finger; comparing by ear, moving parts. Recording from the page worked on his Android.
 - [ ] Title and artist from YouTube: the permission of the server is checked for the site's origin; in the page, only tested with a stand-in.

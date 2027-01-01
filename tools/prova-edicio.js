@@ -67,7 +67,9 @@ async function run() {
           await H.magatzem.desaAudio(c.id, g);
           await H.magatzem.desaResultat(c.id, r);
           if (mode === 'learn') c.resultat = r;
-          localStorage.setItem(mode === 'learn' ? 'harmonia_learn' : 'harmonia_solucions', JSON.stringify([c]));
+          const L = H.magatzem.llista(mode);
+          await L.carrega();
+          await L.desa(c);
           history.replaceState(null, '');
         },
         { r, mode }
@@ -78,18 +80,23 @@ async function run() {
       await p.evaluate(async (mode) => {
         const H = window.HARMONIA;
         await H.taller.motorAqui();
+        // Cada vegada que la cançó s'escriu a la base
         window.calls = 0;
-        const f = H.magatzem.desaLlista;
-        H.magatzem.desaLlista = function (...args) {
-          window.calls++;
-          return f(...args);
+        const f = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (x) {
+          if (this.name === 'cançons') window.calls++;
+          return f.call(this, x);
         };
-        window.key = mode === 'learn' ? 'harmonia_learn' : 'harmonia_solucions';
+        window.desada = async () => {
+          const L = H.magatzem.llista(mode);
+          await L.carrega();
+          return L.copia('pro-abril');
+        };
       }, mode);
     }
     const state = async () =>
-      p.evaluate(() => {
-        let { peça: q, revisio: v } = JSON.parse(localStorage.getItem(window.key))[0];
+      p.evaluate(async () => {
+        const { peça: q, revisio: v } = await window.desada();
         return { calls: window.calls, q, v };
       });
     const same = async () => {
@@ -185,10 +192,11 @@ async function run() {
       await click('Ara no');
       await select(first);
       await click('Continua');
-      const s = await p.evaluate(
-        (k) => JSON.parse(localStorage[k])[0].revisio,
-        mode === 'learn' ? 'harmonia_learn' : 'harmonia_solucions'
-      );
+      const s = await p.evaluate(async (m) => {
+        const L = window.HARMONIA.magatzem.llista(m);
+        await L.carrega();
+        return L.copia('pro-abril').revisio;
+      }, mode);
       assert.equal(s.revisats, 2);
       assert.equal(s.resolts, 2);
       assert.equal(s.pendents, N - 2);

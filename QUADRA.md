@@ -20,8 +20,10 @@ Everything that sounds or moves on the page hangs from this number: the syntheti
 
 | File | Role here |
 |---|---|
-| `js/app.js` | Routing. `?learn=1` wins over `?solution=1`, and both win over `?quadra=1`. Loads `js/motor/json.js`, `js/banc.js` and `js/quiz.js`, then calls `H.quiz.portada(P, true)`. The chord engine is not loaded |
-| `js/quiz.js` | The tool. `portada` (the list), `obre` (one song), `obreQuadra`, `pintaQuadra`, `toc`, `mou`, `deixa`, `surtQuadra`; and `tocs`, the estimator, which has no DOM and is exported for the tests |
+| `js/app.js` | Routing. `?learn=1` wins over `?solution=1`, and both win over `?quadra=1`. Loads `js/motor/json.js`, `js/banc.js`, `js/quiz.js` with its pieces and `js/portada.js`, then calls `H.portada(P, true)`. The chord engine is not loaded |
+| `js/portada.js` | The list of songs, and «Copia els números» |
+| `js/quiz-quadra.js` | The tool: `obreQuadra`, `pintaQuadra`, `toc`, `mou`, `deixa`, `surtQuadra` |
+| `js/quiz.js` | `obre` (one song), with what sounds in each step; and `tocs`, the estimator, which has no DOM and is exported for the tests |
 | `js/video.js` | YouTube player and its clock: `quan()`, `rellotge()` |
 | `js/reproductor.js` | Plays chords and click on top of the video: `tros` (excerpt), `volta` (loop), `refes` (reschedule) |
 | `js/youtube.js` | IFrame API wrapper (`youtube-nocookie.com`, `playsinline: 1`, `rel: 0`, `start: floor(inici)`) |

@@ -8,7 +8,7 @@ let llavor = 7; const atzar = (n) => (llavor = llavor * 48271 % 2147483647) % n;
 
 // ── El banc
 const B = H.banc = H.banc || require('../js/banc.js').banc; bé('js/banc.js és el que fa tools/banc.js', require('../tools/banc.js') === fs.readFileSync(path.join(__dirname, '..', 'js', 'banc.js'), 'utf8'));
-igual('cada cançó, una vegada', new Set(B.map(c => c.id)).size, B.length); bé('alguna cançó per a tothom', B.some(c => c.quadrat));
+igual('cada cançó, una vegada', new Set(B.map(c => c.id)).size, B.length); bé('alguna cançó per a tothom', B.some(c => c.quadrat || c.audio));
 for (const c of B) {
   const p = H.json.peça(c.temps, c.real), [b0, b1] = c.tros, n = (b1 - b0) / p.compas, k = p.centre[b0], P = Q.volta(p, b0, b1), C = Q.caselles(p, b0, P), F = Q.fitxes(C, k), R = Q.descans(p, b0, b1);
   bé(c.id + ': entre 4 i 8 compassos sencers', Number.isInteger(n) && n >= 4 && n <= 8 && (b0 + p.fase) % p.compas === 0 && b1 <= p.acord.length, n);
@@ -16,11 +16,13 @@ for (const c of B) {
   // «Què són els números?» diu «és la 4a nota de l'escala»: no pot sortir cap grau alterat ni cap dominant secundària
   for (const a of F) bé(c.id + ': només graus de l\'escala', /^[IiVv]+$/.test(G.nomGrau(a, k)), G.nomGrau(a, k));
   igual(c.id + ': on descansa, sona la tònica', p.acord[p.temps.findIndex(t => t > R[1] - 0.5) - 1], k); bé(c.id + ': el tros per sentir-ho', R[1] - R[0] > 5 && R[1] - R[0] < 10, R);
-  bé(c.id + ': les seves dades', [null, 'micro', 'dit'].includes(c.quadrat) && /^[\w-]{11}$/.test(c.video.id) && Number.isFinite(c.video.inici) && c.titol && c.artista && /\.$/.test(c.diu) && /^(quan|al) /.test(c.comenca));
+  bé(c.id + ': les seves dades', c.titol && c.artista && /\.$/.test(c.diu));
+  if (c.audio) bé(c.id + ': el seu so', fs.existsSync(path.join(__dirname, '..', c.audio)) && !c.video);
+  else bé(c.id + ': el seu vídeo', [null, 'micro', 'dit'].includes(c.quadrat) && /^[\w-]{11}$/.test(c.video.id) && Number.isFinite(c.video.inici) && /^(quan|al) /.test(c.comenca));
   // A.notes canvia els noms de les notes d'una frase: no hi pot haver cap altra paraula que comenci igual
-  bé(c.id + ': els noms de les notes, a la frase', !/\b(Do|Re|Mi|Fa|Sol|La|Si)(?=[a-zà-ú])/.test(c.diu) && !/\b(La|Si|Mi|Do) (?!major|menor)/.test(c.diu), c.diu);
+  bé(c.id + ': els noms de les notes, a la frase', !/\b(Do|Re|Mi|Fa|Sol|La|Si)(?=[a-zà-ú])/.test(c.diu) && !/\b(La|Si|Mi|Do) (?!major|menor|a )/.test(c.diu), c.diu);
 }
-igual('voltes', B.map(c => Q.volta(H.json.peça(c.temps, c.real), ...c.tros)), [8, 32, 8, 16]);
+igual('voltes', B.map(c => Q.volta(H.json.peça(c.temps, c.real), ...c.tros)), [8, 32, 8, 16, 8, 8, 12, 16, 16, 32]);
 
 // ── Caselles i acords per triar, amb peces inventades
 const peça = (text, k, compas) => { const p = { acord: [], centre: [], matis: [], baix: [], temps: [0], compas: compas || 4, fase: 0 }; for (const x of text.split(' ')) { const [g, n] = x.split(':'), a = G.llegeixComplet(g, k); for (let i = 0; i < +n; i++) { p.acord.push(a.a); p.centre.push(k); p.matis.push(a.matis); p.baix.push(a.baix); p.temps.push(p.temps.length * 0.5); } } return p; };

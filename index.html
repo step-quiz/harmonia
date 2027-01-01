@@ -8,7 +8,22 @@
   <!-- YouTube exigeix saber des de quina pàgina s'incrusta el vídeo: cal enviar l'origen -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Harmonia">
+  <meta name="theme-color" content="#ffffff">
   <link rel="stylesheet" href="style.css">
+  <script>
+    // Si no arriba un fitxer del web, es diu, i es pot tornar a provar. És aquí, i no en un fitxer a part, perquè també podria ser el que falta
+    function noHaArribat() {
+      var P = document.getElementById('principal');
+      P.innerHTML = '<div class="avis" role="alert"><p>La pàgina no ha arribat sencera. Mira si tens connexió.</p><button type="button">Torna-ho a provar</button></div>';
+      P.querySelector('button').onclick = function () { location.reload(); };
+    }
+    function fitxerPerdut(e) { var t = e.target; if (t && (t.src || t.rel === 'stylesheet' && t.href || '').indexOf(location.origin + '/') === 0) window.faltaUnFitxer = true; }
+    addEventListener('error', fitxerPerdut, true);
+    addEventListener('load', function () { removeEventListener('error', fitxerPerdut, true); if (window.faltaUnFitxer) noHaArribat(); });
+  </script>
 </head>
 <body>
   <header class="dalt">
@@ -22,6 +37,7 @@
   <script src="js/motor/senyal.js"></script>
   <script src="js/colors.js"></script>
   <script src="js/ajustos.js"></script>
+  <script src="js/capes.js"></script>
   <script src="js/graella.js"></script>
   <script src="js/so.js"></script>
   <script src="js/youtube.js"></script>
@@ -34,6 +50,10 @@
   <script src="js/piano.js"></script>
   <script src="js/revisio.js"></script>
   <script src="js/editor.js"></script>
+  <script src="js/editor-dubtes.js"></script>
+  <script src="js/editor-acord.js"></script>
+  <script src="js/editor-compassos.js"></script>
+  <script src="js/editor-fulls.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
