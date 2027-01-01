@@ -21,7 +21,14 @@
 #  · També es pot llançar a mà: Actions → «Extract and commit zip uploads» →
 #    Run workflow (processa els ZIP que hi hagi a _uploads/).
 #
-# Extra de harmonia: abans de desar, passa tests/run-all.js. Si falla, no publica res.
+# Extres de harmonia:
+#  · Abans de desar, passa les proves (tests/run-all.js i, amb un Chrome,
+#    tests/run-navegador.js). Si fallen, no publica res, treu de _uploads/ els
+#    ZIP que hi havia i diu quins eren. Si s'hi quedessin, el pròxim ZIP que es
+#    pugés es barrejaria amb ells.
+#  · La primera línia de MISSATGE.txt, si el ZIP en porta, és el missatge del
+#    commit. El fitxer no es desa.
+#  · Si ha canviat el motor, al resum de l'execució hi ha què encerta ara.
 name: Extract and commit zip uploads
 
 on:
@@ -49,6 +56,16 @@ jobs:
       - name: Posa la branca al dia
         run: git pull --ff-only origin "${GITHUB_REF_NAME}"
 
+      # Abans de tocar cap ZIP: si npm no respon, n'hi ha prou de tornar a llançar l'execució.
+      - name: Prepara el navegador
+        run: |
+          for i in 1 2 3; do
+            npm install --silent --no-audit --no-fund --prefix "$RUNNER_TEMP/navegador" playwright-core@1.63.0 && break
+            [ "$i" = 3 ] && { echo "::error::No s'ha pogut baixar Playwright. Torna a llançar l'execució amb «Re-run jobs»."; exit 1; }
+            sleep 10
+          done
+          echo "PLAYWRIGHT=$RUNNER_TEMP/navegador/node_modules/playwright-core" >> "$GITHUB_ENV"
+
       - name: Descomprimeix els ZIP de _uploads/
         run: |
           shopt -s nullglob nocaseglob
@@ -69,12 +86,36 @@ jobs:
               echo "::error::No s'ha pogut descomprimir $z (codi $rc): es treu de _uploads/ sense desar-ne res. Torna a generar el ZIP i puja'l."
               echo "$z" >> "$RUNNER_TEMP/zips-trencats.txt"
             fi
+            if [ -f MISSATGE.txt ]; then
+              # Cap etiqueta per saltar la CI: Cloudflare no publicaria el commit.
+              { head -n 1 MISSATGE.txt | tr -d '\r' | sed -E 's/\[ *(skip[ -]ci|ci[ -]skip|no ci|skip actions|actions skip|cf-pages-skip) *\]//Ig'; echo; } >> "$RUNNER_TEMP/missatges.txt"
+              rm -- MISSATGE.txt
+            fi
+            echo "$z" >> "$RUNNER_TEMP/zips.txt"
             rm -- "$z"
             echo "::endgroup::"
           done
 
       - name: Proves
-        run: if [ -f tests/run-all.js ]; then node tests/run-all.js; fi
+        id: proves
+        run: |
+          if [ -f tests/run-all.js ]; then node tests/run-all.js; fi
+          if [ -f tests/run-navegador.js ]; then node tests/run-navegador.js; fi
+
+      - name: Treu els ZIP que no han passat les proves
+        if: failure() && steps.proves.outcome == 'failure'
+        run: |
+          [ -s "$RUNNER_TEMP/zips.txt" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git reset -q --hard HEAD
+          git clean -fdq
+          noms="$(sed 's|^_uploads/||' "$RUNNER_TEMP/zips.txt" | paste -sd ',' | sed 's/,/, /g')"
+          while IFS= read -r z; do git rm -q --ignore-unmatch -- "$z"; done < "$RUNNER_TEMP/zips.txt"
+          git commit -q -m "Treu de _uploads/ el que no ha passat les proves: $noms"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "::error::No s'ha publicat res: $noms no passa les proves, i ja no és a _uploads/. Copia el que diu el pas «Proves»."
 
       - name: Desa els canvis
         id: desa
@@ -86,11 +127,19 @@ jobs:
             echo "No hi ha res a desar."
             exit 0
           fi
-          git commit -q -m "Auto-extract uploaded zip"
+          missatge="$(grep -v '^[[:space:]]*$' "$RUNNER_TEMP/missatges.txt" 2>/dev/null | paste -sd '|' | sed 's/|/ · /g' || true)"
+          git commit -q -m "${missatge:-Auto-extract uploaded zip}"
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
           echo "desat=true" >> "$GITHUB_OUTPUT"
           git diff --name-only HEAD~1 HEAD | sed 's/^/  /'
+          if git diff --name-only HEAD~1 HEAD | grep -q '^js/motor/'; then echo "motor=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Mesura el motor
+        if: steps.desa.outputs.motor == 'true'
+        continue-on-error: true
+        run: |
+          { echo '```'; node tools/avalua-corpus.js; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Comprova que cap ZIP no estigués trencat
         run: |
